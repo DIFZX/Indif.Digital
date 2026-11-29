@@ -1,0 +1,671 @@
+import type { TemplateCategory } from "@/lib/catalog-settings";
+
+export type TemplateEngineFamily =
+  | "classic-floral"
+  | "prewedding-dress"
+  | "animated-video"
+  | "editorial-dark"
+  | "cultural-special"
+  | "cinematic-series"
+  | "interactive-pixel";
+
+export type MediaSlotId =
+  | "cover"
+  | "profile"
+  | "bride_photo"
+  | "groom_photo"
+  | "story_image"
+  | "gallery"
+  | "music"
+  | "opening_video";
+
+export type OverrideFieldKind = "text" | "url" | "select" | "boolean" | "tags";
+
+export type TemplateOverrideFieldSpec = {
+  key: string;
+  label: string;
+  kind: OverrideFieldKind;
+  helperText?: string;
+  placeholder?: string;
+  options?: readonly { value: string; label: string }[];
+};
+
+export type TemplateCapability = {
+  slug: string;
+  displayName: string;
+  category: TemplateCategory;
+  engineFamily: TemplateEngineFamily;
+  isLegacyVersion?: boolean;
+  mediaSlots: {
+    cover: boolean;
+    profile: boolean;
+    bridePhoto: boolean;
+    groomPhoto: boolean;
+    storyImage: boolean;
+    gallery: {
+      enabled: boolean;
+      recommendedMin: number;
+      recommendedMax: number;
+    };
+    music: {
+      enabled: boolean;
+      defaultPath: string | null;
+    };
+    openingVideo: {
+      supported: boolean;
+      defaultPath: string | null;
+      allowCustomOverride: boolean;
+    };
+  };
+  sections: {
+    couple: boolean;
+    quote: boolean;
+    story: boolean;
+    events: boolean;
+    gallery: boolean;
+    gift: boolean;
+    rsvp: boolean;
+    closing: boolean;
+    vendors: boolean;
+    liveStream: boolean;
+  };
+  features: {
+    multiBankAccounts: boolean;
+    shippingGiftAddress: boolean;
+    coupleInstagram: boolean;
+    dualEventVenues: boolean;
+    customEventLabels: boolean;
+    coupleOrderSwitch: boolean;
+    photoFocalPositions: boolean;
+    hideCoverPhotoOption: boolean;
+    portraitNamesOnlyOption: boolean;
+    galleryLayoutVariants: boolean;
+    interactivePixelWorld: boolean;
+    storyAsEpisodes: boolean;
+  };
+  overrideFields: readonly TemplateOverrideFieldSpec[];
+};
+
+const INSTAGRAM_FIELDS: readonly TemplateOverrideFieldSpec[] = [
+  { key: "bride_instagram", label: "Instagram Mempelai Wanita", kind: "text", placeholder: "tanpa @" },
+  { key: "groom_instagram", label: "Instagram Mempelai Pria", kind: "text", placeholder: "tanpa @" },
+];
+
+const DUAL_VENUE_FIELDS: readonly TemplateOverrideFieldSpec[] = [
+  { key: "ceremony_label", label: "Label Acara Pertama", kind: "text", placeholder: "Akad Nikah / Pemberkatan" },
+  { key: "reception_venue_name", label: "Nama Venue Resepsi (Jika Berbeda)", kind: "text" },
+  { key: "reception_venue_address", label: "Alamat Venue Resepsi", kind: "text" },
+  { key: "reception_maps_url", label: "Link Google Maps Resepsi", kind: "url", placeholder: "https://maps.google.com/..." },
+];
+
+const OPENING_VIDEO_FIELD: TemplateOverrideFieldSpec = {
+  key: "opening_video_path",
+  label: "Video Opening Kustom (Opsional)",
+  kind: "text",
+  helperText: "Kosongkan untuk memakai video opening bawaan template.",
+};
+
+function makePreweddingCapability(slug: string, displayName: string): TemplateCapability {
+  return {
+    slug,
+    displayName,
+    category: "minimalis",
+    engineFamily: "prewedding-dress",
+    mediaSlots: {
+      cover: true,
+      profile: true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: "/media/elegant/Bergema Selamanya.mp4" },
+      openingVideo: { supported: false, defaultPath: null, allowCustomOverride: false },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: true,
+      shippingGiftAddress: true,
+      coupleInstagram: true,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [...INSTAGRAM_FIELDS],
+  };
+}
+
+function makeAnimatedVideoCapability(
+  slug: string,
+  displayName: string,
+  category: TemplateCategory,
+  engineFamily: TemplateEngineFamily,
+  defaultVideoPath: string,
+  defaultMusicPath: string,
+  options?: { hasProfile?: boolean; isLegacyVersion?: boolean },
+): TemplateCapability {
+  return {
+    slug,
+    displayName,
+    category,
+    engineFamily,
+    isLegacyVersion: options?.isLegacyVersion,
+    mediaSlots: {
+      cover: true,
+      profile: options?.hasProfile ?? true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: defaultMusicPath },
+      openingVideo: { supported: true, defaultPath: defaultVideoPath, allowCustomOverride: true },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: false,
+      shippingGiftAddress: false,
+      coupleInstagram: false,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [OPENING_VIDEO_FIELD],
+  };
+}
+
+export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapability> = {
+  "greeny-flowers": {
+    slug: "greeny-flowers",
+    displayName: "Greeny Flowers",
+    category: "minimalis",
+    engineFamily: "classic-floral",
+    mediaSlots: {
+      cover: true,
+      profile: true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: "/media/elegant/romantic-piano-v1.ogg" },
+      openingVideo: { supported: false, defaultPath: null, allowCustomOverride: false },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: true,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: false,
+      shippingGiftAddress: false,
+      coupleInstagram: false,
+      dualEventVenues: true,
+      customEventLabels: true,
+      coupleOrderSwitch: true,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: true,
+      galleryLayoutVariants: true,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [
+      ...DUAL_VENUE_FIELDS,
+      {
+        key: "name_order",
+        label: "Urutan Nama Mempelai",
+        kind: "select",
+        options: [
+          { value: "bride-first", label: "Wanita & Pria" },
+          { value: "groom-first", label: "Pria & Wanita" },
+        ],
+      },
+      {
+        key: "portrait_layout",
+        label: "Gaya Profil Mempelai",
+        kind: "select",
+        options: [
+          { value: "default", label: "Dengan Foto Mempelai" },
+          { value: "names-only", label: "Tanpa Foto (Nama Saja)" },
+        ],
+      },
+      {
+        key: "gallery_layout",
+        label: "Layout Galeri",
+        kind: "select",
+        options: [
+          { value: "default", label: "Grid Standar" },
+          { value: "featured-top", label: "Foto Utama di Atas" },
+        ],
+      },
+      { key: "vendors", label: "Daftar Wedding Vendor", kind: "tags", placeholder: "WO, MUA, Fotografer" },
+    ],
+  },
+
+  "pink-vibes": makeAnimatedVideoCapability(
+    "pink-vibes",
+    "Pink Vibes",
+    "animasi",
+    "animated-video",
+    "/media/pink-vibes/decor/Video-Opening.mp4",
+    "/media/elegant/Bergema Selamanya.mp4",
+  ),
+
+  "blue-garden": makeAnimatedVideoCapability(
+    "blue-garden",
+    "Blue Garden",
+    "animasi",
+    "animated-video",
+    "/media/blue-garden/decor/Video-Opening.mp4",
+    "/media/elegant/Bergema Selamanya.mp4",
+    { isLegacyVersion: true },
+  ),
+
+  "blue-garden-v2": {
+    slug: "blue-garden-v2",
+    displayName: "Blue Garden V2",
+    category: "animasi",
+    engineFamily: "animated-video",
+    mediaSlots: {
+      cover: true,
+      profile: false,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: "/media/elegant/Bergema Selamanya.mp4" },
+      openingVideo: {
+        supported: true,
+        defaultPath: "/media/blue-garden-v2/opening-web-720p.mp4",
+        allowCustomOverride: true,
+      },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: true,
+      shippingGiftAddress: false,
+      coupleInstagram: true,
+      dualEventVenues: false,
+      customEventLabels: true,
+      coupleOrderSwitch: false,
+      photoFocalPositions: true,
+      hideCoverPhotoOption: true,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [
+      ...INSTAGRAM_FIELDS,
+      { key: "ceremony_label", label: "Label Acara Pertama", kind: "text", placeholder: "Akad Nikah" },
+      { key: "reception_label", label: "Label Acara Kedua", kind: "text", placeholder: "Resepsi" },
+      { key: "hide_cover_photo", label: "Sembunyikan Cameo Foto di Cover", kind: "boolean" },
+      { key: "cover_photo_position", label: "Posisi Fokus Foto Cover", kind: "text", placeholder: "50% 25%" },
+      { key: "story_photo_position", label: "Posisi Fokus Foto Cerita", kind: "text", placeholder: "50% 30%" },
+      { key: "featured_gallery_position", label: "Posisi Fokus Galeri Utama", kind: "text", placeholder: "50% 20%" },
+      OPENING_VIDEO_FIELD,
+    ],
+  },
+
+  netflix: {
+    slug: "netflix",
+    displayName: "Netflix",
+    category: "spesial",
+    engineFamily: "cinematic-series",
+    mediaSlots: {
+      cover: true,
+      profile: true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 10 },
+      music: { enabled: true, defaultPath: "/media/elegant/Bergema Selamanya.mp4" },
+      openingVideo: { supported: false, defaultPath: null, allowCustomOverride: false },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: false,
+      shippingGiftAddress: false,
+      coupleInstagram: false,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: true,
+    },
+    overrideFields: [],
+  },
+
+  "mustard-black": {
+    slug: "mustard-black",
+    displayName: "Mustard Black",
+    category: "minimalis",
+    engineFamily: "editorial-dark",
+    mediaSlots: {
+      cover: true,
+      profile: true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: "/media/elegant/Bergema Selamanya.mp4" },
+      openingVideo: { supported: false, defaultPath: null, allowCustomOverride: false },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: true,
+    },
+    features: {
+      multiBankAccounts: true,
+      shippingGiftAddress: true,
+      coupleInstagram: true,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: true,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: true,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [
+      ...INSTAGRAM_FIELDS,
+      {
+        key: "couple_order",
+        label: "Urutan Kartu Mempelai",
+        kind: "select",
+        options: [
+          { value: "groom-first", label: "Pria Dulu" },
+          { value: "bride-first", label: "Wanita Dulu" },
+        ],
+      },
+      {
+        key: "gallery_layout",
+        label: "Layout Galeri",
+        kind: "select",
+        options: [
+          { value: "default", label: "Editorial Default" },
+          { value: "portrait-grid", label: "Portrait Grid 2 Kolom" },
+        ],
+      },
+      { key: "instagram_live_url", label: "Link Instagram Live", kind: "url", placeholder: "https://instagram.com/..." },
+      { key: "youtube_live_url", label: "Link YouTube Live", kind: "url", placeholder: "https://youtube.com/..." },
+    ],
+  },
+
+  "java-vibes": {
+    slug: "java-vibes",
+    displayName: "Java Vibes",
+    category: "spesial",
+    engineFamily: "cultural-special",
+    mediaSlots: {
+      cover: true,
+      profile: true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: "/media/java-vibes/gending-jawa.mp3" },
+      openingVideo: {
+        supported: true,
+        defaultPath: "/media/java-vibes/opening-web-720p.mp4",
+        allowCustomOverride: true,
+      },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: false,
+      shippingGiftAddress: true,
+      coupleInstagram: true,
+      dualEventVenues: true,
+      customEventLabels: true,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [...INSTAGRAM_FIELDS, ...DUAL_VENUE_FIELDS, OPENING_VIDEO_FIELD],
+  },
+
+  "sunda-vibes": makeAnimatedVideoCapability(
+    "sunda-vibes",
+    "Sunda Vibes",
+    "spesial",
+    "cultural-special",
+    "/media/sunda-vibes/opening-sunda-vibes-v4-1-web-720p.mp4",
+    "/media/sunda-vibes/audio.mp3",
+  ),
+
+  "royal-maroon": makeAnimatedVideoCapability(
+    "royal-maroon",
+    "Royal Maroon",
+    "animasi",
+    "animated-video",
+    "/media/royal-maroon/royal-maroon-web-720p-compressed.mp4",
+    "/media/java-vibes/gending-jawa.mp3",
+  ),
+
+  "blush-rose": {
+    slug: "blush-rose",
+    displayName: "Pinky Bloom",
+    category: "minimalis",
+    engineFamily: "classic-floral",
+    mediaSlots: {
+      cover: true,
+      profile: true,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: true,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: { enabled: true, defaultPath: "/media/sunda-vibes/audio.mp3" },
+      openingVideo: { supported: false, defaultPath: null, allowCustomOverride: false },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: false,
+      shippingGiftAddress: false,
+      coupleInstagram: false,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [],
+  },
+
+  "adventure-wedding-pixel": {
+    slug: "adventure-wedding-pixel",
+    displayName: "Adventure Wedding Pixel",
+    category: "interactive",
+    engineFamily: "interactive-pixel",
+    mediaSlots: {
+      cover: true,
+      profile: false,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: false,
+      gallery: { enabled: true, recommendedMin: 3, recommendedMax: 10 },
+      music: { enabled: true, defaultPath: "/media/adventure-wedding-pixel/gasmask-love.mp3" },
+      openingVideo: { supported: false, defaultPath: null, allowCustomOverride: false },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: false,
+      shippingGiftAddress: false,
+      coupleInstagram: false,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: true,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [],
+  },
+
+  "champagne-ivory": makePreweddingCapability("champagne-ivory", "Champagne Ivory"),
+  "dusty-rose": makePreweddingCapability("dusty-rose", "Dusty Rose"),
+  "sage-botanical": makePreweddingCapability("sage-botanical", "Sage Botanical"),
+  "terracotta-warmth": makePreweddingCapability("terracotta-warmth", "Terracotta Warmth"),
+
+  "jade-pavilion": makeAnimatedVideoCapability(
+    "jade-pavilion",
+    "Jade Pavilion",
+    "animasi",
+    "animated-video",
+    "/media/jade-pavilion/opening-web-720p.mp4",
+    "/media/elegant/Bergema Selamanya.mp4",
+  ),
+
+  "majestic-minang": makeAnimatedVideoCapability(
+    "majestic-minang",
+    "Majestic Minang",
+    "spesial",
+    "cultural-special",
+    "/media/majestic-minang/opening-web-720p.mp4",
+    "/media/majestic-minang/minang-baralek-gadang.mp3",
+    { hasProfile: false },
+  ),
+};
+
+export const REGISTERED_TEMPLATE_SLUGS = Object.keys(TEMPLATE_CAPABILITIES);
+
+export function getTemplateCapabilities(slug: string): TemplateCapability {
+  return TEMPLATE_CAPABILITIES[slug] ?? TEMPLATE_CAPABILITIES["greeny-flowers"];
+}
+
+export function listTemplateCapabilities(): TemplateCapability[] {
+  return Object.values(TEMPLATE_CAPABILITIES);
+}
+
+export function getSupportedMediaSlots(slug: string): MediaSlotId[] {
+  const cap = getTemplateCapabilities(slug);
+  const slots: MediaSlotId[] = [];
+  if (cap.mediaSlots.cover) slots.push("cover");
+  if (cap.mediaSlots.profile) slots.push("profile");
+  if (cap.mediaSlots.bridePhoto) slots.push("bride_photo");
+  if (cap.mediaSlots.groomPhoto) slots.push("groom_photo");
+  if (cap.mediaSlots.storyImage) slots.push("story_image");
+  if (cap.mediaSlots.gallery.enabled) slots.push("gallery");
+  if (cap.mediaSlots.music.enabled) slots.push("music");
+  if (cap.mediaSlots.openingVideo.supported) slots.push("opening_video");
+  return slots;
+}

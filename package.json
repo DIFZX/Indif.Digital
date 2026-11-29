@@ -14,6 +14,7 @@
     "r2:upload": "node scripts/upload-r2-media.mjs",
     "test:cms": "node --test tests/sales-cms.test.mjs",
     "test:media": "node --test tests/media-r2.test.mjs",
+    "test:phase1": "node --test tests/admin-dynamic-phase1.test.mjs",
     "start": "next start",
     "lint": "eslint .",
     "optimize:media": "node scripts/optimize-media.mjs",

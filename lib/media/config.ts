@@ -1,4 +1,5 @@
 export const DEFAULT_R2_BUCKET_NAME = "indifdigital-media";
+export const DEFAULT_R2_PRIVATE_BUCKET_NAME = "indifdigital-media-private";
 export const DEFAULT_R2_PUBLIC_BASE_URL = "https://assets.indifdigital.my.id";
 
 export type R2ServerConfig = {
@@ -6,6 +7,7 @@ export type R2ServerConfig = {
   accessKeyId: string;
   secretAccessKey: string;
   bucketName: string;
+  privateBucketName: string;
   publicBaseUrl: string;
   endpoint: string;
 };
@@ -53,6 +55,8 @@ export function getR2ServerConfig(): R2ServerConfig {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
   const bucketName = process.env.R2_BUCKET_NAME?.trim() || DEFAULT_R2_BUCKET_NAME;
+  const privateBucketName =
+    process.env.R2_PRIVATE_BUCKET_NAME?.trim() || DEFAULT_R2_PRIVATE_BUCKET_NAME;
   const publicBaseUrl =
     normalizeBaseUrl(process.env.R2_PUBLIC_BASE_URL) || DEFAULT_R2_PUBLIC_BASE_URL;
 
@@ -67,6 +71,7 @@ export function getR2ServerConfig(): R2ServerConfig {
     accessKeyId,
     secretAccessKey,
     bucketName,
+    privateBucketName,
     publicBaseUrl,
     endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
   };

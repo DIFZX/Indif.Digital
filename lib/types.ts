@@ -23,10 +23,80 @@ export type InvitationTemplate = {
   theme: Record<string, string>;
 };
 
+export type AdminRole = "sales" | "owner";
+
+export type PlanTier = "3_months" | "6_months" | "12_months" | "lifetime" | "custom";
+
+export type MediaVisibility = "private" | "public";
+
+export type MediaAssetStatus = "draft" | "published" | "orphaned" | "deleted";
+
+export type Customer = {
+  id: string;
+  full_name: string;
+  whatsapp_phone: string;
+  email: string | null;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type InvitationMediaAsset = {
+  id: string;
+  invitation_id: string;
+  slot:
+    | "cover"
+    | "profile"
+    | "bride_photo"
+    | "groom_photo"
+    | "story_image"
+    | "gallery"
+    | "music"
+    | "opening_video";
+  kind: "photos" | "audio" | "video";
+  visibility: MediaVisibility;
+  r2_bucket: string;
+  r2_key: string;
+  content_type: string;
+  size_bytes: number;
+  sha256: string | null;
+  status: MediaAssetStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type InvitationRevision = {
+  id: string;
+  invitation_id: string;
+  revision_number: number;
+  snapshot: Record<string, unknown>;
+  change_note: string;
+  actor_id: string | null;
+  created_at: string;
+};
+
+export type AdminAuditLog = {
+  id: number;
+  actor_id: string | null;
+  actor_role: AdminRole | "system";
+  action: string;
+  entity_type: "auth" | "template" | "customer" | "invitation" | "media" | "dashboard_key" | "rsvp";
+  entity_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
 export type Invitation = {
   id: string;
   slug: string;
   status: "draft" | "published" | "archived";
+  customer_id?: string | null;
+  is_legacy_protected?: boolean;
+  plan_tier?: PlanTier;
+  published_at?: string | null;
+  expires_at?: string | null;
+  current_revision?: number;
+  archived_at?: string | null;
   bride_name: string;
   bride_short_name: string;
   bride_parents: string;
