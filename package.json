@@ -10,13 +10,18 @@
     "check:cms": "node scripts/check-sales-cms.mjs",
     "check:media": "node scripts/check-media-budget.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
+    "r2:migrate": "node scripts/migrate-media-to-r2.mjs",
+    "r2:upload": "node scripts/upload-r2-media.mjs",
     "test:cms": "node --test tests/sales-cms.test.mjs",
+    "test:media": "node --test tests/media-r2.test.mjs",
     "start": "next start",
     "lint": "eslint .",
     "optimize:media": "node scripts/optimize-media.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "2.112.3",
     "next": "16.4.6",

@@ -1,8 +1,17 @@
 import type { NextConfig } from "next";
 
-const configuredMediaBaseUrl = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.trim();
+const r2Disabled =
+  process.env.MEDIA_R2_DISABLED === "true" ||
+  process.env.NEXT_PUBLIC_MEDIA_R2_DISABLED === "true";
+const configuredMediaBaseUrl = r2Disabled
+  ? ""
+  : (
+      process.env.R2_PUBLIC_BASE_URL ||
+      process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL ||
+      process.env.NEXT_PUBLIC_MEDIA_BASE_URL ||
+      ""
+    ).trim();
 const mediaBaseUrl = configuredMediaBaseUrl ? new URL(configuredMediaBaseUrl) : null;
-const mediaPathPrefix = mediaBaseUrl?.pathname.replace(/\/+$/, "") ?? "";
 const mediaOrigin = mediaBaseUrl?.origin;
 const isDevelopment = process.env.NODE_ENV === "development";
 
@@ -18,7 +27,7 @@ const contentSecurityPolicy = [
   `img-src 'self' data: blob:${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
   `media-src 'self' blob:${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
   "upgrade-insecure-requests",
 ].join("; ");
 
@@ -32,6 +41,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Only forward the non-secret public CDN base URL to client bundles.
+  // R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY remain strictly server-only.
+  env: {
+    NEXT_PUBLIC_R2_PUBLIC_BASE_URL: mediaBaseUrl ? mediaBaseUrl.toString().replace(/\/+$/, "") : "",
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
@@ -42,7 +56,7 @@ const nextConfig: NextConfig = {
             protocol: mediaBaseUrl.protocol === "http:" ? "http" : "https",
             hostname: mediaBaseUrl.hostname,
             port: mediaBaseUrl.port,
-            pathname: `${mediaPathPrefix}/media/**`,
+            pathname: "/**",
           },
         ]
       : [],

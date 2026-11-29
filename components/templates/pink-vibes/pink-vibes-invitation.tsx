@@ -64,6 +64,7 @@ export function PinkVibesInvitationView({
     "--paper": theme.background ?? "#fff7f8",
     "--pink-deep": theme.deep ?? "#59283e",
     "--pink-soft": theme.soft ?? "#f2c4d2",
+    "--pink-ornament-image": `url("${resolveMediaUrl("/media/pink-vibes/decor/swan-floral-ornament-v1.webp")}")`,
   } as React.CSSProperties;
   const coupleNames = `${invitation.bride_short_name} & ${invitation.groom_short_name}`;
   const coverPath = resolveMediaUrl(invitation.cover_path);

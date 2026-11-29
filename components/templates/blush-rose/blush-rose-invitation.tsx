@@ -14,7 +14,7 @@ type Props = { invitation: Invitation; greetings: Greeting[]; guestName: string 
 
 export function FloralCorner({ className = "" }: { className?: string }) {
   return <div className={`${styles.floralCorner} ${className}`} aria-hidden="true">
-    <Image className={styles.spray} src="/media/blush-rose/rose-pink-red-v1.webp" alt="" width={250} height={237} sizes="200px" />
+    <Image className={styles.spray} src={resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")} alt="" width={250} height={237} sizes="200px" />
   </div>;
 }
 
@@ -34,7 +34,17 @@ export function BlushRoseInvitationView({ invitation: source, greetings, guestNa
   const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("id-ID", { ...options, timeZone: "Asia/Jakarta" }).format(date);
   const longDate = format({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const theme = { ...invitation.template.theme, ...invitation.theme_overrides };
-  const themeStyle = { "--br-wine": theme.primary || "#b51e40", "--br-blush": theme.accent || "#f4aec7", "--br-paper": theme.background || "#fff0f6" } as CSSProperties;
+  const themeStyle = {
+    "--br-wine": theme.primary || "#b51e40",
+    "--br-blush": theme.accent || "#f4aec7",
+    "--br-paper": theme.background || "#fff0f6",
+    "--br-cover-paper": `url("${resolveMediaUrl("/media/blush-rose/cover-paper.webp")}")`,
+    "--br-gallery-paper": `url("${resolveMediaUrl("/media/blush-rose/gallery-paper.webp")}")`,
+    "--br-paper-bg": `url("${resolveMediaUrl("/media/blush-rose/paper.webp")}")`,
+    "--br-bank-bg": `url("${resolveMediaUrl("/media/blush-rose/bank.webp")}")`,
+    "--br-closing-paper": `url("${resolveMediaUrl("/media/blush-rose/closing-paper.webp")}")`,
+    "--br-rose-spray": `url("${resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")}")`,
+  } as CSSProperties;
   const people = [
     { label: "The Bride", name: invitation.bride_name, short: invitation.bride_short_name, parents: invitation.bride_parents, photo: resolveMediaUrl(invitation.bride_photo_path) || profile },
     { label: "The Groom", name: invitation.groom_name, short: invitation.groom_short_name, parents: invitation.groom_parents, photo: resolveMediaUrl(invitation.groom_photo_path) || profile },
@@ -69,9 +79,9 @@ export function BlushRoseInvitationView({ invitation: source, greetings, guestNa
           {index > 0 && <Reveal><span className={styles.ampersand} aria-hidden="true">&amp;</span></Reveal>}
           <Reveal direction={index === 0 ? "right" : "left"}><article className={styles.person}>
             <div className={styles.personPhoto}><Image src={person.photo} alt={person.name} fill sizes="(max-width: 520px) 55vw, 230px" /></div>
-            <Image className={styles.personFloral} src="/media/blush-rose/rose-pink-red-v1.webp" alt="" width={140} height={133} sizes="110px" aria-hidden="true" />
+            <Image className={styles.personFloral} src={resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")} alt="" width={140} height={133} sizes="110px" aria-hidden="true" />
             <p className={styles.personLabel}>{person.label}</p><h3>{person.name}</h3><p>{person.parents}</p>
-            <Image className={styles.personRose} src="/media/blush-rose/portrait-flower.webp" alt="" width={80} height={78} aria-hidden="true" />
+            <Image className={styles.personRose} src={resolveMediaUrl("/media/blush-rose/portrait-flower.webp")} alt="" width={80} height={78} aria-hidden="true" />
           </article></Reveal>
         </div>)}
         {invitation.quote_text && <Reveal><blockquote className={styles.quote}><Image src="/media/blush-rose/love-seal.svg" alt="" width={65} height={65} aria-hidden="true" /><p>“{invitation.quote_text}”</p>{invitation.quote_source && <cite>{invitation.quote_source}</cite>}</blockquote></Reveal>}
@@ -86,7 +96,7 @@ export function BlushRoseInvitationView({ invitation: source, greetings, guestNa
       <section className={`${styles.section} ${styles.eventsSection}`} id="acara">
         <Reveal><p className={styles.eyebrow}>A day to remember</p><h2 className={styles.sectionTitle}>Hari Bahagia Kami</h2><p className={styles.sectionIntro}>Dengan penuh rasa syukur dan bahagia, kami mengundang Anda untuk hadir dalam pernikahan kami.</p></Reveal>
         {[{ title: "Akad Nikah", time: invitation.ceremony_time, icon: "couple" as const }, { title: "Resepsi", time: invitation.reception_time, icon: "calendar" as const }].map(event => <Reveal key={event.title}><article className={styles.eventCard}>
-          <Image className={styles.eventFloral} src="/media/blush-rose/rose-pink-red-v1.webp" alt="" width={160} height={152} sizes="135px" aria-hidden="true" />
+          <Image className={styles.eventFloral} src={resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")} alt="" width={160} height={152} sizes="135px" aria-hidden="true" />
           <div className={styles.eventIcon}><BlushRoseIcon name={event.icon} /></div><h3>{event.title}</h3><p className={styles.eventDate}>{longDate}</p><p className={styles.eventTime}>Pukul {event.time}</p><div className={styles.fineLine} /><p className={styles.venue}>{invitation.venue_name}</p><p className={styles.address}>{invitation.venue_address}</p>
           {invitation.maps_url && <a className={styles.button} href={invitation.maps_url} target="_blank" rel="noreferrer"><BlushRoseIcon name="pin" />Lihat lokasi</a>}
         </article></Reveal>)}
@@ -108,7 +118,7 @@ export function BlushRoseInvitationView({ invitation: source, greetings, guestNa
       </section>
 
       <footer className={styles.footer}>
-        <Image className={styles.footerFloral} src="/media/blush-rose/rose-pink-red-v1.webp" alt="" width={280} height={266} sizes="240px" aria-hidden="true" />
+        <Image className={styles.footerFloral} src={resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")} alt="" width={280} height={266} sizes="240px" aria-hidden="true" />
         <Reveal><div className={styles.closingPortrait}><Image src={cover} alt={`Kebahagiaan ${couple}`} fill sizes="200px" /></div><p>{invitation.closing_text}</p>{invitation.closing_greeting && <p className={styles.closingGreeting}>{invitation.closing_greeting}</p>}<h2 className={styles.coupleName}>{couple}</h2><div className={styles.brand}><span>Made with love by</span><a href={BRAND.websiteUrl || "/"} aria-label={`Kunjungi ${BRAND.name}`}><Image src={BRAND.logoPath} alt={BRAND.name} width={200} height={75} /></a></div></Reveal>
       </footer>
     </main>

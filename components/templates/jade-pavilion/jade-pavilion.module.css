@@ -27,7 +27,7 @@
   justify-content: center;
   padding: 24px 18px;
   background-color: var(--jp-paper);
-  background-image: url("/media/jade-pavilion/bg-willow.webp");
+  background-image: var(--jp-willow-bg, url("/media/jade-pavilion/bg-willow.webp"));
   background-size: cover;
   background-position: center top;
   overflow: hidden;
@@ -287,7 +287,7 @@
   max-height: 920px;
   overflow: hidden;
   background-color: var(--jp-paper);
-  background-image: url("/media/jade-pavilion/bg-willow.webp");
+  background-image: var(--jp-willow-bg, url("/media/jade-pavilion/bg-willow.webp"));
   background-size: cover;
   background-position: center;
   display: flex;
@@ -471,7 +471,7 @@
 .quoteSection {
   background-color: var(--jp-paper);
   background-image: linear-gradient(to bottom, rgba(247, 246, 241, 0.45), rgba(247, 246, 241, 0.96)),
-    url("/media/jade-pavilion/bg-willow.webp");
+    var(--jp-willow-bg, url("/media/jade-pavilion/bg-willow.webp"));
   background-size: cover;
   background-position: top center;
   padding: 66px 22px 54px;

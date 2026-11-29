@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, useRef, useEffect, useMemo, type FormEvent, type ReactNode } from "react";
 import type { Greeting, Invitation } from "@/lib/types";
 import { BRAND } from "@/lib/brand";
+import { resolveMediaUrl } from "@/lib/media";
 import { Reveal } from "@/components/reveal";
 import {
   ThemedSectionDivider,
@@ -50,7 +51,7 @@ function formatEventDate(value: string) {
 export function PreweddingClientApp({
   themeClass,
   dividerIcon,
-  flowerPath,
+  flowerPath: rawFlowerPath,
   invitation,
   greetings: initialGreetings,
   guestName,
@@ -64,6 +65,7 @@ export function PreweddingClientApp({
   musicPath,
   calendarUrl,
 }: Props) {
+  const flowerPath = resolveMediaUrl(rawFlowerPath);
   const [opened, setOpened] = useState(initiallyOpened);
   const [playing, setPlaying] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);

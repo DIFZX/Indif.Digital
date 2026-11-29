@@ -37,7 +37,7 @@
 
 /* Photo cover, with the same blush fade and corner roses as the reference. */
 .cover { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: #efabc3; transition: opacity .85s, visibility .85s; }
-.coverPanel { position: relative; min-height: 100svh; width: min(100%, 520px); margin: auto; background: linear-gradient(180deg, #fff0f660, #ffdcecbb), url("/media/blush-rose/cover-paper.webp") center / cover no-repeat; overflow: hidden; }
+.coverPanel { position: relative; min-height: 100svh; width: min(100%, 520px); margin: auto; background: linear-gradient(180deg, #fff0f660, #ffdcecbb), var(--br-cover-paper, url("/media/blush-rose/cover-paper.webp")) center / cover no-repeat; overflow: hidden; }
 .coverPhoto { position: relative; width: 100%; height: 55svh; min-height: 240px; mask-image: linear-gradient(#000 60%, transparent 100%); }
 .coverPhoto > img { object-fit: cover; object-position: center 42%; animation: coverDrift 9s ease-out both; }
 .coverContent { position: relative; z-index: 2; text-align: center; padding: 0 25px 95px; margin-top: -4px; animation: coverEntrance 1s .15s both; }
@@ -47,7 +47,7 @@
 .guestName { margin: 8px 0 16px !important; font-family: Georgia, serif; font-size: 18px; color: var(--br-ink); }
 .coverFlowers { position: absolute; top: -30px; right: -30px; z-index: 1; width: 210px; height: 200px; transform: rotate(180deg); pointer-events: none; }
 .coverFlowers > img { display: block; width: 100%; height: auto; animation: petalSway 7s ease-in-out infinite alternate; transform-origin: bottom left; }
-.coverPanel::after { content: ""; position: absolute; left: -22px; bottom: -12px; width: 205px; height: 195px; background: url("/media/blush-rose/rose-pink-red-v1.webp") center / contain no-repeat; pointer-events: none; }
+.coverPanel::after { content: ""; position: absolute; left: -22px; bottom: -12px; width: 205px; height: 195px; background: var(--br-rose-spray, url("/media/blush-rose/rose-pink-red-v1.webp")) center / contain no-repeat; pointer-events: none; }
 .experience[data-opened="true"] .cover { opacity: 0; visibility: hidden; pointer-events: none; }
 .stage { outline: none; }
 .experience[data-opened="false"] .stage { visibility: hidden; }
@@ -63,7 +63,7 @@
 .showcaseBrand { position: absolute; left: 8%; bottom: 5%; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
 .panel { position: relative; width: 520px; margin-left: auto; box-shadow: -10px 0 55px #58273122; }
 
-.hero { position: relative; min-height: 100svh; padding: 54px 28px 100px; overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 30%, #fff8fbcc 15%, #ffd9e88c 80%), url("/media/blush-rose/cover-paper.webp") center / cover no-repeat; }
+.hero { position: relative; min-height: 100svh; padding: 54px 28px 100px; overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 30%, #fff8fbcc 15%, #ffd9e88c 80%), var(--br-cover-paper, url("/media/blush-rose/cover-paper.webp")) center / cover no-repeat; }
 .heroContent { position: relative; z-index: 2; }
 .heroContent > .eyebrow { font-size: 14px; letter-spacing: .05em; }
 .heroPortrait { position: relative; width: min(64vw, 245px); aspect-ratio: 1; margin: 28px auto 26px; border: 6px solid #fff8fc; outline: 1px solid #d75c82; outline-offset: 5px; border-radius: 50%; box-shadow: 0 12px 28px #ad315733; }
@@ -141,13 +141,13 @@
 .fineLine { width: 40px; height: 1px; background: #b9909b; margin: 22px auto; }
 .venue { color: var(--br-wine) !important; font-weight: 600; margin-bottom: 8px !important; }
 .address { font-size: 12px; margin-bottom: 22px !important; }
-.gallerySection { background: linear-gradient(180deg, #ffc4dadd, #fff0f5d9), url("/media/blush-rose/gallery-paper.webp") center / cover no-repeat; }
+.gallerySection { background: linear-gradient(180deg, #ffc4dadd, #fff0f5d9), var(--br-gallery-paper, url("/media/blush-rose/gallery-paper.webp")) center / cover no-repeat; }
 .gallerySection :global(.gallery-grid) { margin-top: 28px; gap: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gallerySection :global(.gallery-grid button) { border: 2px solid #fff4f2; border-radius: 16px; box-shadow: 0 3px 8px #572a3b20; }
 .gallerySection :global(.gallery-featured) { aspect-ratio: 4 / 3; }
 .gallerySection :global(.gallery-grid img) { object-position: center 30%; }
-.giftSection { background: linear-gradient(180deg, #fff0f5b8, #ffe5efda), url("/media/blush-rose/paper.webp") center / cover no-repeat; }
-.bankCard { position: relative; width: 100%; max-width: 370px; margin: 25px auto 0; padding: 25px 23px 12px; text-align: left; border: 1px solid #e3a4ba; border-radius: 20px; background: linear-gradient(125deg, #fff3f9e8, #f6b1c8c2), url("/media/blush-rose/bank.webp") center / cover; box-shadow: 0 12px 28px #ad31571a; color: #76233e; }
+.giftSection { background: linear-gradient(180deg, #fff0f5b8, #ffe5efda), var(--br-paper-bg, url("/media/blush-rose/paper.webp")) center / cover no-repeat; }
+.bankCard { position: relative; width: 100%; max-width: 370px; margin: 25px auto 0; padding: 25px 23px 12px; text-align: left; border: 1px solid #e3a4ba; border-radius: 20px; background: linear-gradient(125deg, #fff3f9e8, #f6b1c8c2), var(--br-bank-bg, url("/media/blush-rose/bank.webp")) center / cover; box-shadow: 0 12px 28px #ad31571a; color: #76233e; }
 .bankName { display: block; font: italic 700 28px Georgia, serif; color: #25587a; }
 .bankChip { position: absolute; top: 26px; right: 25px; color: #8c6b2b; }
 .bankChip svg { width: 30px; height: 30px; }
@@ -174,7 +174,7 @@
 .greeting time { color: #7b626a; font-size: 10px; }
 .attendance { display: inline-block; border-radius: 20px; padding: 1px 7px; background: #e7dadd; color: #794455; font-size: 9px; }
 .attendance[data-attending="true"] { background: #e6ece0; color: #486142; }
-.footer { position: relative; overflow: hidden; padding: 55px 33px 135px; text-align: center; background: linear-gradient(155deg, #b51e40f0, #811330ed), url("/media/blush-rose/closing-paper.webp") center / cover no-repeat; }
+.footer { position: relative; overflow: hidden; padding: 55px 33px 135px; text-align: center; background: linear-gradient(155deg, #b51e40f0, #811330ed), var(--br-closing-paper, url("/media/blush-rose/closing-paper.webp")) center / cover no-repeat; }
 .footer > :global(.reveal) { position: relative; z-index: 1; }
 .footerFloral { position: absolute; left: -40px; bottom: 0; width: 260px; height: auto; opacity: .55; pointer-events: none; }
 .closingPortrait { position: relative; width: 160px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #fff9f6; margin: 0 auto 30px; box-shadow: 0 5px 20px #71334622; overflow: hidden; }

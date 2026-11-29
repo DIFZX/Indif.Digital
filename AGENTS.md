@@ -53,4 +53,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - **Standar Audio**: MP3 96–128 kbps tanpa embedded cover art besar.
    - **Larangan**: JANGAN pernah commit file mentah/raw kamera atau video uncompressed ke `public/`, JANGAN simpan backup di dalam folder repo yang ikut ter-deploy ke Vercel, dan JANGAN melakukan kompresi massal terhadap undangan lama setiap kali membuat undangan baru.
 
+7. **Dilarang Auto-Push / Auto-Deploy Sebelum Cek Lokal & Izin User (WAJIB)**:
+   - **JANGAN PERNAH** langsung menjalankan `git push` atau memicu deployment Vercel setelah mengedit kode/data/revisi tanpa perintah eksplisit dari pemilik proyek.
+   - Alur wajib: kerjakan & verifikasi perubahan di lokal (`typecheck`, `test:cms`, `build`), lalu biarkan user meninjau di preview lokal (`localhost:3000`) terlebih dahulu.
+   - Gabungkan seluruh revisi dan lakukan `git push` **hanya satu kali** setelah user menyatakan hasil lokal sudah final dan mengizinkan push — demi menghemat *deployment storage* dan *build minutes* Vercel.
+
+8. **Wajib Cloudflare R2 untuk Media Template & Pelanggan Baru (`FUTURE_R2_ONLY`)**:
+   - Seluruh foto, musik, dan video untuk **template baru** maupun **pelanggan baru** WAJIB dioptimalkan terlebih dahulu lalu diunggah ke bucket Cloudflare R2 (`indifdigital-media` / `https://assets.indifdigital.my.id`) menggunakan `npm run r2:upload -- --type client|template --slug <slug> --dir <folder> --apply`, bukan dimasukkan ke `public/media/`.
+   - Simpan referensi media baru di database/JSON menggunakan format `r2://clients/<slug>/<photos|audio|video>/<nama-hash>.<ext>` atau `r2://templates/<slug>/...` agar otomatis ter-resolve lewat `lib/media/resolver.ts`.
+   - **JANGAN PERNAH** mencampur atau menimpa object key antar pelanggan, **JANGAN** mengekspos secret `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` ke client/Git, dan **JANGAN** mengubah atau memindahkan aset 4 undangan production lama (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`) maupun dependency lokal terproteksinya (`PROTECTED_PRODUCTION` & `SHARED_PROTECTED`).
+
 

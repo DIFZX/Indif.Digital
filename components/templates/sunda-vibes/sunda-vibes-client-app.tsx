@@ -416,7 +416,10 @@ export function SundaVibesClientApp({
   );
 
   return (
-    <div className={`${styles.experience} ${themeClassName}`}>
+    <div
+      className={`${styles.experience} ${themeClassName}`}
+      style={{ "--sv-bg-image": `url("${resolveMediaUrl("/media/sunda-vibes/bg.webp")}")` } as React.CSSProperties}
+    >
       {/* Background Audio */}
       <audio
         ref={audioRef}
@@ -438,7 +441,7 @@ export function SundaVibesClientApp({
             <div>
               <div className={styles.coverSigerWrap}>
                 <Image
-                  src="/media/sunda-vibes/decor/siger.webp"
+                  src={resolveMediaUrl("/media/sunda-vibes/decor/siger.webp")}
                   alt="Siger Sunda"
                   width={90}
                   height={85}
@@ -507,7 +510,7 @@ export function SundaVibesClientApp({
             aria-hidden="true"
           >
             <source
-              src="/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4"
+              src={resolveMediaUrl("/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4")}
               type="video/mp4"
               onError={() => setHeroContentVisible(true)}
             />
@@ -551,7 +554,7 @@ export function SundaVibesClientApp({
         <section id="ayat-suci" className={styles.quoteSection}>
           <div className={`${styles.svReveal} ${styles.quoteCard}`}>
             <Image
-              src="/media/sunda-vibes/decor/siger.webp"
+              src={resolveMediaUrl("/media/sunda-vibes/decor/siger.webp")}
               alt="Siger Sunda"
               width={50}
               height={47}
@@ -965,14 +968,14 @@ export function SundaVibesClientApp({
           <div className={`${styles.svReveal} ${styles.bankAtmCard}`}>
             <div className={styles.bankHeaderRow}>
               <Image
-                src="/media/sunda-vibes/decor/bca.webp"
+                src={resolveMediaUrl("/media/sunda-vibes/decor/bca.webp")}
                 alt="BCA"
                 width={70}
                 height={26}
                 className={styles.bankLogoImg}
               />
               <Image
-                src="/media/sunda-vibes/decor/chip-sim.webp"
+                src={resolveMediaUrl("/media/sunda-vibes/decor/chip-sim.webp")}
                 alt="Chip SIM"
                 width={36}
                 height={28}
@@ -1018,7 +1021,7 @@ export function SundaVibesClientApp({
                 BANK MANDIRI
               </div>
               <Image
-                src="/media/sunda-vibes/decor/chip-sim.webp"
+                src={resolveMediaUrl("/media/sunda-vibes/decor/chip-sim.webp")}
                 alt="Chip SIM"
                 width={36}
                 height={28}
@@ -1054,7 +1057,7 @@ export function SundaVibesClientApp({
           <div className={`${styles.svReveal} ${styles.dressCodeCard}`} style={{ textAlign: "left" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
               <Image
-                src="/media/sunda-vibes/decor/gift-icon.webp"
+                src={resolveMediaUrl("/media/sunda-vibes/decor/gift-icon.webp")}
                 alt="Kado Fisik"
                 width={24}
                 height={24}
@@ -1211,7 +1214,7 @@ export function SundaVibesClientApp({
         {/* SECTION 10: PENUTUP (HATUR NUHUN) */}
         <section className={styles.closingSection}>
           <Image
-            src="/media/sunda-vibes/decor/siger.webp"
+            src={resolveMediaUrl("/media/sunda-vibes/decor/siger.webp")}
             alt="Siger Sunda"
             width={80}
             height={75}

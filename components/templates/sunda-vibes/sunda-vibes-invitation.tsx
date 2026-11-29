@@ -60,7 +60,7 @@ export function SundaVibesInvitationView({
           "/media/sunda-vibes/The Groom.jpg",
         ];
 
-  const musicPath = resolveMediaUrl(invitation.music_path) || "/media/sunda-vibes/audio.mp3";
+  const musicPath = resolveMediaUrl(invitation.music_path || "/media/sunda-vibes/audio.mp3");
 
   return (
     <SundaVibesClientApp

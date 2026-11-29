@@ -29,7 +29,17 @@ export function RoyalMaroonInvitationView({ invitation, greetings, guestName, in
   const cover = resolveMediaUrl(invitation.cover_path);
   const profile = resolveMediaUrl(invitation.profile_path) || cover;
   const theme = { ...invitation.template.theme, ...invitation.theme_overrides };
-  const themeStyle = { "--rm-primary": theme.primary || "#7c2527", "--rm-paper": theme.background || "#fff0e5", "--rm-accent": theme.accent || "#ceb172" } as CSSProperties;
+  const themeStyle = {
+    "--rm-primary": theme.primary || "#7c2527",
+    "--rm-paper": theme.background || "#fff0e5",
+    "--rm-accent": theme.accent || "#ceb172",
+    "--rm-cover-desktop-bg": `url("${resolveMediaUrl("/media/royal-maroon/cover-desktop.webp")}")`,
+    "--rm-cover-bg": `url("${resolveMediaUrl("/media/royal-maroon/cover.webp")}")`,
+    "--rm-hero-bg": `url("${resolveMediaUrl("/media/royal-maroon/hero.webp")}")`,
+    "--rm-maroon-bg": `url("${resolveMediaUrl("/media/royal-maroon/maroon.webp")}")`,
+    "--rm-events-bg": `url("${resolveMediaUrl("/media/royal-maroon/events.webp")}")`,
+    "--rm-closing-bg": `url("${resolveMediaUrl("/media/royal-maroon/closing.webp")}")`,
+  } as CSSProperties;
   const people = [
     { label: "The Bride", short: bride, name: invitation.bride_name, parents: invitation.bride_parents, photo: resolveMediaUrl(invitation.bride_photo_path) || profile },
     { label: "The Groom", short: groom, name: invitation.groom_name, parents: invitation.groom_parents, photo: resolveMediaUrl(invitation.groom_photo_path) || profile },
@@ -45,7 +55,7 @@ export function RoyalMaroonInvitationView({ invitation, greetings, guestName, in
       </aside>
       <main className={styles.panel}>
         <section className={styles.hero} id="pembuka">
-          <video className={styles.heroVideo} data-royal-opening src="/media/royal-maroon/Royal Maroon - Web 720p Compressed.mp4" poster="/media/royal-maroon/hero.webp" muted playsInline preload="auto" tabIndex={-1} aria-hidden="true" />
+          <video className={styles.heroVideo} data-royal-opening src={resolveMediaUrl("/media/royal-maroon/Royal Maroon - Web 720p Compressed.mp4")} poster={resolveMediaUrl("/media/royal-maroon/hero.webp")} muted playsInline preload="auto" tabIndex={-1} aria-hidden="true" />
           <div className={styles.heroContent}><p className={styles.weddingLabel}>The Wedding Of</p><h2><span>{bride}</span><span className={styles.heroAmpersand}>&amp;</span><span>{groom}</span></h2><p className={styles.heroDate}>{dateLabel}</p><a className={styles.scrollCue} href="#with-love"><span aria-hidden="true">↓</span><small>Scroll untuk membuka cerita</small></a></div>
         </section>
         <section className={`${styles.section} ${styles.quote}`} id="with-love">
@@ -56,7 +66,7 @@ export function RoyalMaroonInvitationView({ invitation, greetings, guestName, in
           {people.map((person, index) => <div key={person.label}>
             {index > 0 && <span className={styles.ampersand} aria-hidden="true">&amp;</span>}
             <Reveal direction={index === 0 ? "right" : "left"}><article className={styles.person}>
-              <div className={styles.personPortrait}><Image src={person.photo} alt={person.name} fill sizes="(max-width: 480px) 65vw, 280px" /><Image className={styles.portraitFlower} src="/media/royal-maroon/floral.webp" alt="" aria-hidden="true" width={160} height={205} /></div>
+              <div className={styles.personPortrait}><Image src={person.photo} alt={person.name} fill sizes="(max-width: 480px) 65vw, 280px" /><Image className={styles.portraitFlower} src={resolveMediaUrl("/media/royal-maroon/floral.webp")} alt="" aria-hidden="true" width={160} height={205} /></div>
               <div className={styles.personDetails}><p className={styles.personLabel}>{person.label}</p><p className={styles.scriptName}>{person.short}</p><h3>{person.name}</h3><p className={styles.parents}>{person.parents}</p></div>
             </article></Reveal>
           </div>)}

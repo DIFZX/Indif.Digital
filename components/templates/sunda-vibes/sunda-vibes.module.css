@@ -104,7 +104,7 @@
   margin: 0 auto;
   position: relative;
   background-color: var(--sv-cream);
-  background-image: url('/media/sunda-vibes/bg.webp');
+  background-image: var(--sv-bg-image, url('/media/sunda-vibes/bg.webp'));
   background-size: 100% auto;
   background-repeat: repeat-y;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.65);
@@ -196,7 +196,7 @@
   max-height: 100vh;
   position: relative;
   background-color: var(--sv-cream);
-  background-image: url('/media/sunda-vibes/bg.webp');
+  background-image: var(--sv-bg-image, url('/media/sunda-vibes/bg.webp'));
   background-size: cover;
   background-position: center;
   overflow-y: auto;

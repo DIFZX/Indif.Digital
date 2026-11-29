@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- The game artwork is a small local WebP and must paint before the interactive canvas. */
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { resolveMediaUrl } from "@/lib/media";
 import type { Greeting, Invitation } from "@/lib/types";
 import { localizeSundaInvitation } from "../sunda-vibes/indonesian-copy";
@@ -37,7 +37,12 @@ export function AdventureWeddingPixelInvitation({ invitation: sourceInvitation, 
   const game = useRef<HTMLDivElement>(null);
   const configuredMusic = invitation.music_path?.trim();
   const defaultMusic = "/media/adventure-wedding-pixel/gasmask-love.mp3";
-  const musicPath = configuredMusic && !["/media/sunda-vibes/audio.mp3", defaultMusic].includes(configuredMusic) ? resolveMediaUrl(configuredMusic) : defaultMusic;
+  const musicPath = resolveMediaUrl(
+    configuredMusic && !["/media/sunda-vibes/audio.mp3", defaultMusic].includes(configuredMusic)
+      ? configuredMusic
+      : defaultMusic,
+  );
+  const gardenArtUrl = resolveMediaUrl("/media/adventure-wedding-pixel/garden.webp");
   const location = LOCATIONS.find(item => item.id === near);
   const interactionLabel = location?.label;
 
@@ -111,7 +116,7 @@ export function AdventureWeddingPixelInvitation({ invitation: sourceInvitation, 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
 
-  return <div className={styles.theme}>
+  return <div className={styles.theme} style={{ "--px-garden-bg": `url("${gardenArtUrl}")` } as CSSProperties}>
     <div className={styles.desktopAtmosphere} aria-hidden="true"><span>ADVENTURE<br />WEDDING<br /><em>PIXEL</em></span><p>A little world.<br />A lifetime together.</p><small>InDif Digital · Wedding collection</small></div>
     <main className={styles.gameShell} aria-label={`Undangan pernikahan ${invitation.bride_short_name} dan ${invitation.groom_short_name}`}>
       {musicPath && <audio ref={audio} src={musicPath} loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setNotice("Musik belum tersedia. Undangan tetap bisa dijelajahi."); }} />}
@@ -133,7 +138,7 @@ export function AdventureWeddingPixelInvitation({ invitation: sourceInvitation, 
       </div>
       {entering && <PixelEntryLoading />}
       {!opened && <section className={styles.cover} aria-labelledby="pixel-cover-title">
-        <img className={styles.coverArt} src="/media/adventure-wedding-pixel/garden.webp" alt="Taman pernikahan pixel dengan pelaminan, bunga, jembatan, dan kolam" width={768} height={1152} fetchPriority="high" />
+        <img className={styles.coverArt} src={gardenArtUrl} alt="Taman pernikahan pixel dengan pelaminan, bunga, jembatan, dan kolam" width={768} height={1152} fetchPriority="high" />
         <div className={styles.coverTop}><div className={styles.woodenPlaque}><span>ADVENTURE WEDDING PIXEL</span><strong>A new chapter begins</strong><div><i /> <PixelIcon name="heart" /> <i /></div></div><div className={styles.coverCharacters}><PixelCharacter character="groom" /><PixelCharacter character="bride" /></div></div>
         <div className={styles.coverCard}><p className={styles.coverEyebrow}>Undangan pernikahan</p><h1 id="pixel-cover-title">{invitation.bride_short_name}<span>&</span>{invitation.groom_short_name}</h1><p className={styles.coverDate}>{formatWeddingDate(invitation.event_date)}</p><div className={styles.guest}><span>Kepada Yth.</span><strong>{guestName || "Tamu Undangan"}</strong></div><p className={styles.coverIntro}>Ada cerita di setiap sudut taman.<br />Yuk, jadi bagian dari petualangan kami.</p><fieldset className={styles.characterPicker}><legend>Pilih karaktermu</legend><button type="button" aria-pressed={character === "groom"} onClick={() => setCharacter("groom")}><PixelCharacter character="groom" /><span><strong>Petualang pria</strong><small>Siap merayakan</small></span><i>{character === "groom" ? "✓" : ""}</i></button><button type="button" aria-pressed={character === "bride"} onClick={() => setCharacter("bride")}><PixelCharacter character="bride" /><span><strong>Petualang wanita</strong><small>Membawa doa</small></span><i>{character === "bride" ? "✓" : ""}</i></button></fieldset><button type="button" className={styles.startButton} onClick={enterGarden}><span aria-hidden="true">▶</span> Mulai petualangan</button><p className={styles.coverHint}>Analog & tombol · Bisa juga langsung lewat menu</p></div>
         <small className={styles.coverBrand}>Dibuat dengan cinta oleh InDif Digital</small>

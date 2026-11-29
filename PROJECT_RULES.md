@@ -231,4 +231,38 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
    - **JANGAN** melakukan kompresi massal terhadap undangan lama setiap kali membuat undangan baru (manifest SHA-256 di `data/media-manifest.json` dan pembatasan `--scope` wajib digunakan).
 
 ---
+
+## 11. Kebijakan Cek Lokal Sebelum Push & Deploy Vercel (WAJIB DIPATUHI)
+
+> [!IMPORTANT]
+> **DILARANG AUTO-PUSH KE GITHUB / VERCEL**:
+> Setiap `git push` ke branch yang terhubung ke Vercel menghasilkan snapshot deployment baru beserta aset statisnya, yang mengonsumsi *deployment storage* dan *build minutes* Vercel.
+
+1. **Verifikasi Lokal Terlebih Dahulu**:
+   - Setelah menyelesaikan perubahan atau revisi, jalankan pengujian lokal (`npm run typecheck`, `npm run test:cms`, `npm run build`) dan siapkan preview lokal (`localhost:3000`) agar pemilik proyek dapat mengecek tampilannya secara langsung.
+2. **Tunggu Persetujuan Eksplisit Sebelum `git push`**:
+   - **JANGAN** langsung menjalankan `git push` pada setiap revisi kecil.
+   - Kumpulkan seluruh revisi hingga dinyatakan final oleh pemilik proyek, lalu lakukan **1× push** setelah mendapat izin eksplisit untuk deploy.
+
+---
+
+## 12. Standar Permanen Cloudflare R2 untuk Template & Pelanggan Baru (`FUTURE_R2_ONLY`)
+
+> [!IMPORTANT]
+> Mulai setelah migrasi Cloudflare R2 aktif, **repository GitHub & Vercel difokuskan untuk source code, konfigurasi, dan aset production terproteksi yang sudah ada**. Seluruh media berat untuk **template baru** dan **pelanggan baru** wajib disimpan di Cloudflare R2 (`indifdigital-media` / `https://assets.indifdigital.my.id`).
+
+1. **Alur Wajib Upload Media Baru**:
+   - Optimalkan seluruh foto (WebP ≤1920px), video (MP4 H.264 `yuv420p` `+faststart` / WebM VP9), dan audio (MP3 96–128 kbps tanpa cover art) di folder lokal di luar repo.
+   - Jalankan dry-run terlebih dahulu lalu upload ke R2 dengan key terisolasi & cache-busting hash:
+     ```bash
+     npm run r2:upload -- --type client --slug <slug-pelanggan> --dir "<folder-media-optimal>"
+     npm run r2:upload -- --type client --slug <slug-pelanggan> --dir "<folder-media-optimal>" --apply
+     ```
+   - Gunakan URI `r2://clients/<slug>/<photos|audio|video>/<nama-hash>.<ext>` atau `r2://templates/<slug>/...` pada data undangan/template agar di-resolve oleh `lib/media/resolver.ts`.
+2. **Isolasi & Keamanan**:
+   - Setiap pelanggan wajib memiliki prefix object key unik `clients/<slug>/...` (dilarang mencampur atau menimpa media pelanggan lain).
+   - Kredensial `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, dan `R2_SECRET_ACCESS_KEY` bersifat **server-only** (dilarang memakai `NEXT_PUBLIC_`, dilarang di-commit ke Git, dan token wajib scoped khusus ke bucket `indifdigital-media`).
+   - Aset `PROTECTED_PRODUCTION` (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`) dan `SHARED_PROTECTED` tetap dilindungi secara permanen di `lib/media/manifest.ts`.
+
+---
 *Dokumen ini dibuat dan diperbarui untuk menjaga konsistensi kualitas desain InDif Digital.*

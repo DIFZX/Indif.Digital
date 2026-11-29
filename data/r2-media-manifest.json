@@ -1,0 +1,858 @@
+{
+  "version": 2,
+  "generatedAt": "2026-11-28T23:52:17.694Z",
+  "bucket": "indifdigital-media",
+  "publicBaseUrl": "https://assets.indifdigital.my.id",
+  "totalFiles": 121,
+  "totalBytes": 42079825,
+  "entries": {
+    "/media/adventure-wedding-pixel/characters.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/characters-1e7ff0a0.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 87030,
+      "sha256": "1e7ff0a08e35b0fe1fea373a26e231fa71ca88dd8841968380eee6a713a6b96d"
+    },
+    "/media/adventure-wedding-pixel/garden.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/garden-ad78ae0a.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 482982,
+      "sha256": "ad78ae0a35590126eb2fe5298e873c0000ec99bb3a1e94664968f901a7147466"
+    },
+    "/media/adventure-wedding-pixel/gasmask-love.mp3": {
+      "r2Key": "templates/adventure-wedding-pixel/gasmask-love-cc4dd102.mp3",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "audio/mpeg",
+      "bytes": 1601787,
+      "sha256": "cc4dd1020afac2492c06415fef498c73f75d5730fdcd685363e1ad287f3318af"
+    },
+    "/media/adventure-wedding-pixel/greeting.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/greeting-0010e475.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 39314,
+      "sha256": "0010e4750406218f52678d1b5845cf23b9a37df0398afbcbaf001b7ea0fd9d67"
+    },
+    "/media/adventure-wedding-pixel/nav-couple.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/nav-couple-3ad01c6c.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 11002,
+      "sha256": "3ad01c6c23b0e8a4912342f47f4013c49f592c9e28e09001077cbb1ee23725c3"
+    },
+    "/media/adventure-wedding-pixel/nav-events.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/nav-events-a805d791.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 9376,
+      "sha256": "a805d791a08c3ff00a0be45caba26765e846442daa113a4cda3d732fe76b5293"
+    },
+    "/media/adventure-wedding-pixel/nav-gallery.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/nav-gallery-e21d08cb.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 10592,
+      "sha256": "e21d08cba950473a62c6a7b129816d7f259ffb5fa143f9e4c5d48e492e46c477"
+    },
+    "/media/adventure-wedding-pixel/nav-gift.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/nav-gift-11f61716.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 10514,
+      "sha256": "11f6171662f12818d2707af8bc8ce7c12756b2c9ad2170768dcdf236585c6fc2"
+    },
+    "/media/adventure-wedding-pixel/nav-rsvp.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/nav-rsvp-3265868f.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 10196,
+      "sha256": "3265868f11bc208b7ffbddf6751cd3319098a8df57b6bffde7e54d7e569d7f05"
+    },
+    "/media/adventure-wedding-pixel/thumbnail.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/thumbnail-2fd8dfbf.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 101390,
+      "sha256": "2fd8dfbf0371b4bbb16a9422c1868f2287333fe215b70eab6f3e2b24ed634ced"
+    },
+    "/media/adventure-wedding-pixel/walking.webp": {
+      "r2Key": "templates/adventure-wedding-pixel/walking-5b9e939e.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 162946,
+      "sha256": "5b9e939ea6a00166567766016ebcf36b44e455dacc2c6a81e3f6aadd74329df7"
+    },
+    "/media/blue-garden/backgrounds/blue-garden-paper-v1.png": {
+      "r2Key": "templates/blue-garden/backgrounds/blue-garden-paper-v1-153d59a7.png",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/png",
+      "bytes": 825605,
+      "sha256": "153d59a72a61d951e5b1b39e1b5b31388c31dff47868ec05ab62f4c3ad7a2c92"
+    },
+    "/media/blue-garden/decor/blue-hydrangea-ivory-v1.webp": {
+      "r2Key": "templates/blue-garden/decor/blue-hydrangea-ivory-v1-4dd5b828.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 307838,
+      "sha256": "4dd5b828021ed3bf551755f7ebd85365aa8f57dcab5ae82fd8d164cdaf4c3234"
+    },
+    "/media/blue-garden/decor/blue-ivory-bouquet-v1.webp": {
+      "r2Key": "templates/blue-garden/decor/blue-ivory-bouquet-v1-ba48cb99.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 217796,
+      "sha256": "ba48cb99d733ab6d049e2997108baeddc57c643fba63bc298e1380002719d6ea"
+    },
+    "/media/blue-garden/decor/blue-orchid-gold-v1.webp": {
+      "r2Key": "templates/blue-garden/decor/blue-orchid-gold-v1-e0bc808c.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 199896,
+      "sha256": "e0bc808c763cab3a36423e3a5c5a25962edcee60cfb69b60aaa6cb70ccc44077"
+    },
+    "/media/blue-garden/decor/blue-rose-orchid-v1.webp": {
+      "r2Key": "templates/blue-garden/decor/blue-rose-orchid-v1-d6868263.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 271708,
+      "sha256": "d68682632215291c3e8db542f575311b5ed1dead99513872d4265c93866d9514"
+    },
+    "/media/blue-garden/decor/ivory-peony-blue-v1.webp": {
+      "r2Key": "templates/blue-garden/decor/ivory-peony-blue-v1-962fae15.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 207884,
+      "sha256": "962fae15700420ca84ac31489527a5d3c5cba2d91601e9124d375804ca654722"
+    },
+    "/media/blue-garden/decor/Video-Opening.mp4": {
+      "r2Key": "templates/blue-garden/decor/video-opening-245fe8d5.mp4",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "video/mp4",
+      "bytes": 1409804,
+      "sha256": "245fe8d526438e88267bc07e9589a53835b99dec5682a6e908cca6365d2cb90e"
+    },
+    "/media/blush-rose/bank.webp": {
+      "r2Key": "templates/blush-rose/bank-70d915f5.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 4002,
+      "sha256": "70d915f5fc60c2da0bcfaa3663d544ac49439bc5949bfa12b5593af866129b7a"
+    },
+    "/media/blush-rose/closing-paper.webp": {
+      "r2Key": "templates/blush-rose/closing-paper-e4e8a27c.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 17468,
+      "sha256": "e4e8a27c7e701f5d5be4affae4da3a392265d804452b7ffb6aa332b4eaf41fcd"
+    },
+    "/media/blush-rose/cover-paper.webp": {
+      "r2Key": "templates/blush-rose/cover-paper-6db012b8.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 25268,
+      "sha256": "6db012b8d421be165f9a846f1b290aee29fd7e7d0826fdc620d6b84e52d83570"
+    },
+    "/media/blush-rose/gallery-paper.webp": {
+      "r2Key": "templates/blush-rose/gallery-paper-3a55aed7.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 13116,
+      "sha256": "3a55aed713a13df4979f17253d831d65f89361b8566cc06fc6a01711ab02e6e3"
+    },
+    "/media/blush-rose/paper.webp": {
+      "r2Key": "templates/blush-rose/paper-0992124c.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 12018,
+      "sha256": "0992124caf9f6160f155a3d9540cc9d96c6bdad1aa666f57078b89aba31da8a2"
+    },
+    "/media/blush-rose/portrait-flower.webp": {
+      "r2Key": "templates/blush-rose/portrait-flower-59220ec7.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 21284,
+      "sha256": "59220ec7090bc42703c65d74d63995c7fd7c8d2f36e2d00609b49b27ae415a65"
+    },
+    "/media/blush-rose/rose-pink-red-v1.webp": {
+      "r2Key": "templates/blush-rose/rose-pink-red-v1-631a5601.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 293762,
+      "sha256": "631a5601d99c495721bd5426c452d057b9a068f2ffc38e53c22b09345938af3e"
+    },
+    "/media/jade-pavilion/bg-willow.webp": {
+      "r2Key": "templates/jade-pavilion/bg-willow-1089e93d.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 50200,
+      "sha256": "1089e93df2d2534d2f43bd167fe00fbbcaaf55a98cdd1beead337e9a9c301b26"
+    },
+    "/media/jade-pavilion/floral-bottom.webp": {
+      "r2Key": "templates/jade-pavilion/floral-bottom-7742b50c.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 221392,
+      "sha256": "7742b50cdef6b3d0e86b9dc65e072dd138f51ec3554a29cc8b90b727c2d3512a"
+    },
+    "/media/jade-pavilion/floral-corner.webp": {
+      "r2Key": "templates/jade-pavilion/floral-corner-c1dfe4bd.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 28490,
+      "sha256": "c1dfe4bd0f7542f88d8191ce01fb44bc138ab970e4155f596b5fc3441395e001"
+    },
+    "/media/jade-pavilion/floral-left.webp": {
+      "r2Key": "templates/jade-pavilion/floral-left-162f455f.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 122568,
+      "sha256": "162f455f0375a4314a1fc7daa2a819e00654456dd0d1abdb479f5da84c93ed04"
+    },
+    "/media/jade-pavilion/floral-right.webp": {
+      "r2Key": "templates/jade-pavilion/floral-right-b4110f3a.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 118598,
+      "sha256": "b4110f3aa0ff60672da1822c6ea4ba5a9c09d5e67adfb4b9474c9e46c9633dee"
+    },
+    "/media/jade-pavilion/gazebo.webp": {
+      "r2Key": "templates/jade-pavilion/gazebo-7ffb12c3.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 171004,
+      "sha256": "7ffb12c36e044b0abd0f6277cba7a9533a4b052c3c3abe6df020c4b1247d0dbb"
+    },
+    "/media/jade-pavilion/opening-web-720p.mp4": {
+      "r2Key": "templates/jade-pavilion/opening-web-720p-0ab120dc.mp4",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "video/mp4",
+      "bytes": 3205987,
+      "sha256": "0ab120dc195c1a3f0f1a410310421cc2c5429ba0d2b2fe080805194969fdee75"
+    },
+    "/media/jade-pavilion/peacock.webp": {
+      "r2Key": "templates/jade-pavilion/peacock-1ce3727b.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 112918,
+      "sha256": "1ce3727b45986779a16a653b7e52a84c106b2391d9ebe90e14f06e081fa39f6d"
+    },
+    "/media/majestic-minang/minang-baralek-gadang.mp3": {
+      "r2Key": "templates/majestic-minang/minang-baralek-gadang-ec77a4d4.mp3",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "audio/mpeg",
+      "bytes": 4045844,
+      "sha256": "ec77a4d4b48c17c7fc10af18523349c66dfe6fadb129727fded2d575fce73d59"
+    },
+    "/media/majestic-minang/opening-web-720p.mp4": {
+      "r2Key": "templates/majestic-minang/opening-web-720p-b8383d84.mp4",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "video/mp4",
+      "bytes": 4114129,
+      "sha256": "b8383d84bf64ef0893dd620387c002ea7adf2d54ad2517fe280bc487aeedbb2d"
+    },
+    "/media/majestic-minang/web/01-sky-backdrop.webp": {
+      "r2Key": "templates/majestic-minang/web/01-sky-backdrop-55c280da.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 107868,
+      "sha256": "55c280da397f17ba0e9b6a3e4f9d9fea1669396cbdd3ff2e9e2e2e307f4e33a5"
+    },
+    "/media/majestic-minang/web/02-opening-curtain.webp": {
+      "r2Key": "templates/majestic-minang/web/02-opening-curtain-9be3e2d2.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 290406,
+      "sha256": "9be3e2d263ab9f9ec404312a09399d82e80d8ee9b6106928a700ad17a3124b5c"
+    },
+    "/media/majestic-minang/web/03-woodland-left.webp": {
+      "r2Key": "templates/majestic-minang/web/03-woodland-left-ef7d0f5b.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 281850,
+      "sha256": "ef7d0f5ba47b901684b83dde99e9634341e73d6b59f2a085b5dbb04065cc2c49"
+    },
+    "/media/majestic-minang/web/04-woodland-right.webp": {
+      "r2Key": "templates/majestic-minang/web/04-woodland-right-a1bb0657.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 216794,
+      "sha256": "a1bb0657b67fb8f3d3406d0ed0542269320e8f46eba76045ebbd26dac2543a34"
+    },
+    "/media/majestic-minang/web/05-golden-tree.webp": {
+      "r2Key": "templates/majestic-minang/web/05-golden-tree-bd821e1d.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 197142,
+      "sha256": "bd821e1dada3de7d525dd90617d8e6dd71c997ec1ac0a87b1c861be2f6a6d3ca"
+    },
+    "/media/majestic-minang/web/06-rumah-gadang.webp": {
+      "r2Key": "templates/majestic-minang/web/06-rumah-gadang-9c9a6e34.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 189818,
+      "sha256": "9c9a6e343db90f209bc5f47fd914b5a110f584268c75255f83bc14bc598766a1"
+    },
+    "/media/majestic-minang/web/07-garden-lawn.webp": {
+      "r2Key": "templates/majestic-minang/web/07-garden-lawn-a629fb74.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 179992,
+      "sha256": "a629fb74adb266e3a14329cff7a17a1f3d46777f812d2119d8a395f430dc2cf3"
+    },
+    "/media/majestic-minang/web/08-palm-left.webp": {
+      "r2Key": "templates/majestic-minang/web/08-palm-left-3f6e53a5.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 196186,
+      "sha256": "3f6e53a55e7d6e48a97b417c751450494c438caf7432b47f1059fc38217a13a9"
+    },
+    "/media/majestic-minang/web/09-palm-right.webp": {
+      "r2Key": "templates/majestic-minang/web/09-palm-right-24a0ee74.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 234074,
+      "sha256": "24a0ee74019a23369957c599e7365e496693845db0e9b96de5ff80dac14a2429"
+    },
+    "/media/majestic-minang/web/10-payung-left.webp": {
+      "r2Key": "templates/majestic-minang/web/10-payung-left-a7f8a1a1.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 112780,
+      "sha256": "a7f8a1a173054c66c71dbeda97a27f3e9972cd3efc079076ec53682fef5bf48e"
+    },
+    "/media/majestic-minang/web/11-payung-right.webp": {
+      "r2Key": "templates/majestic-minang/web/11-payung-right-f4a8de9b.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 131074,
+      "sha256": "f4a8de9bfb885c7c11104ead229f44bae88ef3f2262f51f8cc473991cc407eaf"
+    },
+    "/media/majestic-minang/web/12-floral-bottom-hero.webp": {
+      "r2Key": "templates/majestic-minang/web/12-floral-bottom-hero-16605d77.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 303528,
+      "sha256": "16605d77f4f2947768f708594af75577c7124c934847d9d2e1d87f1db97a8452"
+    },
+    "/media/majestic-minang/web/13-floral-bottom-cushion.webp": {
+      "r2Key": "templates/majestic-minang/web/13-floral-bottom-cushion-deb2aa29.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 269720,
+      "sha256": "deb2aa297019ed68d98888587db07f3609236155bd2b7db70971a616b722831a"
+    },
+    "/media/majestic-minang/web/14-floral-side-left.webp": {
+      "r2Key": "templates/majestic-minang/web/14-floral-side-left-1ea3a37f.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 257220,
+      "sha256": "1ea3a37f998307ecc292bef27f34ac47e0fedcffa668306338be4bd784c4af67"
+    },
+    "/media/majestic-minang/web/15-floral-side-right.webp": {
+      "r2Key": "templates/majestic-minang/web/15-floral-side-right-92d9114a.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 255344,
+      "sha256": "92d9114a01e93d9bd8401272b1ce6564296e71b3674decc10752168309c8f5d0"
+    },
+    "/media/majestic-minang/web/floral-corner.webp": {
+      "r2Key": "templates/majestic-minang/web/floral-corner-456dee78.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 88554,
+      "sha256": "456dee78a4eb8332c584926515fdd0d82e6400c7d5291c15032834cd59c2d1c2"
+    },
+    "/media/majestic-minang/web/portrait-gold-frame.webp": {
+      "r2Key": "templates/majestic-minang/web/portrait-gold-frame-7357fdca.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 178654,
+      "sha256": "7357fdca1c4785bfdb1f18238db973d41e2f31cecbf3ec846170cf26b2aa80f7"
+    },
+    "/media/majestic-minang/web/songket-cream-tile.webp": {
+      "r2Key": "templates/majestic-minang/web/songket-cream-tile-0a1eec63.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 4102,
+      "sha256": "0a1eec63f2ac1e1e01992dea60ef69d853ac2d37eba32b1ac20a86113fc578ff"
+    },
+    "/media/majestic-minang/web/songket-maroon-tile.webp": {
+      "r2Key": "templates/majestic-minang/web/songket-maroon-tile-1de23936.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 5112,
+      "sha256": "1de23936304aa97706946ab0722b7ac52bf8df082827f1fa7c953f7320a44b68"
+    },
+    "/media/majestic-minang/web/warnabingkai.webp": {
+      "r2Key": "templates/majestic-minang/web/warnabingkai-cb52eba3.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 203660,
+      "sha256": "cb52eba35a43dbb4c1251c0c52b79c8e9df13f3ce66adc8c97262fac5d0f2b21"
+    },
+    "/media/mockups/mockup-adventure-wedding-pixel.webp": {
+      "r2Key": "catalog/mockups/mockup-adventure-wedding-pixel-55ca5c0f.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 263016,
+      "sha256": "55ca5c0fecc34fdb4d376ba14d41a54f7dbab585a4ce6534bb10f3469fd3ca40"
+    },
+    "/media/mockups/mockup-blue-garden-v2.webp": {
+      "r2Key": "catalog/mockups/mockup-blue-garden-v2-7300f86e.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 103246,
+      "sha256": "7300f86ee1025f4a1e7d61ae7505a7fbd6d8a0b1cb9faaa83f991ef0065a6431"
+    },
+    "/media/mockups/mockup-blue-garden.webp": {
+      "r2Key": "catalog/mockups/mockup-blue-garden-7a89cb68.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 37368,
+      "sha256": "7a89cb68929fd46890189e94224edc650e6f03910fddf0900816af43b4804cc3"
+    },
+    "/media/mockups/mockup-blush-rose.webp": {
+      "r2Key": "catalog/mockups/mockup-blush-rose-ba27a964.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 72292,
+      "sha256": "ba27a96457fd90224970fc9e3e7e05478e9c0bcadc7cc9f402d58e1faeb8bef9"
+    },
+    "/media/mockups/mockup-champagne-ivory.webp": {
+      "r2Key": "catalog/mockups/mockup-champagne-ivory-61e5c05c.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 49362,
+      "sha256": "61e5c05c17002833841920ab9262a319e411a536092ae913f410b5f17d760c5e"
+    },
+    "/media/mockups/mockup-dusty-rose.webp": {
+      "r2Key": "catalog/mockups/mockup-dusty-rose-40a27a68.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 50302,
+      "sha256": "40a27a6851264586cbde924df7fcfa85de99fb3630f96aaaf011c28bb6d7fee0"
+    },
+    "/media/mockups/mockup-greeny-flowers.webp": {
+      "r2Key": "catalog/mockups/mockup-greeny-flowers-c23e2e30.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 51684,
+      "sha256": "c23e2e308796e0515faf1d27ce872cb119316715f936d9b447b9247a0172f5e9"
+    },
+    "/media/mockups/mockup-jade-pavilion.webp": {
+      "r2Key": "catalog/mockups/mockup-jade-pavilion-4eb9c0e8.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 62650,
+      "sha256": "4eb9c0e861f6cdf7bf2a8e3b37fa71fc02d3d72dd3e55e270819b71271600c75"
+    },
+    "/media/mockups/mockup-java-vibes.webp": {
+      "r2Key": "catalog/mockups/mockup-java-vibes-9e776025.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 117134,
+      "sha256": "9e776025bd8923989acaafe2368b3e2cc782e446c34b834145968878c1deb5b4"
+    },
+    "/media/mockups/mockup-majestic-minang.webp": {
+      "r2Key": "catalog/mockups/mockup-majestic-minang-953bc836.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 128166,
+      "sha256": "953bc8363b1243150da9043cf37465d7d16e7ecf744118291732e60fb94b923e"
+    },
+    "/media/mockups/mockup-mustard-black.webp": {
+      "r2Key": "catalog/mockups/mockup-mustard-black-3e104db9.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 56676,
+      "sha256": "3e104db9b8324ea5f99fd5571ef65ee1f630e2b8e872938f965604848961c68c"
+    },
+    "/media/mockups/mockup-netflix.webp": {
+      "r2Key": "catalog/mockups/mockup-netflix-a597129e.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 64004,
+      "sha256": "a597129e2fc3a3a9238de833a11c71487ceea3eabacd2408c117d1a3a625f64b"
+    },
+    "/media/mockups/mockup-pink-vibes.webp": {
+      "r2Key": "catalog/mockups/mockup-pink-vibes-3acba4ab.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 52700,
+      "sha256": "3acba4ab72656b1e5d5472320c5762f79f20d0187aaa891fc83a458c41e9da79"
+    },
+    "/media/mockups/mockup-royal-maroon-v2.webp": {
+      "r2Key": "catalog/mockups/mockup-royal-maroon-v2-8c54424c.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 93628,
+      "sha256": "8c54424c59e78c5d82eed65bb697f62d8ff53a95f74a5074c0d765dd5d034acb"
+    },
+    "/media/mockups/mockup-royal-maroon.webp": {
+      "r2Key": "catalog/mockups/mockup-royal-maroon-0722649b.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 105924,
+      "sha256": "0722649b0f3c50c9e60b7815f8b9e60c2235ee824fba60f4fe40ab93dbe72115"
+    },
+    "/media/mockups/mockup-sage-botanical.webp": {
+      "r2Key": "catalog/mockups/mockup-sage-botanical-2f63c34e.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 47556,
+      "sha256": "2f63c34ed3a99f19529ae93cb128467299efd45fda03d66d3108c853ecf16917"
+    },
+    "/media/mockups/mockup-sunda-vibes-v4-1.webp": {
+      "r2Key": "catalog/mockups/mockup-sunda-vibes-v4-1-6550a5bf.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 44086,
+      "sha256": "6550a5bfe7814fc34935d9b869b9618e0dfd6d7a81cf8702c04b4d5206d00d29"
+    },
+    "/media/mockups/mockup-sunda-vibes.webp": {
+      "r2Key": "catalog/mockups/mockup-sunda-vibes-80f2878d.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 17432,
+      "sha256": "80f2878db0456e1616555dba99bc7b1bff849df5f05a9bd1922a6c2f206d89c8"
+    },
+    "/media/mockups/mockup-terracotta-warmth.webp": {
+      "r2Key": "catalog/mockups/mockup-terracotta-warmth-cc950235.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 49416,
+      "sha256": "cc950235515f8fbe3c45646d4dade60d54cd0478e52f4410e32b5ceeb78ea29c"
+    },
+    "/media/netflix/1.jpg": {
+      "r2Key": "templates/netflix/1-601982df.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 259762,
+      "sha256": "601982df7cb20ada64316a2ae525786e4fb4a75cad0b3495a5d8a08e0117254b"
+    },
+    "/media/netflix/2.jpg": {
+      "r2Key": "templates/netflix/2-e233188b.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 191298,
+      "sha256": "e233188b096f703022749852d0516e2f555d3e22a30aa41dafad2c47063cc118"
+    },
+    "/media/netflix/3.jpg": {
+      "r2Key": "templates/netflix/3-e528ab67.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 109785,
+      "sha256": "e528ab67f72bd8e6424cb928b4c12f652daa2ef177d9f09e03b3723dc4f72b08"
+    },
+    "/media/netflix/4.jpg": {
+      "r2Key": "templates/netflix/4-ee9258dc.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 120275,
+      "sha256": "ee9258dc5667bfd02769fbfec2a92c59e77f473fbf6dc4ef38f35365a72f52a7"
+    },
+    "/media/netflix/5.jpg": {
+      "r2Key": "templates/netflix/5-b6e9f8a8.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 178636,
+      "sha256": "b6e9f8a82d79a7bc5e2f84402e47bb2466b9e1d511cccabc923aeaf0fd575609"
+    },
+    "/media/netflix/The Bride.jpg": {
+      "r2Key": "templates/netflix/the-bride-03c8ea0d.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 178403,
+      "sha256": "03c8ea0d61902436c8d2d1b09ce317fd452f6e712c0b220d9c0797e82890ecf7"
+    },
+    "/media/netflix/The Groom.jpg": {
+      "r2Key": "templates/netflix/the-groom-eed420f1.jpg",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/jpeg",
+      "bytes": 191758,
+      "sha256": "eed420f13792be98e7411371242ce66f0b9fbe7a36809a8d8de7d214673d7a2f"
+    },
+    "/media/pink-vibes/decor/floral-crescent-blush-v1.webp": {
+      "r2Key": "templates/pink-vibes/decor/floral-crescent-blush-v1-4b952a5b.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 238460,
+      "sha256": "4b952a5b365993ba9179c4b97189950f7aa55e016d13d56379f9498421bdfe09"
+    },
+    "/media/pink-vibes/decor/floral-spray-blush-v1.webp": {
+      "r2Key": "templates/pink-vibes/decor/floral-spray-blush-v1-a266aab7.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 224100,
+      "sha256": "a266aab74216e8467020708275d8cf6c4741d51e83dff091d860d9e87bcc3484"
+    },
+    "/media/pink-vibes/decor/swan-floral-ornament-v1.webp": {
+      "r2Key": "templates/pink-vibes/decor/swan-floral-ornament-v1-b55096fd.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 188224,
+      "sha256": "b55096fd1109bb4d139513c5d4c1cbca96d6388cf10bf47238ef3f36447023e9"
+    },
+    "/media/pink-vibes/decor/swan-floral-profile-v1.webp": {
+      "r2Key": "templates/pink-vibes/decor/swan-floral-profile-v1-42e593f0.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 127968,
+      "sha256": "42e593f0ee7f0cc83d8d493a5ed660cf146be6a37c78efe6d7f31b48cf63391c"
+    },
+    "/media/pink-vibes/decor/Video-Opening.mp4": {
+      "r2Key": "templates/pink-vibes/decor/video-opening-21a38e61.mp4",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "video/mp4",
+      "bytes": 2116908,
+      "sha256": "21a38e6197129da3f3eb441bb8c8b51d4876f47f73a01bf5bc817ae9de5244fd"
+    },
+    "/media/prewedding/champagne-ivory/champagne-flower.webp": {
+      "r2Key": "templates/prewedding/champagne-ivory/champagne-flower-dedd3f41.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 31370,
+      "sha256": "dedd3f41d159544b484413475881bc1c639cb60c5c339549f04fa55f0b13e981"
+    },
+    "/media/prewedding/dusty-rose/dusty-rose-flower-v2.webp": {
+      "r2Key": "templates/prewedding/dusty-rose/dusty-rose-flower-v2-258c36c2.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 209154,
+      "sha256": "258c36c2ddd06bad31a2fe0c517c01afae077da24f37369ce86f7004669e2613"
+    },
+    "/media/prewedding/sage-botanical/sage-flower-v2.webp": {
+      "r2Key": "templates/prewedding/sage-botanical/sage-flower-v2-2bf2dfa3.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 129194,
+      "sha256": "2bf2dfa385eafc29971e380a8436511d4007406ce828ef7ce24e4697118418a7"
+    },
+    "/media/prewedding/terracotta-warmth/terracotta-flower.webp": {
+      "r2Key": "templates/prewedding/terracotta-warmth/terracotta-flower-5b142ef8.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 165382,
+      "sha256": "5b142ef81f0ef6711ed3231fd7db4ae3e065349eb80557c1a665ef39664dec15"
+    },
+    "/media/royal-maroon/closing.webp": {
+      "r2Key": "templates/royal-maroon/closing-663a1471.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 474408,
+      "sha256": "663a147153bb504c6d6430e0dc18f4b2f97257f3a7244e51d94d66ddc90f7c65"
+    },
+    "/media/royal-maroon/cover-desktop.webp": {
+      "r2Key": "templates/royal-maroon/cover-desktop-053320d1.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 144936,
+      "sha256": "053320d1960a51bb8a2d367082559fdb03e5901be9ce9318d8415d2f312dc462"
+    },
+    "/media/royal-maroon/cover.webp": {
+      "r2Key": "templates/royal-maroon/cover-00e0acd0.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 351786,
+      "sha256": "00e0acd0955bd38aa6dd02032c9b367bf01ff111c246151c1b036b86d62458c7"
+    },
+    "/media/royal-maroon/events.webp": {
+      "r2Key": "templates/royal-maroon/events-997ab38a.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 244296,
+      "sha256": "997ab38a464a2817fba0a6b15d2db78041e3e84ee49bbea3b1ebafecd436799e"
+    },
+    "/media/royal-maroon/floral.webp": {
+      "r2Key": "templates/royal-maroon/floral-d8e234dc.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 74152,
+      "sha256": "d8e234dcca38d4118cdbb4aa86fb2330810836a444fa4e51c1d35752b3f93076"
+    },
+    "/media/royal-maroon/hero.webp": {
+      "r2Key": "templates/royal-maroon/hero-56c6a4c9.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 358788,
+      "sha256": "56c6a4c9beb7dcf076b8efe8709e727c2c3981535a8de0ac7f52f51bd44a5448"
+    },
+    "/media/royal-maroon/maroon.webp": {
+      "r2Key": "templates/royal-maroon/maroon-02c7cde0.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 57034,
+      "sha256": "02c7cde0edd59948a33e61838b4408bd935df91b9f793b630257e7450e23af40"
+    },
+    "/media/royal-maroon/Royal Maroon - Web 720p Compressed.mp4": {
+      "r2Key": "templates/royal-maroon/royal-maroon-web-720p-compressed-0b428a50.mp4",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "video/mp4",
+      "bytes": 3944278,
+      "sha256": "0b428a508f0a5ad315e338a6676c60b16f83b85fe06a5803efadd0a8315a705e"
+    },
+    "/media/screens/blue-garden-v2.webp": {
+      "r2Key": "catalog/screens/blue-garden-v2-9d1ab8a4.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 273224,
+      "sha256": "9d1ab8a4b10f4182f46f46ad8b56883b0082772d19c3249015512a2ec10ec089"
+    },
+    "/media/screens/blue-garden.webp": {
+      "r2Key": "catalog/screens/blue-garden-4b383b63.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 81726,
+      "sha256": "4b383b63fc6c78ce7eac1985c7bcb1620972cc93954f818ca7f8527891d41dba"
+    },
+    "/media/screens/blush-rose.webp": {
+      "r2Key": "catalog/screens/blush-rose-35640d9b.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 197360,
+      "sha256": "35640d9b4b877b62cb988ff3096a1df23935c46b4cea8a14b961721ff381277c"
+    },
+    "/media/screens/champagne-ivory.webp": {
+      "r2Key": "catalog/screens/champagne-ivory-69d03263.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 116690,
+      "sha256": "69d03263f8a0e2159838862e6e7affcca5d28b191a3abef89119adaa386d67af"
+    },
+    "/media/screens/dusty-rose.webp": {
+      "r2Key": "catalog/screens/dusty-rose-ed25c3b8.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 120074,
+      "sha256": "ed25c3b82bee777cd17f08d1e80988c7815acf69470f566b4dbac35f071ebc7c"
+    },
+    "/media/screens/greeny-flowers.webp": {
+      "r2Key": "catalog/screens/greeny-flowers-665157f9.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 124640,
+      "sha256": "665157f9405df61a7317d8bbb6ef6e4eef0f12f2b6726f18984ed97d8dc09af9"
+    },
+    "/media/screens/jade-pavilion.webp": {
+      "r2Key": "catalog/screens/jade-pavilion-d1744657.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 160136,
+      "sha256": "d17446576e3034e9867a574930fcef1f0b3cc451105574035ba7ecd774f20d70"
+    },
+    "/media/screens/java-vibes.webp": {
+      "r2Key": "catalog/screens/java-vibes-99dc10e8.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 261690,
+      "sha256": "99dc10e8f0ce6c32458f8712759ca92decb6d15f42df8245b6e03eba8487f8ad"
+    },
+    "/media/screens/majestic-minang.webp": {
+      "r2Key": "catalog/screens/majestic-minang-3b5a1bec.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 343310,
+      "sha256": "3b5a1bec1c19e20e81c5ff35faa2ce07365cce27dc4bcbea27a377871d24e36f"
+    },
+    "/media/screens/mustard-black.webp": {
+      "r2Key": "catalog/screens/mustard-black-e85ed9a4.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 89288,
+      "sha256": "e85ed9a4f29bc77f0a898867e31adc8d68aa1caefe0ef34b71946717ad264526"
+    },
+    "/media/screens/netflix.webp": {
+      "r2Key": "catalog/screens/netflix-1a31b17b.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 109594,
+      "sha256": "1a31b17b9031ed5ddb57dededff4933e79b716a4d516cd135b29511010ce4670"
+    },
+    "/media/screens/pink-vibes.webp": {
+      "r2Key": "catalog/screens/pink-vibes-488d655e.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 120142,
+      "sha256": "488d655e353026982684a491be6d0c36d7c099e4e9a4ba1fdf6707184c0c3140"
+    },
+    "/media/screens/royal-maroon.webp": {
+      "r2Key": "catalog/screens/royal-maroon-f6771693.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 265742,
+      "sha256": "f67716936eecbe6c0a789e410267fd3bb8a5c93732f66c8f5fd1273f2fb357ca"
+    },
+    "/media/screens/sage-botanical.webp": {
+      "r2Key": "catalog/screens/sage-botanical-3cb7a117.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 115564,
+      "sha256": "3cb7a117e3e5a07f31def8e16946d92d5221ecdcbf93698f28787b5426fa62d4"
+    },
+    "/media/screens/sunda-vibes.webp": {
+      "r2Key": "catalog/screens/sunda-vibes-d1cd6f23.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 104456,
+      "sha256": "d1cd6f23999f38747f0fc976ea1586881e72a2c08b6ad0ae61fd091f53b3b51e"
+    },
+    "/media/screens/terracotta-warmth.webp": {
+      "r2Key": "catalog/screens/terracotta-warmth-fc78a59f.webp",
+      "category": "MIGRATABLE_GENERAL",
+      "contentType": "image/webp",
+      "bytes": 117970,
+      "sha256": "fc78a59f5e7e4141fb50f1a2f8bd3abf5f1572da5615702f6f0c84f328c60356"
+    },
+    "/media/sunda-vibes/audio.mp3": {
+      "r2Key": "templates/sunda-vibes/audio-4c0be7b5.mp3",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "audio/mpeg",
+      "bytes": 1979109,
+      "sha256": "4c0be7b57fea8159814123ebf1c4e533c9aebd812349237ddd45f294b2a76295"
+    },
+    "/media/sunda-vibes/bg.webp": {
+      "r2Key": "templates/sunda-vibes/bg-f1a6648c.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 407730,
+      "sha256": "f1a6648c52d955f56c23b3f15f28b926935cba6dd5dbd6c12a38973d875258da"
+    },
+    "/media/sunda-vibes/decor/bca.webp": {
+      "r2Key": "templates/sunda-vibes/decor/bca-a98bc09d.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 20186,
+      "sha256": "a98bc09dfb30dd37f7b4e4fa1e6836f92c0f8881042db357330e0c6117b8953a"
+    },
+    "/media/sunda-vibes/decor/chip-sim.webp": {
+      "r2Key": "templates/sunda-vibes/decor/chip-sim-49ee6c92.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 4372,
+      "sha256": "49ee6c92f17b508da3754be4e9dc6e9873911b8c74bea54d39c5912a1a5b8478"
+    },
+    "/media/sunda-vibes/decor/gift-icon.webp": {
+      "r2Key": "templates/sunda-vibes/decor/gift-icon-47dc6577.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 10418,
+      "sha256": "47dc6577af069dadf32564d1de94b38134ca5d72aefa1576031cc22e90ee57f2"
+    },
+    "/media/sunda-vibes/decor/siger.webp": {
+      "r2Key": "templates/sunda-vibes/decor/siger-426ab0f3.webp",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "image/webp",
+      "bytes": 13050,
+      "sha256": "426ab0f3b24f206281e237142dc87b0647c77961b2198c4f5362050d9d96d322"
+    },
+    "/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4": {
+      "r2Key": "templates/sunda-vibes/opening-sunda-vibes-v4-1-web-720p-31af58a6.mp4",
+      "category": "MIGRATABLE_TEMPLATE",
+      "contentType": "video/mp4",
+      "bytes": 3016771,
+      "sha256": "31af58a6bee138ca0f1956b58f2bc22add6df5c9b6dfbae415eb7e32b45100eb"
+    }
+  },
+  "keyStrategy": "content-hash-sha256-8"
+}

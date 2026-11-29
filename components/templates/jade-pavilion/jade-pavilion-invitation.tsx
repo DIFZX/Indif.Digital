@@ -62,6 +62,7 @@ export function JadePavilionInvitationView({
     "--jp-primary": theme.primary || "#2e4a3e",
     "--jp-gold": theme.accent || "#a98f5c",
     "--jp-paper": theme.background || "#f7f6f1",
+    "--jp-willow-bg": `url("${resolveMediaUrl("/media/jade-pavilion/bg-willow.webp")}")`,
   } as CSSProperties;
 
   return (

@@ -65,5 +65,5 @@ export function getTemplateThumbnail(slug: string, fallbackPath: string | null) 
     "majestic-minang": "/media/mockups/mockup-majestic-minang.webp",
     "blue-garden-v2": "/media/mockups/mockup-blue-garden-v2.webp",
   };
-  return mockups[slug] || resolveMediaUrl(fallbackPath) || "/media/elegant/gallery-couple-v2.png";
+  return resolveMediaUrl(mockups[slug] || fallbackPath || "/media/elegant/gallery-couple-v2.png");
 }

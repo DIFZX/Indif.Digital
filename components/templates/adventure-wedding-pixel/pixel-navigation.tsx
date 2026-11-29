@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Small original pixel icons are served locally with fixed dimensions. */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { resolveMediaUrl } from "@/lib/media";
 import { LOCATIONS, type Section } from "./world";
 import styles from "./pixel.module.css";
 
@@ -34,7 +35,7 @@ export function PixelNavigation({ visited, current, onSelect }: { visited: Secti
     <button type="button" className={styles.navArrow} aria-label="Menu sebelumnya" disabled={!edges.before} onClick={() => scroll(-1)}><span aria-hidden="true">‹</span></button>
     <div ref={track} className={styles.navItems} onScroll={updateEdges}>
       {LOCATIONS.map(item => <button type="button" key={item.id} onClick={() => onSelect(item.id)} aria-label={`Buka ${item.label}`} data-current={current === item.id} data-visited={visited.includes(item.id)}>
-        <img src={`/media/adventure-wedding-pixel/nav-${item.id}.webp`} alt="" width={80} height={80} draggable={false} />
+        <img src={resolveMediaUrl(`/media/adventure-wedding-pixel/nav-${item.id}.webp`)} alt="" width={80} height={80} draggable={false} />
         <span>{item.id === "rsvp" ? <>Ucapan &<br />RSVP</> : item.label}</span>
         {visited.includes(item.id) && <i aria-label="Sudah dikunjungi">✓</i>}
       </button>)}

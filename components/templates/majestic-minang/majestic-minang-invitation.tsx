@@ -58,13 +58,16 @@ export function MajesticMinangInvitationView({
   const rawMusic = resolveMediaUrl(invitation.music_path);
   const musicPath =
     !rawMusic || rawMusic.includes("Bergema Selamanya")
-      ? "/media/majestic-minang/minang-baralek-gadang.mp3"
+      ? resolveMediaUrl("/media/majestic-minang/minang-baralek-gadang.mp3")
       : rawMusic;
   const theme = { ...invitation.template.theme, ...invitation.theme_overrides };
   const themeStyle = {
     "--mm-maroon": theme.primary || "#5e2430",
     "--mm-gold": theme.accent || "#d8b261",
     "--mm-cream": theme.background || "#f6ece5",
+    "--mm-sky-bg": `url("${resolveMediaUrl("/media/majestic-minang/web/01-sky-backdrop.webp")}")`,
+    "--mm-songket-maroon": `url("${resolveMediaUrl("/media/majestic-minang/web/songket-maroon-tile.webp")}")`,
+    "--mm-songket-cream": `url("${resolveMediaUrl("/media/majestic-minang/web/songket-cream-tile.webp")}")`,
   } as CSSProperties;
 
   return (

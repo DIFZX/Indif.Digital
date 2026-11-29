@@ -18,6 +18,20 @@ sharp.cache(false);
 
 const ROOT = process.cwd();
 const MANIFEST_PATH = path.join(ROOT, "data", "media-manifest.json");
+const R2_MANIFEST_PATH = path.join(ROOT, "data", "r2-media-manifest.json");
+const MAX_NEW_LOCAL_IMAGE_BYTES = 250 * 1024;
+const PROTECTED_LEGACY_PREFIXES = [
+  "public/media/client/Nisa & Catur/",
+  "public/media/invitations/james-dan-dina/",
+  "public/media/invitations/sari-dan-andi/",
+  "public/media/invitations/putri-dan-al/",
+  "public/media/invitations/intan-dan-difa/",
+  "public/media/brand/",
+  "public/media/blue-garden-v2/",
+  "public/media/java-vibes/",
+  "public/media/mustard-black/",
+  "public/media/elegant/",
+];
 
 const FORBIDDEN_PATH_PATTERNS = [
   /^scratch\//i,
@@ -115,6 +129,11 @@ function loadManifest() {
   try { return JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")); } catch { return { files: {} }; }
 }
 
+function loadR2Manifest() {
+  if (!fs.existsSync(R2_MANIFEST_PATH)) return { entries: {} };
+  try { return JSON.parse(fs.readFileSync(R2_MANIFEST_PATH, "utf8")); } catch { return { entries: {} }; }
+}
+
 function getTargetFiles(argv) {
   if (argv.includes("--staged")) {
     const out = execSync("git diff --cached --name-only --diff-filter=ACM -z", { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
@@ -156,6 +175,9 @@ async function main() {
   const mode = argv.includes("--staged") ? "pre-commit (staged)" : argv.includes("--push") ? "pre-push (diff)" : "scope";
   const files = getTargetFiles(argv);
   const manifest = loadManifest();
+  const r2Manifest = loadR2Manifest();
+  const allowLocalMedia = argv.includes("--allow-local-media");
+  const isGitHookMode = argv.includes("--staged") || argv.includes("--push");
   const ffmpegBin = findFfmpeg();
   const violations = [];
   let checkedMedia = 0;
@@ -182,7 +204,27 @@ async function main() {
     if (!normRel.startsWith("public/")) continue;
 
     // Check if file matches manifest SHA-256 (verified optimal / approved exception)
-    const isManifestApproved = manifest.files?.[normRel]?.sha256 === sha256File(full);
+    const fileSha = sha256File(full);
+    const webPath = `/${normRel.replace(/^public\//, "")}`;
+    const isManifestApproved =
+      manifest.files?.[normRel]?.sha256 === fileSha ||
+      r2Manifest.entries?.[webPath]?.sha256 === fileSha;
+    const isProtectedLegacy = PROTECTED_LEGACY_PREFIXES.some((prefix) => normRel.startsWith(prefix));
+
+    // FUTURE_R2_ONLY policy guard: prevent new heavy client/template media from entering Git/Vercel public/
+    if (
+      isGitHookMode &&
+      !allowLocalMedia &&
+      !isManifestApproved &&
+      !isProtectedLegacy &&
+      normRel.startsWith("public/media/") &&
+      (VIDEO_EXTS.has(ext) || AUDIO_EXTS.has(ext) || (IMAGE_EXTS.has(ext) && size > MAX_NEW_LOCAL_IMAGE_BYTES))
+    ) {
+      violations.push({
+        rel: normRel,
+        reason: `Media baru (${fmt(size)}) wajib diunggah ke Cloudflare R2 via "npm run r2:upload" (aturan FUTURE_R2_ONLY) agar tidak menambah Vercel Deployment Storage`,
+      });
+    }
 
     if (VIDEO_EXTS.has(ext)) {
       checkedMedia++;

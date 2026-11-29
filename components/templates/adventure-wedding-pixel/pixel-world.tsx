@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { resolveMediaUrl } from "@/lib/media";
 import { advancePlayer, drawCharacter, LOCATIONS, nearestLocation, updateAnimalContacts, SPAWN, walkingFrame, WORLD, type AnimalId, type Character, type Section, type Point } from "./world";
 import { drawWildlife } from "./wildlife";
 import { drawGreeting, greetingFrame } from "./couple-animation";
@@ -48,17 +49,18 @@ export function PixelWorld({ active, character, input, position, onAnimalTouch, 
     const updateMotion = () => { reducedMotion = motionPreference.matches; dirty = true; };
     motionPreference.addEventListener("change", updateMotion);
     const keys = new Set<string>();
-    const art = new window.Image();
-    const sprites = new window.Image();
-    const walkSprites = new window.Image();
-    const greeting = new window.Image();
-    greeting.src = "/media/adventure-wedding-pixel/greeting.webp";
+    const loadPixelImage = (localPath: string) => {
+      const img = new window.Image();
+      img.src = resolveMediaUrl(localPath);
+      return img;
+    };
+    const greeting = loadPixelImage("/media/adventure-wedding-pixel/greeting.webp");
     greeting.onload = () => { dirty = true; };
-    walkSprites.src = "/media/adventure-wedding-pixel/walking.webp";
+    const walkSprites = loadPixelImage("/media/adventure-wedding-pixel/walking.webp");
     walkSprites.onload = () => { dirty = true; };
-    sprites.src = "/media/adventure-wedding-pixel/characters.webp";
+    const sprites = loadPixelImage("/media/adventure-wedding-pixel/characters.webp");
     sprites.onload = () => { dirty = true; };
-    art.src = "/media/adventure-wedding-pixel/garden.webp";
+    const art = loadPixelImage("/media/adventure-wedding-pixel/garden.webp");
     art.onload = () => { if (!disposed) { dirty = true; callbacks.current.onReady(true); } };
     art.onerror = () => { if (!disposed) callbacks.current.onError(); };
     const resize = () => {
@@ -207,7 +209,7 @@ export function PixelCharacter({ character, className }: { character: Character;
     const updateMotion = () => { cancelAnimationFrame(animation); lastFrame = -1; render(performance.now()); };
     motion.addEventListener("change", updateMotion);
     image.onload = () => render(performance.now());
-    image.src = "/media/adventure-wedding-pixel/greeting.webp";
+    image.src = resolveMediaUrl("/media/adventure-wedding-pixel/greeting.webp");
     return () => { disposed = true; cancelAnimationFrame(animation); motion.removeEventListener("change", updateMotion); };
   }, [character]);
   return <canvas className={className} ref={canvas} width={64} height={88} aria-hidden="true" />;

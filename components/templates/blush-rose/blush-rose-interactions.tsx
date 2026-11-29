@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { resolveMediaUrl } from "@/lib/media";
 import type { GiftInfo, Greeting } from "@/lib/types";
 import styles from "./blush-rose.module.css";
 import { BlushRoseIcon } from "./blush-rose-icons";
@@ -75,7 +76,7 @@ export function BlushRoseExperience({ couple, coverPath, guestName, musicPath, i
       <div className={styles.cover} role="dialog" aria-modal={!opened} aria-label={`Undangan ${couple}`} aria-hidden={opened} inert={opened}>
         <div className={styles.coverPanel}>
           <div className={styles.coverPhoto}><Image src={coverPath} alt={`Foto ${couple}`} fill sizes="(max-width: 520px) 100vw, 520px" priority /></div>
-          <div className={styles.coverFlowers} aria-hidden="true"><Image src="/media/blush-rose/rose-pink-red-v1.webp" alt="" width={250} height={237} sizes="190px" /></div>
+          <div className={styles.coverFlowers} aria-hidden="true"><Image src={resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")} alt="" width={250} height={237} sizes="190px" /></div>
           <div className={styles.coverContent}>
             <p className={styles.eyebrow}>The Wedding of</p>
             <h1 className={styles.coupleName}>{couple}</h1>

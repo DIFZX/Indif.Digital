@@ -83,7 +83,7 @@
 .locationRibbon span { margin: 0 5px; color: #e4bf6c; }
 .loading { position: absolute; top: 42%; left: 24px; right: 24px; padding: 18px; background: var(--paper); border: 3px solid var(--wood); text-align: center; font-family: var(--font-ui); }
 .loadingScreen { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; overflow: hidden; background: #201710; }
-.loadingBackdrop { position: absolute; inset: -14px; background: linear-gradient(#251a15a8, #251a15c9), url("/media/adventure-wedding-pixel/garden.webp") center / cover; filter: blur(7px); transform: scale(1.03); }
+.loadingBackdrop { position: absolute; inset: -14px; background: linear-gradient(#251a15a8, #251a15c9), var(--px-garden-bg, url("/media/adventure-wedding-pixel/garden.webp")) center / cover; filter: blur(7px); transform: scale(1.03); }
 .loadingScene { position: relative; display: grid; justify-items: center; gap: 22px; width: 240px; color: #fff2d2; }
 .loadingScene > img { width: 90px; height: 90px; image-rendering: pixelated; }
 .loadingScene > strong { font: 600 16px/1.5 var(--font-ui); text-transform: uppercase; letter-spacing: 3px; text-shadow: 2px 2px #241b15; }
@@ -208,7 +208,7 @@
   .sheetContent { padding: 28px 30px; }.people { grid-template-columns: 1fr 1fr; gap: 16px; }.people img { width: 140px; height: 175px; }.people h3 { font-size: 26px; }.sheetHeader { padding: 13px 20px; }.sheetHeader h2 { font-size: 21px; }
 }
 @media (min-width: 1100px) {
-  .theme { display: flex; justify-content: center; align-items: center; padding-left: max(290px, calc((100vw - 1100px) / 2)); background: linear-gradient(90deg, #203c2fef, #203c2fb0), url("/media/adventure-wedding-pixel/garden.webp") left center / auto 145% no-repeat; }
+  .theme { display: flex; justify-content: center; align-items: center; padding-left: max(290px, calc((100vw - 1100px) / 2)); background: linear-gradient(90deg, #203c2fef, #203c2fb0), var(--px-garden-bg, url("/media/adventure-wedding-pixel/garden.webp")) left center / auto 145% no-repeat; }
   .gameShell { width: 560px; margin: 0 auto; flex-shrink: 0; }.desktopAtmosphere { display: block; position: absolute; left: max(40px, calc((100vw - 1200px) / 2)); top: 20%; color: #fff0cc; max-width: 290px; }.desktopAtmosphere > span { font: 500 43px/.98 var(--font-ui); letter-spacing: -1px; }.desktopAtmosphere em { color: #dfb96d; font-style: normal; }.desktopAtmosphere > p { font: 400 19px/1.5 var(--font-ui); margin-top: 30px; color: #e0d4b0; }.desktopAtmosphere > small { display: block; font: 400 11px/1.5 var(--font-ui); margin-top: 45px; color: #e0d4b0; }
 }
 @media (max-height: 720px) {

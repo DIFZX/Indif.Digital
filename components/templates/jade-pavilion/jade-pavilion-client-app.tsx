@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
+import { resolveMediaUrl } from "@/lib/media";
 import type { Greeting, Invitation } from "@/lib/types";
 import { Reveal } from "@/components/reveal";
 import { JadePavilionIcon, type JadeIconName } from "./jade-pavilion-icons";
 import styles from "./jade-pavilion.module.css";
 
 const HERO_CONTENT_REVEAL_SECONDS = 9;
-const OPENING_VIDEO_PATH = "/media/jade-pavilion/opening-web-720p.mp4";
+const OPENING_VIDEO_PATH = resolveMediaUrl("/media/jade-pavilion/opening-web-720p.mp4");
+const jpAsset = (name: string) => resolveMediaUrl(`/media/jade-pavilion/${name}`);
 
 const NAV_ITEMS: { id: string; label: string; icon: JadeIconName }[] = [
   { id: "pembuka", label: "Sampul", icon: "home" },
@@ -377,7 +379,7 @@ export function JadePavilionClientApp({
         inert={opened}
       >
         <Image
-          src="/media/jade-pavilion/floral-left.webp"
+          src={jpAsset("floral-left.webp")}
           alt=""
           width={571}
           height={1024}
@@ -386,7 +388,7 @@ export function JadePavilionClientApp({
           aria-hidden="true"
         />
         <Image
-          src="/media/jade-pavilion/floral-right.webp"
+          src={jpAsset("floral-right.webp")}
           alt=""
           width={571}
           height={1024}
@@ -395,7 +397,7 @@ export function JadePavilionClientApp({
           aria-hidden="true"
         />
         <Image
-          src="/media/jade-pavilion/floral-bottom.webp"
+          src={jpAsset("floral-bottom.webp")}
           alt=""
           width={1024}
           height={571}
@@ -406,7 +408,7 @@ export function JadePavilionClientApp({
 
         <div className={styles.coverCard}>
           <Image
-            src="/media/jade-pavilion/gazebo.webp"
+            src={jpAsset("gazebo.webp")}
             alt=""
             width={764}
             height={1024}
@@ -487,7 +489,7 @@ export function JadePavilionClientApp({
                 ref={videoRef}
                 className={styles.heroVideo}
                 src={OPENING_VIDEO_PATH}
-                poster="/media/jade-pavilion/bg-willow.webp"
+                poster={jpAsset("bg-willow.webp")}
                 muted
                 playsInline
                 preload="auto"
@@ -523,7 +525,7 @@ export function JadePavilionClientApp({
                 <Reveal>
                   <div className={styles.quoteCard}>
                     <Image
-                      src="/media/jade-pavilion/floral-corner.webp"
+                      src={jpAsset("floral-corner.webp")}
                       alt=""
                       width={370}
                       height={285}
@@ -541,7 +543,7 @@ export function JadePavilionClientApp({
 
                   <div className={styles.peacockShowcase}>
                     <Image
-                      src="/media/jade-pavilion/peacock.webp"
+                      src={jpAsset("peacock.webp")}
                       alt=""
                       width={764}
                       height={1024}
@@ -580,7 +582,7 @@ export function JadePavilionClientApp({
                         />
                       </div>
                       <Image
-                        src="/media/jade-pavilion/floral-corner.webp"
+                        src={jpAsset("floral-corner.webp")}
                         alt=""
                         width={64}
                         height={82}
@@ -611,7 +613,7 @@ export function JadePavilionClientApp({
                         />
                       </div>
                       <Image
-                        src="/media/jade-pavilion/floral-corner.webp"
+                        src={jpAsset("floral-corner.webp")}
                         alt=""
                         width={64}
                         height={82}
@@ -632,7 +634,7 @@ export function JadePavilionClientApp({
               <Reveal>
                 <div className={styles.gazeboHeaderWrap}>
                   <Image
-                    src="/media/jade-pavilion/gazebo.webp"
+                    src={jpAsset("gazebo.webp")}
                     alt=""
                     width={764}
                     height={1024}
@@ -971,7 +973,7 @@ export function JadePavilionClientApp({
               </div>
 
               <Image
-                src="/media/jade-pavilion/floral-bottom.webp"
+                src={jpAsset("floral-bottom.webp")}
                 alt=""
                 width={1024}
                 height={571}

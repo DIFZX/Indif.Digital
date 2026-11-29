@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
+import { resolveMediaUrl } from "@/lib/media";
 import type { Greeting, Invitation } from "@/lib/types";
 import { Reveal } from "@/components/reveal";
 import { MinangCrest, MinangGoldCard, MinangIcon, type MinangIconName } from "./majestic-minang-icons";
 import styles from "./majestic-minang.module.css";
 
 const HERO_CONTENT_REVEAL_SECONDS = 9.5;
-const OPENING_VIDEO_PATH = "/media/majestic-minang/opening-web-720p.mp4";
-const ASSET = "/media/majestic-minang/web";
+const OPENING_VIDEO_PATH = resolveMediaUrl("/media/majestic-minang/opening-web-720p.mp4");
+const mmAsset = (file: string) => resolveMediaUrl(`/media/majestic-minang/web/${file}`);
 
 const NAV_ITEMS: { id: string; label: string; icon: MinangIconName }[] = [
   { id: "pembuka", label: "Sampul", icon: "home" },
@@ -429,18 +430,18 @@ export function MajesticMinangClientApp({
         aria-hidden={opened}
         inert={opened}
       >
-        <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.coverCurtain} priority aria-hidden="true" />
-        <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.coverWoodlandLeft} priority aria-hidden="true" />
-        <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.coverWoodlandRight} priority aria-hidden="true" />
-        <Image src={`${ASSET}/10-payung-left.webp`} alt="" width={710} height={941} className={styles.coverPayungLeft} priority aria-hidden="true" />
-        <Image src={`${ASSET}/11-payung-right.webp`} alt="" width={735} height={952} className={styles.coverPayungRight} priority aria-hidden="true" />
-        <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.coverRumahGadang} priority aria-hidden="true" />
-        <Image src={`${ASSET}/12-floral-bottom-hero.webp`} alt="" width={1376} height={644} className={styles.coverFloralBottom} priority aria-hidden="true" />
+        <Image src={mmAsset("02-opening-curtain.webp")} alt="" width={768} height={1376} className={styles.coverCurtain} priority aria-hidden="true" />
+        <Image src={mmAsset("03-woodland-left.webp")} alt="" width={896} height={1200} className={styles.coverWoodlandLeft} priority aria-hidden="true" />
+        <Image src={mmAsset("04-woodland-right.webp")} alt="" width={896} height={1200} className={styles.coverWoodlandRight} priority aria-hidden="true" />
+        <Image src={mmAsset("10-payung-left.webp")} alt="" width={710} height={941} className={styles.coverPayungLeft} priority aria-hidden="true" />
+        <Image src={mmAsset("11-payung-right.webp")} alt="" width={735} height={952} className={styles.coverPayungRight} priority aria-hidden="true" />
+        <Image src={mmAsset("06-rumah-gadang.webp")} alt="" width={1137} height={643} className={styles.coverRumahGadang} priority aria-hidden="true" />
+        <Image src={mmAsset("12-floral-bottom-hero.webp")} alt="" width={1376} height={644} className={styles.coverFloralBottom} priority aria-hidden="true" />
 
         {/* Authentic Ornate Maroon & Gold Frame (warnabingkai.webp) */}
         <div className={styles.coverFrameWrap}>
           <Image
-            src={`${ASSET}/warnabingkai.webp`}
+            src={mmAsset("warnabingkai.webp")}
             alt=""
             width={1020}
             height={1400}
@@ -519,7 +520,7 @@ export function MajesticMinangClientApp({
                 ref={videoRef}
                 className={styles.heroVideo}
                 src={OPENING_VIDEO_PATH}
-                poster={`${ASSET}/01-sky-backdrop.webp`}
+                poster={mmAsset("01-sky-backdrop.webp")}
                 muted
                 playsInline
                 preload="auto"
@@ -548,10 +549,10 @@ export function MajesticMinangClientApp({
             {/* 2. QUOTE & RUMAH GADANG COURTYARD (MAROON SONGKET TAPESTRY) */}
             {invitation.quote_text && (
               <section className={`${styles.section} ${styles.sectionMaroon}`} id="kutipan">
-                <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
-                <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
-                <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
-                <Image src={`${ASSET}/07-garden-lawn.webp`} alt="" width={1376} height={768} className={styles.bgLawnBottom} aria-hidden="true" />
+                <Image src={mmAsset("02-opening-curtain.webp")} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+                <Image src={mmAsset("14-floral-side-left.webp")} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+                <Image src={mmAsset("15-floral-side-right.webp")} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+                <Image src={mmAsset("07-garden-lawn.webp")} alt="" width={1376} height={768} className={styles.bgLawnBottom} aria-hidden="true" />
 
                 <div className={styles.sectionContent}>
                   <Reveal>
@@ -567,9 +568,9 @@ export function MajesticMinangClientApp({
                     </MinangGoldCard>
 
                     <div className={styles.courtyardScene} aria-hidden="true">
-                      <Image src={`${ASSET}/10-payung-left.webp`} alt="" width={710} height={941} className={styles.courtyardPayungLeft} />
-                      <Image src={`${ASSET}/11-payung-right.webp`} alt="" width={735} height={952} className={styles.courtyardPayungRight} />
-                      <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.courtyardRumah} />
+                      <Image src={mmAsset("10-payung-left.webp")} alt="" width={710} height={941} className={styles.courtyardPayungLeft} />
+                      <Image src={mmAsset("11-payung-right.webp")} alt="" width={735} height={952} className={styles.courtyardPayungRight} />
+                      <Image src={mmAsset("06-rumah-gadang.webp")} alt="" width={1137} height={643} className={styles.courtyardRumah} />
                     </div>
                   </Reveal>
                 </div>
@@ -578,11 +579,11 @@ export function MajesticMinangClientApp({
 
             {/* 3. MEMPELAI WITH CARVED ORNATE GOLD PORTRAIT FRAMES (CREAM SONGKET + WOODLAND + PALMS) */}
             <section className={`${styles.section} ${styles.sectionCream}`} id="mempelai">
-              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
-              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
-              <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
-              <Image src={`${ASSET}/08-palm-left.webp`} alt="" width={739} height={1079} className={styles.bgPalmLeft} aria-hidden="true" />
-              <Image src={`${ASSET}/09-palm-right.webp`} alt="" width={761} height={1130} className={styles.bgPalmRight} aria-hidden="true" />
+              <Image src={mmAsset("03-woodland-left.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={mmAsset("04-woodland-right.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={mmAsset("05-golden-tree.webp")} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+              <Image src={mmAsset("08-palm-left.webp")} alt="" width={739} height={1079} className={styles.bgPalmLeft} aria-hidden="true" />
+              <Image src={mmAsset("09-palm-right.webp")} alt="" width={761} height={1130} className={styles.bgPalmRight} aria-hidden="true" />
 
               <div className={styles.sectionContent}>
                 <Reveal>
@@ -611,7 +612,7 @@ export function MajesticMinangClientApp({
                           />
                         </div>
                         <Image
-                          src={`${ASSET}/portrait-gold-frame.webp`}
+                          src={mmAsset("portrait-gold-frame.webp")}
                           alt=""
                           width={1020}
                           height={1400}
@@ -645,7 +646,7 @@ export function MajesticMinangClientApp({
                           />
                         </div>
                         <Image
-                          src={`${ASSET}/portrait-gold-frame.webp`}
+                          src={mmAsset("portrait-gold-frame.webp")}
                           alt=""
                           width={1020}
                           height={1400}
@@ -666,15 +667,15 @@ export function MajesticMinangClientApp({
 
             {/* 4. RANGKAIAN ACARA (ROYAL MAROON SONGKET + CLEAN MAROON-GOLD EVENT CARDS) */}
             <section className={`${styles.section} ${styles.sectionMaroon}`} id="acara">
-              <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
-              <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
-              <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+              <Image src={mmAsset("05-golden-tree.webp")} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+              <Image src={mmAsset("14-floral-side-left.webp")} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+              <Image src={mmAsset("15-floral-side-right.webp")} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
 
               <div className={styles.sectionContent}>
                 <Reveal>
                   <div className={styles.eventHeroBanner}>
                     <Image
-                      src={`${ASSET}/06-rumah-gadang.webp`}
+                      src={mmAsset("06-rumah-gadang.webp")}
                       alt=""
                       width={1137}
                       height={643}
@@ -740,9 +741,9 @@ export function MajesticMinangClientApp({
             {/* 5. KISAH PERJALANAN KAMI (CREAM SONGKET + 4:5 GOLD-FRAMED PORTRAIT + MAROON-GOLD TIMELINE) */}
             {invitation.story.length > 0 && (
               <section className={`${styles.section} ${styles.sectionCream}`} id="kisah">
-                <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
-                <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
-                <Image src={`${ASSET}/07-garden-lawn.webp`} alt="" width={1376} height={768} className={styles.bgLawnBottom} aria-hidden="true" />
+                <Image src={mmAsset("03-woodland-left.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+                <Image src={mmAsset("04-woodland-right.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+                <Image src={mmAsset("07-garden-lawn.webp")} alt="" width={1376} height={768} className={styles.bgLawnBottom} aria-hidden="true" />
 
                 <div className={styles.sectionContent}>
                   <Reveal>
@@ -783,9 +784,9 @@ export function MajesticMinangClientApp({
             {/* 6. GALERI FOTO (MAROON SONGKET + 4:5 GOLD-FRAMED PHOTOS) */}
             {galleryPaths.length > 0 && (
               <section className={`${styles.section} ${styles.sectionMaroon}`} id="galeri">
-                <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
-                <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
-                <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+                <Image src={mmAsset("02-opening-curtain.webp")} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+                <Image src={mmAsset("14-floral-side-left.webp")} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+                <Image src={mmAsset("15-floral-side-right.webp")} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
 
                 <div className={styles.sectionContent}>
                   <Reveal>
@@ -823,9 +824,9 @@ export function MajesticMinangClientApp({
             {/* 7. AMPLOP DIGITAL (CREAM SONGKET + GOLDEN TREE + CLEAN MAROON-GOLD GIFT CARD) */}
             {invitation.gift_info?.account_number && (
               <section className={`${styles.section} ${styles.sectionCream}`} id="hadiah">
-                <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
-                <Image src={`${ASSET}/08-palm-left.webp`} alt="" width={739} height={1079} className={styles.bgPalmLeft} aria-hidden="true" />
-                <Image src={`${ASSET}/09-palm-right.webp`} alt="" width={761} height={1130} className={styles.bgPalmRight} aria-hidden="true" />
+                <Image src={mmAsset("05-golden-tree.webp")} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+                <Image src={mmAsset("08-palm-left.webp")} alt="" width={739} height={1079} className={styles.bgPalmLeft} aria-hidden="true" />
+                <Image src={mmAsset("09-palm-right.webp")} alt="" width={761} height={1130} className={styles.bgPalmRight} aria-hidden="true" />
 
                 <div className={styles.sectionContent}>
                   <Reveal>
@@ -868,8 +869,8 @@ export function MajesticMinangClientApp({
 
             {/* 8. RSVP & BUKU TAMU (MAROON SONGKET + CLEAN MAROON-GOLD FORM, WIRED TO /api/guest-response) */}
             <section className={`${styles.section} ${styles.sectionMaroon}`} id="ucapan">
-              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
-              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={mmAsset("03-woodland-left.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={mmAsset("04-woodland-right.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
 
               <div className={styles.sectionContent}>
                 <Reveal>
@@ -1003,8 +1004,8 @@ export function MajesticMinangClientApp({
 
             {/* 9. CLOSING FOOTER (MAROON-GOLD PLAQUE + CLEAN INDIF LOGO WELL ABOVE FLORAL CUSHION) */}
             <footer className={styles.footer} id="penutup">
-              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
-              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={mmAsset("03-woodland-left.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={mmAsset("04-woodland-right.webp")} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
 
               <div className={styles.footerInner}>
                 <Reveal>
@@ -1034,7 +1035,7 @@ export function MajesticMinangClientApp({
               </div>
 
               <Image
-                src={`${ASSET}/13-floral-bottom-cushion.webp`}
+                src={mmAsset("13-floral-bottom-cushion.webp")}
                 alt=""
                 width={1376}
                 height={605}

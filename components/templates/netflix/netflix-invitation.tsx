@@ -35,11 +35,11 @@ export function NetflixInvitationView({
   const coupleNames = `${invitation.bride_short_name} & ${invitation.groom_short_name}`;
 
   // Default to user's 5 photos in /media/netflix/
-  const coverPath = resolveMediaUrl(invitation.cover_path) || "/media/netflix/1.jpg";
-  const profilePath = resolveMediaUrl(invitation.profile_path) || "/media/netflix/2.jpg";
-  const groomPhotoPath = resolveMediaUrl(invitation.groom_photo_path) || "/media/netflix/The Groom.jpg";
-  const bridePhotoPath = resolveMediaUrl(invitation.bride_photo_path) || "/media/netflix/The Bride.jpg";
-  const storyImagePath = resolveMediaUrl(invitation.story_image_path) || "/media/netflix/5.jpg";
+  const coverPath = resolveMediaUrl(invitation.cover_path || "/media/netflix/1.jpg");
+  const profilePath = resolveMediaUrl(invitation.profile_path || "/media/netflix/2.jpg");
+  const groomPhotoPath = resolveMediaUrl(invitation.groom_photo_path || "/media/netflix/The Groom.jpg");
+  const bridePhotoPath = resolveMediaUrl(invitation.bride_photo_path || "/media/netflix/The Bride.jpg");
+  const storyImagePath = resolveMediaUrl(invitation.story_image_path || "/media/netflix/5.jpg");
 
   const rawGallery =
     invitation.gallery_paths && invitation.gallery_paths.length > 0
@@ -54,7 +54,7 @@ export function NetflixInvitationView({
           "/media/netflix/3.jpg",
           "/media/netflix/4.jpg",
           "/media/netflix/5.jpg",
-        ];
+        ].map((path) => resolveMediaUrl(path));
 
   const musicPath = resolveMediaUrl(invitation.music_path) || "/media/elegant/Bergema Selamanya.mp4";
 
