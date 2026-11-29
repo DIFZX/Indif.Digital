@@ -36,7 +36,7 @@
   background-size: cover;
   background-position: center top;
   overflow: hidden;
-  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), visibility 700ms ease;
+  transition: opacity 1000ms cubic-bezier(0.22, 1, 0.36, 1), visibility 1000ms ease;
 }
 
 .coverOverlayHidden {
@@ -349,9 +349,9 @@
   pointer-events: none;
   transform: scale(0.985);
   transition:
-    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 740ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 680ms;
+    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 960ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 900ms;
   z-index: 1;
 }
 
@@ -361,8 +361,8 @@
   pointer-events: auto;
   transform: scale(1);
   transition:
-    opacity 820ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 880ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1250ms cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
   z-index: 4;
 }
@@ -373,14 +373,15 @@
 }
 
 .snapSlideTop {
-  justify-content: flex-start;
-  padding-top: clamp(46px, 6.6dvh, 72px);
+  justify-content: center;
+  padding-top: 52px;
+  padding-bottom: clamp(118px, 19dvh, 162px);
 }
 
 .snapSlideTop .bgFloralBottom {
-  bottom: -28px;
-  width: min(432px, 108%);
-  opacity: 0.62;
+  bottom: -24px;
+  width: min(438px, 109%);
+  opacity: 0.64;
 }
 
 .surfaceOpening {
@@ -454,16 +455,16 @@
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    opacity 1380ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 220ms),
-    transform 1540ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 220ms);
+    opacity 2000ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 320ms),
+    transform 2200ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 320ms);
 }
 
-.d1 { --anim-delay: 220ms; }
-.d2 { --anim-delay: 440ms; }
-.d3 { --anim-delay: 660ms; }
-.d4 { --anim-delay: 880ms; }
-.d5 { --anim-delay: 1100ms; }
-.d6 { --anim-delay: 1320ms; }
+.d1 { --anim-delay: 320ms; }
+.d2 { --anim-delay: 640ms; }
+.d3 { --anim-delay: 960ms; }
+.d4 { --anim-delay: 1280ms; }
+.d5 { --anim-delay: 1600ms; }
+.d6 { --anim-delay: 1920ms; }
 
 @keyframes gentleFloat {
   0%, 100% { transform: translateY(0); }
@@ -499,8 +500,8 @@
   transform: translateY(24px) scale(0.95);
   pointer-events: none;
   transition:
-    opacity 1500ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 1600ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 2200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 2400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .heroOverlayVisible {
@@ -765,13 +766,13 @@
 
 /* ─── SLIDE 02: SALAM ─── */
 .salamSingleOuter {
-  width: clamp(168px, 44vw, 206px);
-  height: clamp(214px, 33dvh, 278px);
+  width: clamp(178px, 47vw, 218px);
+  height: clamp(226px, 35dvh, 294px);
   padding: 5px;
   border-radius: 999px;
   background: linear-gradient(160deg, #ecd189 0%, #b58432 50%, #7d2536 100%);
   box-shadow: 0 18px 34px -16px rgba(58, 15, 24, 0.45);
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .salamSingleInner {
@@ -966,8 +967,8 @@
 
 .personOvalFrame {
   position: relative;
-  width: min(100%, 34vw);
-  max-width: 130px;
+  width: min(100%, 35vw);
+  max-width: 136px;
   aspect-ratio: 3 / 4;
   padding: 5px;
   border-radius: 50%;
@@ -1648,8 +1649,8 @@
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    opacity 1400ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 220ms),
-    transform 1560ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 220ms);
+    opacity 2000ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 320ms),
+    transform 2250ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 320ms);
 }
 
 .snapSlide[data-inview="true"] .fixedTile:hover {
@@ -1808,9 +1809,9 @@
   pointer-events: none;
   z-index: 0;
   transition:
-    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 560ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 320ms ease;
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms ease;
   will-change: transform, width;
 }
 

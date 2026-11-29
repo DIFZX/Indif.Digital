@@ -72,39 +72,39 @@ function getGalleryTileMotion(
 ): { dirClass: string; delayMs: number } {
   if (setIndex === 0) {
     const map: [string, number][] = [
-      [styles.tileFromLeft, 240],
-      [styles.tileFromRight, 420],
-      [styles.tileFromLeft, 600],
-      [styles.tileFromBottom, 760],
-      [styles.tileFromRight, 920],
+      [styles.tileFromLeft, 320],
+      [styles.tileFromRight, 580],
+      [styles.tileFromLeft, 840],
+      [styles.tileFromBottom, 1080],
+      [styles.tileFromRight, 1320],
     ];
-    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 360];
+    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 480];
     return { dirClass, delayMs };
   }
   if (setIndex === 1) {
     const map: [string, number][] = [
-      [styles.tileFromLeft, 220],
-      [styles.tileFromBottom, 380],
-      [styles.tileFromRight, 540],
-      [styles.tileFromLeft, 700],
-      [styles.tileFromRight, 860],
-      [styles.tileFromBottom, 1020],
+      [styles.tileFromLeft, 300],
+      [styles.tileFromBottom, 520],
+      [styles.tileFromRight, 740],
+      [styles.tileFromLeft, 960],
       [styles.tileFromRight, 1180],
+      [styles.tileFromBottom, 1400],
+      [styles.tileFromRight, 1620],
     ];
-    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 360];
+    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 480];
     return { dirClass, delayMs };
   }
   const map: [string, number][] = [
-    [styles.tileFromBottom, 220],
-    [styles.tileFromLeft, 380],
+    [styles.tileFromBottom, 300],
     [styles.tileFromLeft, 520],
-    [styles.tileFromRight, 520],
-    [styles.tileFromRight, 660],
-    [styles.tileFromLeft, 820],
-    [styles.tileFromBottom, 980],
-    [styles.tileFromRight, 1140],
+    [styles.tileFromLeft, 720],
+    [styles.tileFromRight, 720],
+    [styles.tileFromRight, 920],
+    [styles.tileFromLeft, 1140],
+    [styles.tileFromBottom, 1360],
+    [styles.tileFromRight, 1580],
   ];
-  const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 360];
+  const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 480];
   return { dirClass, delayMs };
 }
 
@@ -280,7 +280,7 @@ export function MajesticMinangSlideClient({
       event.preventDefault();
       const now = Date.now();
       if (now < wheelCooldownUntilRef.current) return;
-      wheelCooldownUntilRef.current = now + 860;
+      wheelCooldownUntilRef.current = now + 980;
       stepSlide(event.deltaY > 0 ? 1 : -1);
     };
 
@@ -319,7 +319,7 @@ export function MajesticMinangSlideClient({
     }
 
     if (Math.abs(delta) > 1) {
-      const duration = 520;
+      const duration = 720;
       const startTime = performance.now();
       const easeInOutCubic = (t: number) =>
         t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
