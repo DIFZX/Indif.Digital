@@ -1,0 +1,140 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { InvitationView } from "@/components/invitation-view";
+import { getOwnerAdmin } from "@/lib/admin-auth";
+import { resolveInvitationDraftMediaForPreview } from "@/lib/media/preview-resolver";
+import { createClient } from "@/lib/supabase/server";
+import type { Greeting, Invitation } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Pratinjau Privat Undangan | InDif Digital",
+  robots: { index: false, follow: false, nocache: true },
+};
+
+const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    to?: string | string[];
+    opened?: string | string[];
+    mode?: string | string[];
+    revision?: string | string[];
+    token?: string | string[];
+  }>;
+};
+
+function firstParam(val: string | string[] | undefined): string {
+  if (Array.isArray(val)) return val[0] ?? "";
+  return val ?? "";
+}
+
+export default async function AdminInvitationPrivatePreviewPage({
+  params,
+  searchParams,
+}: PageProps) {
+  const { id } = await params;
+  if (!UUID_PATTERN.test(id)) notFound();
+
+  const query = await searchParams;
+  const previewToken = firstParam(query.token).trim();
+
+  const ownerAuth = await getOwnerAdmin();
+  let supabase = ownerAuth.status === "ok" ? ownerAuth.admin.supabase : null;
+
+  if (!supabase) {
+    if (!previewToken || !UUID_PATTERN.test(previewToken)) {
+      if (ownerAuth.status === "forbidden") {
+        redirect("/admin?denied=owner");
+      }
+      redirect("/admin/login");
+    }
+    supabase = await createClient();
+  }
+
+  const { data: row, error } = await supabase
+    .from("invitations")
+    .select("*, template:templates(id, slug, name, theme)")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !row || !row.template) {
+    notFound();
+  }
+
+  // If accessed via expiring preview token rather than Owner session, enforce token + server clock expiry
+  if (ownerAuth.status !== "ok") {
+    const validToken =
+      typeof row.preview_token === "string" &&
+      row.preview_token === previewToken &&
+      row.preview_token_expires_at &&
+      Date.parse(row.preview_token_expires_at) > Date.now();
+    if (!validToken) {
+      notFound();
+    }
+  }
+
+  const tpl = Array.isArray(row.template) ? row.template[0] : row.template;
+  let mergedRow: Record<string, unknown> = {
+    ...row,
+    template: tpl,
+  };
+
+  const mode = firstParam(query.mode) || "draft";
+  const revNum = Number.parseInt(firstParam(query.revision), 10);
+
+  if (Number.isFinite(revNum) && revNum >= 1 && ownerAuth.status === "ok") {
+    const { data: revRow } = await supabase
+      .from("invitation_revisions")
+      .select("snapshot")
+      .eq("invitation_id", id)
+      .eq("revision_number", revNum)
+      .maybeSingle();
+
+    if (revRow?.snapshot && typeof revRow.snapshot === "object") {
+      mergedRow = {
+        ...mergedRow,
+        ...(revRow.snapshot as Record<string, unknown>),
+      };
+    }
+  } else if (
+    mode !== "published" &&
+    row.working_draft &&
+    typeof row.working_draft === "object" &&
+    !Array.isArray(row.working_draft)
+  ) {
+    mergedRow = {
+      ...mergedRow,
+      ...(row.working_draft as Record<string, unknown>),
+    };
+  }
+
+  const candidateInvitation = mergedRow as unknown as Invitation;
+  const resolvedForPreview = await resolveInvitationDraftMediaForPreview(candidateInvitation, {
+    expiresInSeconds: 180,
+  });
+
+  const { data: greetingRows } = await supabase
+    .from("greetings")
+    .select("id, guest_name, message, attendance, created_at")
+    .eq("invitation_id", id)
+    .eq("is_approved", true)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  const guestName = firstParam(query.to).trim().slice(0, 80) || "Tamu Undangan";
+  const initiallyOpened = firstParam(query.opened) === "1";
+
+  // Note: <InvitationViewTracker /> is intentionally NEVER mounted here so private
+  // previews never increment production visitor statistics.
+  return (
+    <InvitationView
+      invitation={resolvedForPreview}
+      greetings={(greetingRows ?? []) as Greeting[]}
+      guestName={guestName}
+      initiallyOpened={initiallyOpened}
+    />
+  );
+}
