@@ -295,7 +295,9 @@ export type SlideActionIconName =
   | "check"
   | "mapPin"
   | "calendar"
-  | "close";
+  | "close"
+  | "instagram"
+  | "arrowDown";
 
 export function SlideIcon({
   name,
@@ -384,12 +386,28 @@ export function SlideIcon({
           <path d="M12 8H8.5a2 2 0 1 1 0-4C11 4 12 8 12 8Zm0 0h3.5a2 2 0 1 0 0-4C13 4 12 8 12 8Z" />
         </svg>
       );
-    case "gallery":
+    case "gallery-1":
+    case "gallery-2":
+    case "gallery-3":
       return (
         <svg {...props}>
           <rect x="3" y="4" width="18" height="16" rx="2.5" />
           <circle cx="8.5" cy="9.5" r="1.5" />
           <path d="m21 15.5-5-4.5-6.5 6-2.5-2-4 3.5" />
+        </svg>
+      );
+    case "instagram":
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "arrowDown":
+      return (
+        <svg {...props}>
+          <path d="M12 5v14M6 13l6 6 6-6" />
         </svg>
       );
     case "thanks":

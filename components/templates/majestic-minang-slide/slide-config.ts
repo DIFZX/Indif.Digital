@@ -11,7 +11,9 @@ export type SlideId =
   | "maps"
   | "rsvp"
   | "gift"
-  | "gallery"
+  | "gallery-1"
+  | "gallery-2"
+  | "gallery-3"
   | "thanks";
 
 export type SlideDefinition = {
@@ -32,8 +34,10 @@ export const MAJESTIC_MINANG_SLIDES: readonly SlideDefinition[] = [
   { id: "maps", index: 6, label: "Lokasi & Maps", navLabel: "Maps", surface: "maroon" },
   { id: "rsvp", index: 7, label: "RSVP & Ucapan", navLabel: "RSVP", surface: "cream" },
   { id: "gift", index: 8, label: "Tanda Kasih", navLabel: "Gift", surface: "maroon" },
-  { id: "gallery", index: 9, label: "Our Memories", navLabel: "Galeri", surface: "cream" },
-  { id: "thanks", index: 10, label: "Penutup", navLabel: "Thanks", surface: "maroon" },
+  { id: "gallery-1", index: 9, label: "Our Memories I", navLabel: "Galeri 1", surface: "cream" },
+  { id: "gallery-2", index: 10, label: "Our Memories II", navLabel: "Galeri 2", surface: "maroon" },
+  { id: "gallery-3", index: 11, label: "Our Memories III", navLabel: "Galeri 3", surface: "cream" },
+  { id: "thanks", index: 12, label: "Penutup", navLabel: "Thanks", surface: "maroon" },
 ] as const;
 
 export type SlideEventDetail = {
@@ -56,6 +60,7 @@ export type SlideGalleryPhoto = {
   setId: string;
   orientation: "portrait" | "landscape" | "square";
   focalPosition: string;
+  globalIndex: number;
 };
 
 export type SlideGallerySet = {
@@ -72,6 +77,7 @@ export type MajesticMinangSlideConfig = {
   };
   coupleNames: string;
   coverDateSummary: string;
+  openingVideoPath: string;
   coverPhoto: {
     src: string;
     focalPosition: string;
@@ -127,17 +133,19 @@ export type MajesticMinangSlideConfig = {
 export const MAJESTIC_MINANG_SLIDE_CAPABILITIES = {
   slug: "majestic-minang-slide",
   displayName: "Majestic Minang (Slide Edition)",
-  navigationMode: "full-page-slide" as const,
+  navigationMode: "vertical-scroll-snap" as const,
   autoScrollSupported: false,
   slideOrder: MAJESTIC_MINANG_SLIDES.map((s) => s.id),
+  supportsOpeningVideo: true,
   supportsOpeningOvalPhoto: true,
   supportsMonogram: true,
   supportsSalamTriptych: true,
   supportsSideBySideCoupleMobile: true,
   supportsDualEventSlides: true,
   supportsDualMaps: true,
+  supportsRsvpModal: true,
   supportsMultiBankAccounts: true,
-  supportsEditorialGallerySets: true,
+  supportsFixedMultiSlideGallery: true,
   publicCatalogListed: false,
 };
 
@@ -203,12 +211,14 @@ export function parseMajesticMinangSlideConfig(
   const coverSrc = resolveMediaUrl(invitation.cover_path) || "/media/sunda-vibes/1.jpg";
   const bridePhotoSrc = resolveMediaUrl(invitation.bride_photo_path) || coverSrc;
   const groomPhotoSrc = resolveMediaUrl(invitation.groom_photo_path) || coverSrc;
+  const openingVideoPath =
+    resolveMediaUrl(asString(ov.opening_video_path)) ||
+    "/media/majestic-minang/opening-web-720p.mp4";
 
   const resolvedGalleryUrls = (invitation.gallery_paths ?? [])
     .map((p) => resolveMediaUrl(p))
     .filter((p): p is string => Boolean(p));
 
-  // Salam 3-photo triptych inside rounded vertical capsule
   const salamOverridePaths = asStringArray(ov.salam_photo_paths)
     .map((p) => resolveMediaUrl(p))
     .filter((p): p is string => Boolean(p));
@@ -220,12 +230,12 @@ export function parseMajesticMinangSlideConfig(
         : [coverSrc, bridePhotoSrc, groomPhotoSrc];
 
   const salamPositions = Array.isArray(ov.salam_photo_positions)
-    ? ov.salam_photo_positions.map((p) => asString(p, "50% 26%"))
-    : ["50% 24%", "50% 24%", "50% 26%"];
+    ? ov.salam_photo_positions.map((p) => asString(p, "50% 25%"))
+    : ["50% 25%", "50% 24%", "50% 27%"];
 
-  // Parse curated editorial gallery sets from theme_overrides.gallery_sets or fallback
   const rawSets = Array.isArray(ov.gallery_sets) ? ov.gallery_sets : [];
   const parsedSets: SlideGallerySet[] = [];
+  let runningGlobalIndex = 0;
 
   for (const rawSet of rawSets) {
     if (!rawSet || typeof rawSet !== "object") continue;
@@ -245,6 +255,7 @@ export function parseMajesticMinangSlideConfig(
             setId,
             orientation: "portrait",
             focalPosition: "50% 24%",
+            globalIndex: runningGlobalIndex++,
           });
         }
       } else if (item && typeof item === "object") {
@@ -259,6 +270,7 @@ export function parseMajesticMinangSlideConfig(
             orientation:
               orient === "landscape" || orient === "square" ? orient : "portrait",
             focalPosition: asString(obj.focalPosition, "50% 24%"),
+            globalIndex: runningGlobalIndex++,
           });
         }
       }
@@ -270,22 +282,28 @@ export function parseMajesticMinangSlideConfig(
   }
 
   if (parsedSets.length === 0 && resolvedGalleryUrls.length > 0) {
-    parsedSets.push({
-      id: "memories",
-      label: "Our Memories",
-      photos: resolvedGalleryUrls.map((src, idx) => ({
-        src,
-        alt: `Momen ${coupleNames} ${idx + 1}`,
-        setId: "memories",
-        orientation: "portrait",
-        focalPosition: "50% 24%",
-      })),
-    });
+    const chunk = Math.ceil(resolvedGalleryUrls.length / 3);
+    for (let s = 0; s < 3; s++) {
+      const slice = resolvedGalleryUrls.slice(s * chunk, (s + 1) * chunk);
+      if (slice.length > 0) {
+        parsedSets.push({
+          id: `set-${s + 1}`,
+          label: `Set ${s + 1}`,
+          photos: slice.map((src, idx) => ({
+            src,
+            alt: `Momen ${coupleNames} ${s * chunk + idx + 1}`,
+            setId: `set-${s + 1}`,
+            orientation: "portrait",
+            focalPosition: "50% 24%",
+            globalIndex: runningGlobalIndex++,
+          })),
+        });
+      }
+    }
   }
 
   const allGalleryPhotos = parsedSets.flatMap((set) => set.photos);
 
-  // Dual Event Details (Akad Nikah & Resepsi Pernikahan)
   const akadDateIso = invitation.event_date || "2026-12-25";
   const akadVenueName = invitation.venue_name || "";
   const akadVenueAddress = invitation.venue_address || "";
@@ -331,7 +349,6 @@ export function parseMajesticMinangSlideConfig(
     endsAtIso: asString(ov.reception_ends_at, `${resepsiDateIso}T17:00:00+07:00`),
   };
 
-  // Multi-bank accounts (strictly from invitation.gift_info, never hardcoded demo accounts)
   const rawAccounts =
     Array.isArray(invitation.gift_info?.accounts) && invitation.gift_info.accounts.length > 0
       ? invitation.gift_info.accounts
@@ -357,6 +374,7 @@ export function parseMajesticMinangSlideConfig(
     },
     coupleNames,
     coverDateSummary: asString(ov.cover_date_summary, akad.dateLabel),
+    openingVideoPath,
     coverPhoto: {
       src: coverSrc,
       focalPosition: asString(ov.cover_photo_position, "50% 24%"),
@@ -371,7 +389,7 @@ export function parseMajesticMinangSlideConfig(
         "Tanpa mengurangi rasa hormat, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami.",
       triptychPhotos: salamSources.map((src, idx) => ({
         src,
-        focalPosition: salamPositions[idx] || "50% 24%",
+        focalPosition: salamPositions[idx] || "50% 25%",
         alt: `Potret ${coupleNames} ${idx + 1}`,
       })),
     },
@@ -388,7 +406,7 @@ export function parseMajesticMinangSlideConfig(
         shortName: brideShort,
         parents: invitation.bride_parents || "",
         photoSrc: bridePhotoSrc,
-        focalPosition: asString(ov.bride_photo_position, "50% 20%"),
+        focalPosition: asString(ov.bride_photo_position, "50% 18%"),
         instagram: asString(ov.bride_instagram) || null,
       },
       groom: {
@@ -397,7 +415,7 @@ export function parseMajesticMinangSlideConfig(
         shortName: groomShort,
         parents: invitation.groom_parents || "",
         photoSrc: groomPhotoSrc,
-        focalPosition: asString(ov.groom_photo_position, "50% 20%"),
+        focalPosition: asString(ov.groom_photo_position, "50% 18%"),
         instagram: asString(ov.groom_instagram) || null,
       },
     },

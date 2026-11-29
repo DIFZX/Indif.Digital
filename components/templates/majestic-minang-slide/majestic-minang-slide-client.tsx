@@ -9,7 +9,6 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
-  type TouchEvent,
 } from "react";
 import { BRAND } from "@/lib/brand";
 import type { Greeting, Invitation } from "@/lib/types";
@@ -24,7 +23,7 @@ import {
 import styles from "./majestic-minang-slide.module.css";
 
 const ASSET = "/media/majestic-minang/web";
-const GREETINGS_PER_PAGE = 5;
+const HERO_CONTENT_REVEAL_SECONDS = 9.5;
 
 type Props = {
   invitation: Invitation;
@@ -40,22 +39,28 @@ function isRemoteUrl(url: string): boolean {
   return url.startsWith("https://") || url.startsWith("http://");
 }
 
-function getMosaicTileClass(photo: SlideGalleryPhoto, idx: number, total: number): string {
-  if (photo.orientation === "landscape") {
-    return styles.tileSpan6;
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "TU";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function getFixedTileSpanClass(setIndex: number, photoIndex: number): string {
+  if (setIndex === 0) {
+    // 5 photos on 6-col x 2-row fixed grid: [2+4], [2+2+2]
+    if (photoIndex === 0) return styles.colSpan2;
+    if (photoIndex === 1) return styles.colSpan4;
+    return styles.colSpan2;
   }
-  if (total === 5) {
-    // 5-photo balanced magazine layout: [2+4], [2+2+2]
-    if (idx === 0) return styles.tileSpan2;
-    if (idx === 1) return styles.tileSpan4;
-    return styles.tileSpan2;
+  if (setIndex === 1) {
+    // 8 photos on 6-col x 3-row fixed grid: [2+2+2], [3+3], [2+2+2]
+    if (photoIndex === 3 || photoIndex === 4) return styles.colSpan3;
+    return styles.colSpan2;
   }
-  const mod = idx % 7;
-  if (mod === 0) return styles.tileSpan2;
-  if (mod === 1) return styles.tileSpan4;
-  if (mod >= 2 && mod <= 4) return styles.tileSpan2;
-  if (mod === 5) return styles.tileSpan4;
-  return styles.tileSpan2;
+  // 9 photos on 4-col x 3-row fixed grid: [4], [1+1+1+1], [1+1+1+1]
+  if (photoIndex === 0) return styles.colSpan4;
+  return styles.colSpan1;
 }
 
 export function MajesticMinangSlideClient({
@@ -68,18 +73,18 @@ export function MajesticMinangSlideClient({
   themeStyle,
 }: Props) {
   const [opened, setOpened] = useState(initiallyOpened);
+  const [heroRevealed, setHeroRevealed] = useState(initiallyOpened);
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [countdown, setCountdown] = useState([0, 0, 0, 0]);
   const [copiedAccountKey, setCopiedAccountKey] = useState<string | null>(null);
 
-  // Gallery filter + lightbox state
-  const [activeGallerySet, setActiveGallerySet] = useState<string>("all");
+  // RSVP Pop-Up Modal + Gallery Lightbox
+  const [rsvpModalOpen, setRsvpModalOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // RSVP & Guestbook state
   const [greetings, setGreetings] = useState<Greeting[]>(initialGreetings);
-  const [greetingsPage, setGreetingsPage] = useState(1);
   const [rsvpName, setRsvpName] = useState(guestName || "");
   const [rsvpAttendance, setRsvpAttendance] = useState<"attending" | "not_attending">("attending");
   const [rsvpGuestCount, setRsvpGuestCount] = useState(1);
@@ -91,23 +96,18 @@ export function MajesticMinangSlideClient({
   } | null>(null);
 
   const audioRef = useRef<HTMLAudioElement>(null);
-  const slideScrollRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
+  const slideRefs = useRef<(HTMLElement | null)[]>([]);
   const navBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
+  const ready = opened && heroRevealed;
   const currentSlide = MAJESTIC_MINANG_SLIDES[activeIndex] ?? MAJESTIC_MINANG_SLIDES[0];
 
-  const displayedGalleryPhotos = useMemo(() => {
-    if (activeGallerySet === "all") return config.allGalleryPhotos;
-    const found = config.gallerySets.find((s) => s.id === activeGallerySet);
-    return found ? found.photos : config.allGalleryPhotos;
-  }, [activeGallerySet, config.allGalleryPhotos, config.gallerySets]);
-
-  const totalGreetingPages = Math.max(1, Math.ceil(greetings.length / GREETINGS_PER_PAGE));
-  const paginatedGreetings = useMemo(() => {
-    const start = (greetingsPage - 1) * GREETINGS_PER_PAGE;
-    return greetings.slice(start, start + GREETINGS_PER_PAGE);
-  }, [greetings, greetingsPage]);
+  const attendingCount = useMemo(
+    () => greetings.filter((g) => g.attendance === "attending").length,
+    [greetings],
+  );
 
   const akadCalendarHref = useMemo(
     () => buildGoogleCalendarUrl(config.coupleNames, config.akad, config.salam.bodyText),
@@ -119,25 +119,146 @@ export function MajesticMinangSlideClient({
     [config.coupleNames, config.resepsi, config.salam.bodyText],
   );
 
-  const goToSlide = useCallback((nextIdx: number) => {
-    const clamped = Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, nextIdx));
-    setActiveIndex(clamped);
-    if (slideScrollRef.current) {
-      slideScrollRef.current.scrollTop = 0;
+  const scrollToSlide = useCallback((idx: number) => {
+    const clamped = Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, idx));
+    const el = slideRefs.current[clamped];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    setActiveIndex(clamped);
   }, []);
 
-  const goPrev = useCallback(() => {
-    if (!opened) return;
-    goToSlide(activeIndex - 1);
-  }, [activeIndex, goToSlide, opened]);
+  // Ensure iOS Safari recognizes inline muted attributes directly on the opening video node
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "true");
+  }, []);
 
-  const goNext = useCallback(() => {
-    if (!opened) return;
-    goToSlide(activeIndex + 1);
-  }, [activeIndex, goToSlide, opened]);
+  // Sync couple oval cameo & names emergence to Majestic Minang opening video timeline
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!opened || !video) return;
 
-  // Keep active bottom nav button smoothly centered in viewport
+    if (initiallyOpened) {
+      const seekFinal = () => {
+        if (Number.isFinite(video.duration) && video.duration > 0.1) {
+          video.currentTime = Math.max(0, video.duration - 0.05);
+        }
+        video.pause();
+        setHeroRevealed(true);
+      };
+      if (video.readyState >= 1) {
+        seekFinal();
+      } else {
+        video.addEventListener("loadedmetadata", seekFinal, { once: true });
+      }
+      return () => video.removeEventListener("loadedmetadata", seekFinal);
+    }
+
+    let frameId: number | undefined;
+    const reveal = () => setHeroRevealed(true);
+    const checkTime = () => {
+      if (video.currentTime >= HERO_CONTENT_REVEAL_SECONDS) reveal();
+    };
+    const handleEnded = () => {
+      reveal();
+      video.pause();
+    };
+    const handleCanPlay = () => {
+      if (video.paused && !video.ended) {
+        video.muted = true;
+        video.play().catch(() => {});
+      }
+    };
+    const watchFrame = () => {
+      checkTime();
+      if (video.currentTime < HERO_CONTENT_REVEAL_SECONDS && video.requestVideoFrameCallback) {
+        frameId = video.requestVideoFrameCallback(watchFrame);
+      }
+    };
+
+    video.addEventListener("timeupdate", checkTime);
+    video.addEventListener("ended", handleEnded);
+    video.addEventListener("error", reveal);
+    video.addEventListener("canplay", handleCanPlay);
+    watchFrame();
+
+    const fallbackTimer = window.setTimeout(reveal, 13000);
+    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+      window.clearTimeout(fallbackTimer);
+      window.setTimeout(reveal, 0);
+    } else if (video.paused && !video.ended) {
+      video.muted = true;
+      video.play().catch(() => {});
+    }
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      video.removeEventListener("timeupdate", checkTime);
+      video.removeEventListener("ended", handleEnded);
+      video.removeEventListener("error", reveal);
+      video.removeEventListener("canplay", handleCanPlay);
+      if (frameId !== undefined && video.cancelVideoFrameCallback) {
+        video.cancelVideoFrameCallback(frameId);
+      }
+    };
+  }, [opened, initiallyOpened]);
+
+  // IntersectionObserver tracks active vertical scroll-snap slide & drives entrance animations
+  useEffect(() => {
+    const deck = deckRef.current;
+    if (!deck) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+            const idxAttr = entry.target.getAttribute("data-slide-index");
+            const parsed = Number(idxAttr);
+            if (Number.isInteger(parsed)) {
+              setActiveIndex(parsed);
+            }
+          }
+        }
+      },
+      { root: deck, threshold: [0.55, 0.75] },
+    );
+
+    slideRefs.current.forEach((node) => {
+      if (node) observer.observe(node);
+    });
+
+    // Passive scroll fallback ensures iOS Safari / WebKit momentum scroll-snap always updates activeIndex & animations
+    let rafId: number | null = null;
+    const onDeckScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        const h = deck.clientHeight;
+        if (h <= 0) return;
+        const idx = Math.max(
+          0,
+          Math.min(MAJESTIC_MINANG_SLIDES.length - 1, Math.round(deck.scrollTop / h)),
+        );
+        setActiveIndex((prev) => (prev === idx ? prev : idx));
+      });
+    };
+    deck.addEventListener("scroll", onDeckScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      deck.removeEventListener("scroll", onDeckScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  // Keep active bottom nav button smoothly centered in single-hand dock
   useEffect(() => {
     if (!opened) return;
     const btn = navBtnRefs.current[activeIndex];
@@ -146,7 +267,7 @@ export function MajesticMinangSlideClient({
     }
   }, [activeIndex, opened]);
 
-  // Countdown timer toward Akad Nikah start time
+  // Countdown timer toward Akad Nikah
   useEffect(() => {
     const target = new Date(config.akad.startsAtIso).getTime();
     if (!Number.isFinite(target)) return;
@@ -165,42 +286,72 @@ export function MajesticMinangSlideClient({
     return () => window.clearInterval(timer);
   }, [config.akad.startsAtIso]);
 
-  // Keyboard navigation (ArrowLeft/Right for slides, Escape/Arrows for lightbox)
+  // Escape key closes RSVP modal or Lightbox; ArrowUp/Down steps slides cleanly
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (lightboxIndex !== null) {
         if (event.key === "Escape") {
           setLightboxIndex(null);
         } else if (event.key === "ArrowLeft") {
-          setLightboxIndex((prev) =>
-            prev === null ? null : (prev - 1 + displayedGalleryPhotos.length) % displayedGalleryPhotos.length,
+          setLightboxIndex(
+            (lightboxIndex - 1 + config.allGalleryPhotos.length) %
+              config.allGalleryPhotos.length,
           );
         } else if (event.key === "ArrowRight") {
-          setLightboxIndex((prev) =>
-            prev === null ? null : (prev + 1) % displayedGalleryPhotos.length,
-          );
+          setLightboxIndex((lightboxIndex + 1) % config.allGalleryPhotos.length);
         }
+        return;
+      }
+
+      if (rsvpModalOpen) {
+        if (event.key === "Escape") setRsvpModalOpen(false);
         return;
       }
 
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (!opened) return;
+      if (!ready) return;
 
-      if (event.key === "ArrowRight") {
-        goNext();
-      } else if (event.key === "ArrowLeft") {
-        goPrev();
+      if (event.key === "ArrowDown" || event.key === "PageDown") {
+        event.preventDefault();
+        scrollToSlide(activeIndex + 1);
+      } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+        event.preventDefault();
+        scrollToSlide(activeIndex - 1);
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [displayedGalleryPhotos.length, goNext, goPrev, lightboxIndex, opened]);
+  }, [activeIndex, config.allGalleryPhotos.length, lightboxIndex, ready, rsvpModalOpen, scrollToSlide]);
 
   async function handleOpenInvitation() {
+    if (opened) return;
     setOpened(true);
-    goToSlide(1);
+
+    const video = videoRef.current;
+    if (video) {
+      video.defaultMuted = true;
+      video.muted = true;
+      video.playsInline = true;
+      if (video.readyState >= 1) {
+        try {
+          video.currentTime = 0;
+        } catch {
+          // ignore early seek error on iOS
+        }
+      }
+      video.play().catch(() => {
+        video.addEventListener(
+          "canplay",
+          () => {
+            video.muted = true;
+            video.play().catch(() => setHeroRevealed(true));
+          },
+          { once: true },
+        );
+      });
+    }
 
     const audio = audioRef.current;
     if (audio && audio.paused) {
@@ -223,31 +374,6 @@ export function MajesticMinangSlideClient({
       await audio.play();
     } catch {
       setPlaying(false);
-    }
-  }
-
-  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
-    if (!opened || event.touches.length !== 1) return;
-    const t = event.touches[0];
-    touchStartRef.current = { x: t.clientX, y: t.clientY };
-  }
-
-  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
-    if (!opened || !touchStartRef.current || event.changedTouches.length !== 1) return;
-    const start = touchStartRef.current;
-    touchStartRef.current = null;
-
-    const end = event.changedTouches[0];
-    const dx = end.clientX - start.x;
-    const dy = end.clientY - start.y;
-
-    // Horizontal swipe triggers smooth slide change without interfering with vertical internal scroll
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      if (dx < 0 && activeIndex < MAJESTIC_MINANG_SLIDES.length - 1) {
-        goNext();
-      } else if (dx > 0 && activeIndex > 0) {
-        goPrev();
-      }
     }
   }
 
@@ -302,7 +428,6 @@ export function MajesticMinangSlideClient({
       }
       if (data.greeting) {
         setGreetings((current) => [data.greeting, ...current]);
-        setGreetingsPage(1);
       }
       setStatusMessage({ type: "success", text: data.message });
       if (response.status !== 207) {
@@ -323,27 +448,149 @@ export function MajesticMinangSlideClient({
     }
   }
 
-  const surfaceClass =
-    currentSlide.surface === "opening"
-      ? styles.surfaceOpening
-      : currentSlide.surface === "maroon"
-        ? styles.surfaceMaroon
-        : styles.surfaceCream;
+  function renderGallerySlide(setIdx: 0 | 1 | 2, slideIndex: number, isMaroon: boolean) {
+    const slideDef = MAJESTIC_MINANG_SLIDES[slideIndex];
+    const gallerySet = config.gallerySets[setIdx];
+    const photos: SlideGalleryPhoto[] = gallerySet?.photos ?? [];
+    const gridClass =
+      setIdx === 0
+        ? styles.galleryFixedGrid5
+        : setIdx === 1
+          ? styles.galleryFixedGrid8
+          : styles.galleryFixedGrid9;
 
-  const isScrollCentered =
-    currentSlide.id === "opening" ||
-    currentSlide.id === "salam" ||
-    currentSlide.id === "quotes" ||
-    currentSlide.id === "couple" ||
-    currentSlide.id === "akad" ||
-    currentSlide.id === "resepsi" ||
-    currentSlide.id === "maps" ||
-    currentSlide.id === "gift" ||
-    currentSlide.id === "thanks";
+    return (
+      <section
+        key={slideDef.id}
+        ref={(el) => {
+          slideRefs.current[slideIndex] = el;
+        }}
+        className={`${styles.snapSlide} ${isMaroon ? styles.surfaceMaroon : styles.surfaceCream}`}
+        data-slide-id={slideDef.id}
+        data-slide-index={slideIndex}
+        data-inview={activeIndex === slideIndex ? "true" : "false"}
+        aria-label={slideDef.label}
+      >
+        {isMaroon ? (
+          <>
+            <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+            <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+            <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+            <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
+          </>
+        ) : (
+          <>
+            <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+            <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+            <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+            <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
+          </>
+        )}
+
+        <div className={styles.gallerySlideShell}>
+          <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+            <p className={isMaroon ? styles.eyebrowLight : styles.eyebrowDark}>
+              Our Memories · {gallerySet?.label ?? `Album ${setIdx + 1}`}
+            </p>
+            <h2 className={isMaroon ? styles.headingLight : styles.headingDark}>
+              Galeri {setIdx + 1}
+            </h2>
+          </header>
+
+          <div
+            className={`${gridClass} ${styles.animScale} ${styles.d2}`}
+            data-testid={`editorial-gallery-${setIdx + 1}`}
+          >
+            {photos.map((photo, pIdx) => (
+              <button
+                key={`${photo.src}-${pIdx}`}
+                type="button"
+                className={`${styles.fixedTile} ${getFixedTileSpanClass(setIdx, pIdx)}`}
+                onClick={() => setLightboxIndex(photo.globalIndex)}
+                aria-label={`Lihat foto galeri ${photo.globalIndex + 1}`}
+              >
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  loading="lazy"
+                  unoptimized={isRemoteUrl(photo.src)}
+                  sizes="(max-width: 959px) 46vw, 220px"
+                  className={styles.mosaicImg}
+                  style={{ objectPosition: photo.focalPosition }}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className={`${styles.root} ${themeClassName}`} style={themeStyle}>
-      {/* Persistent Audio Element (never unmounts or restarts across slide changes) */}
+      {/* ─── AUTHENTIC MAJESTIC MINANG COVER OVERLAY (warnabingkai.webp + TI Monogram + Guest Name WITHOUT Box) ─── */}
+      <div
+        className={`${styles.coverOverlay} ${opened ? styles.coverOverlayHidden : ""}`}
+        role="dialog"
+        aria-modal={!opened}
+        aria-label={`Undangan Pernikahan ${config.coupleNames}`}
+        aria-hidden={opened}
+        inert={opened}
+      >
+        <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.coverCurtain} priority aria-hidden="true" />
+        <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.coverWoodlandLeft} priority aria-hidden="true" />
+        <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.coverWoodlandRight} priority aria-hidden="true" />
+        <Image src={`${ASSET}/10-payung-left.webp`} alt="" width={710} height={941} className={styles.coverPayungLeft} priority aria-hidden="true" />
+        <Image src={`${ASSET}/11-payung-right.webp`} alt="" width={735} height={952} className={styles.coverPayungRight} priority aria-hidden="true" />
+        <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.coverRumahGadang} priority aria-hidden="true" />
+        <Image src={`${ASSET}/12-floral-bottom-hero.webp`} alt="" width={1376} height={644} className={styles.coverFloralBottom} priority aria-hidden="true" />
+
+        <div className={styles.coverFrameWrap}>
+          <Image
+            src={`${ASSET}/warnabingkai.webp`}
+            alt=""
+            width={1020}
+            height={1400}
+            className={styles.coverFrameBg}
+            priority
+            aria-hidden="true"
+          />
+          <div className={styles.coverFrameInner}>
+            {/* Circled Revision #2: Monogram TI replaces small top ornament */}
+            <CoupleMonogram
+              first={config.monogram.first}
+              second={config.monogram.second}
+              tone="gold"
+              size={52}
+            />
+            <p className={styles.coverKicker}>The Wedding Of</p>
+            <h1 className={styles.coverNames}>
+              {config.couple.bride.shortName}
+              <span className={styles.coverAmp}>&amp;</span>
+              {config.couple.groom.shortName}
+            </h1>
+            <p className={styles.coverDate}>{config.coverDateSummary}</p>
+
+            {/* Circled Revision #1: Guest Name directly on background with ZERO box/border/shadow */}
+            <div className={styles.guestNoBox} data-testid="opening-guest-nobox">
+              <span className={styles.guestNoBoxLabel}>Kepada Yth. Bapak/Ibu/Saudara/i</span>
+              <strong className={styles.guestNoBoxName}>{guestName || "Tamu Undangan"}</strong>
+            </div>
+
+            <button
+              type="button"
+              className={styles.goldCtaBtn}
+              onClick={handleOpenInvitation}
+            >
+              <span>Buka Undangan</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Persistent Audio Element (never unmounts or restarts across scroll-snap slides) */}
       {config.musicPath && (
         <audio
           ref={audioRef}
@@ -381,7 +628,7 @@ export function MajesticMinangSlideClient({
             <h2 className={styles.showcaseTitle}>{config.coupleNames}</h2>
             <p className={styles.showcaseDate}>{config.coverDateSummary}</p>
             <div className={styles.showcaseHint}>
-              <span>Slide {String(activeIndex + 1).padStart(2, "0")} / 11</span>
+              <span>Slide {String(activeIndex + 1).padStart(2, "0")} / {MAJESTIC_MINANG_SLIDES.length}</span>
               <span>·</span>
               <span>{currentSlide.label}</span>
             </div>
@@ -389,18 +636,12 @@ export function MajesticMinangSlideClient({
           <small className={styles.showcaseBrand}>{BRAND.name} · Majestic Minang Slide Edition</small>
         </aside>
 
-        {/* Full-Page Interactive Slide Deck */}
-        <main
-          className={styles.deckPanel}
-          aria-label={`Undangan Digital ${config.coupleNames}`}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
-          {/* Persistent Top-Right Slide Indicator & Music Toggle (NO Auto Scroll!) */}
-          {opened && (
+        {/* Vertical Scroll-Snap Full-Page Slide Deck (NO Left/Right Buttons, NO Auto Scroll!) */}
+        <main className={styles.deckPanel} aria-label={`Undangan Digital ${config.coupleNames}`}>
+          {ready && (
             <div className={styles.topRightControls}>
               <span className={styles.slideCounterPill} aria-live="polite">
-                {String(activeIndex + 1).padStart(2, "0")} / 11
+                {String(activeIndex + 1).padStart(2, "0")} / {MAJESTIC_MINANG_SLIDES.length}
               </span>
               {config.musicPath && (
                 <button
@@ -417,685 +658,613 @@ export function MajesticMinangSlideClient({
             </div>
           )}
 
-          {/* Edge Previous / Next Slide Controls */}
-          {opened && activeIndex > 0 && (
-            <button
-              type="button"
-              className={`${styles.edgeNavBtn} ${styles.edgeNavPrev}`}
-              onClick={goPrev}
-              aria-label="Slide sebelumnya"
-            >
-              <SlideIcon name="prev" size={18} />
-            </button>
-          )}
-          {opened && activeIndex < MAJESTIC_MINANG_SLIDES.length - 1 && (
-            <button
-              type="button"
-              className={`${styles.edgeNavBtn} ${styles.edgeNavNext}`}
-              onClick={goNext}
-              aria-label="Slide berikutnya"
-            >
-              <SlideIcon name="next" size={18} />
-            </button>
-          )}
-
-          {/* Active Slide Viewport */}
-          <div className={styles.slideViewport}>
+          <div
+            ref={deckRef}
+            className={`${styles.snapDeck} ${!ready || rsvpModalOpen ? styles.snapDeckLocked : ""}`}
+            data-testid="vertical-snap-deck"
+          >
+            {/* ─── SLIDE 01: MAJESTIC MINANG OPENING VIDEO (R2) + OVAL CAMEO EMERGENCE ─── */}
             <section
-              key={currentSlide.id}
-              className={`${styles.slideSurface} ${surfaceClass}`}
-              aria-label={currentSlide.label}
-              data-slide-id={currentSlide.id}
-              data-slide-index={activeIndex}
+              ref={(el) => {
+                slideRefs.current[0] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.snapSlideHero} ${styles.surfaceOpening}`}
+              data-slide-id="opening"
+              data-slide-index={0}
+              data-inview={activeIndex === 0 ? "true" : "false"}
+              aria-label="Opening Video"
             >
-              {/* Scenery Layers Matched to Majestic Minang Identity */}
-              {currentSlide.id === "opening" ? (
-                <>
-                  <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainOpening} priority aria-hidden="true" />
-                  <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} priority aria-hidden="true" />
-                  <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} priority aria-hidden="true" />
-                  <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahOpening} priority aria-hidden="true" />
-                  <Image src={`${ASSET}/12-floral-bottom-hero.webp`} alt="" width={1376} height={644} className={styles.bgFloralOpening} priority aria-hidden="true" />
-                </>
-              ) : currentSlide.surface === "maroon" ? (
-                <>
-                  <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
-                  <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
-                  <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
-                  <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
-                  <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
-                </>
-              ) : (
-                <>
-                  <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
-                  <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
-                  <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
-                  <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
-                  <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
-                </>
-              )}
-
-              {/* Scrollable Content Slot Inside Slide */}
+              <video
+                ref={videoRef}
+                className={styles.heroVideo}
+                src={config.openingVideoPath}
+                poster={`${ASSET}/01-sky-backdrop.webp`}
+                muted
+                playsInline
+                preload="auto"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
               <div
-                ref={slideScrollRef}
-                className={[
-                  styles.slideScroll,
-                  currentSlide.id === "opening"
-                    ? opened
-                      ? styles.slideScrollOpeningWithNav
-                      : styles.slideScrollOpening
-                    : isScrollCentered
-                      ? styles.slideScrollCentered
-                      : "",
-                ].join(" ")}
+                className={`${styles.heroOverlay} ${heroRevealed ? styles.heroOverlayVisible : ""}`}
+                aria-hidden={!heroRevealed}
               >
-                {/* ─── SLIDE 01: OPENING / COVER ─── */}
-                {currentSlide.id === "opening" && (
-                  <div className={styles.openingArch}>
-                    <div className={styles.openingArchInner}>
+                <div className={styles.heroOvalWrap}>
+                  <div className={styles.heroOvalClip}>
+                    <Image
+                      src={config.coverPhoto.src}
+                      alt={`Potret ${config.coupleNames}`}
+                      fill
+                      priority
+                      unoptimized={isRemoteUrl(config.coverPhoto.src)}
+                      sizes="160px"
+                      style={{ objectFit: "cover", objectPosition: config.coverPhoto.focalPosition }}
+                    />
+                  </div>
+                  <OrnateOvalFrameSvg className={styles.heroOvalSvg} />
+                </div>
+                <p className={styles.heroKicker}>The Wedding Of</p>
+                <h2 className={styles.heroTitle}>
+                  {config.couple.bride.shortName}
+                  <span className={styles.heroAmp}>&amp;</span>
+                  {config.couple.groom.shortName}
+                </h2>
+                <p className={styles.heroDate}>25 · 12 · 2026</p>
+                <button
+                  type="button"
+                  className={styles.scrollCueBtn}
+                  onClick={() => scrollToSlide(1)}
+                >
+                  <span>Gulir ke bawah</span>
+                  <SlideIcon name="arrowDown" size={15} />
+                </button>
+              </div>
+            </section>
+
+            {/* ─── SLIDE 02: SALAM PEMBUKA & 3-PHOTO CAPSULE ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[1] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              data-slide-id="salam"
+              data-slide-index={1}
+              data-inview={activeIndex === 1 ? "true" : "false"}
+              aria-label="Salam Pembuka"
+            >
+              <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
+
+              <div className={styles.slideInner}>
+                <div className={`${styles.salamCapsuleOuter} ${styles.animScale} ${styles.d1}`}>
+                  <div className={styles.salamCapsuleInner}>
+                    {config.salam.triptychPhotos.map((photo, idx) => (
+                      <div key={`${photo.src}-${idx}`} className={styles.salamSlice}>
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt}
+                          fill
+                          unoptimized={isRemoteUrl(photo.src)}
+                          sizes="260px"
+                          style={{ objectFit: "cover", objectPosition: photo.focalPosition }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <h2 className={`${styles.salamHeading} ${styles.animItem} ${styles.d2}`}>
+                  {config.salam.greetingHeading}
+                </h2>
+                <p className={`${styles.salamBody} ${styles.animItem} ${styles.d3}`}>
+                  {config.salam.bodyText}
+                </p>
+              </div>
+            </section>
+
+            {/* ─── SLIDE 03: QUOTES ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[2] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              data-slide-id="quotes"
+              data-slide-index={2}
+              data-inview={activeIndex === 2 ? "true" : "false"}
+              aria-label="Quotes"
+            >
+              <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+              <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
+
+              <div className={styles.slideInner}>
+                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                  <span className={styles.royalCardInnerLine} aria-hidden="true" />
+                  <div className={styles.royalCardBody}>
+                    <div className={`${styles.quoteMonogramWrap} ${styles.animItem} ${styles.d2}`}>
                       <CoupleMonogram
                         first={config.monogram.first}
                         second={config.monogram.second}
                         tone="gold"
-                        size={54}
+                        size={70}
                       />
-                      <p className={styles.openingKicker}>The Wedding Of</p>
-                      <h1 className={styles.openingNames}>
-                        {config.couple.bride.shortName}
-                        <span className={styles.openingAmp}>&amp;</span>
-                        {config.couple.groom.shortName}
-                      </h1>
-
-                      {/* Portrait Oval Couple Photo with Ornate Baroque Gold Lace Frame */}
-                      <div className={styles.openingOvalWrap}>
-                        <div className={styles.openingOvalClip}>
-                          <Image
-                            src={config.coverPhoto.src}
-                            alt={`Foto ${config.coupleNames}`}
-                            fill
-                            priority
-                            unoptimized={isRemoteUrl(config.coverPhoto.src)}
-                            sizes="200px"
-                            className={styles.openingOvalImg}
-                            style={{ objectPosition: config.coverPhoto.focalPosition }}
-                          />
-                        </div>
-                        <OrnateOvalFrameSvg className={styles.openingOvalSvg} />
-                      </div>
-
-                      <p className={styles.openingDate}>{config.coverDateSummary}</p>
-
-                      {/* Dynamic Guest Name WITHOUT ANY BOX / BORDER / SHADOW */}
-                      <div className={styles.guestNoBox} data-testid="opening-guest-nobox">
-                        <span className={styles.guestNoBoxLabel}>Kepada Yth. Bapak/Ibu/Saudara/i</span>
-                        <strong className={styles.guestNoBoxName}>
-                          {guestName || "Tamu Undangan"}
-                        </strong>
-                      </div>
-
-                      <button
-                        type="button"
-                        className={styles.goldCtaBtn}
-                        onClick={handleOpenInvitation}
-                      >
-                        <span>{opened ? "Lanjut ke Salam" : "Buka Undangan"}</span>
-                        <SlideIcon name="next" size={16} />
-                      </button>
                     </div>
+                    <blockquote style={{ margin: 0 }}>
+                      <p className={`${styles.quoteText} ${styles.animItem} ${styles.d3}`}>
+                        “{config.quotes.text}”
+                      </p>
+                      <cite className={`${styles.quoteSource} ${styles.animItem} ${styles.d4}`}>
+                        {config.quotes.source}
+                      </cite>
+                    </blockquote>
                   </div>
-                )}
+                </div>
+              </div>
+            </section>
 
-                {/* ─── SLIDE 02: SALAM PEMBUKA & 3-PHOTO CAPSULE ─── */}
-                {currentSlide.id === "salam" && (
-                  <div className={styles.salamWrap}>
-                    <div className={styles.salamCapsuleOuter}>
-                      <div className={styles.salamCapsuleInner}>
-                        {config.salam.triptychPhotos.map((photo, idx) => (
-                          <div key={`${photo.src}-${idx}`} className={styles.salamSlice}>
-                            <Image
-                              src={photo.src}
-                              alt={photo.alt}
-                              fill
-                              unoptimized={isRemoteUrl(photo.src)}
-                              sizes="260px"
-                              className={styles.salamImg}
-                              style={{ objectPosition: photo.focalPosition }}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+            {/* ─── SLIDE 04: MEMPELAI KANAN & KIRI (OFFICIAL PDF DATA + IG HANDLES) ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[3] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              data-slide-id="couple"
+              data-slide-index={3}
+              data-inview={activeIndex === 3 ? "true" : "false"}
+              aria-label="Mempelai"
+            >
+              <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
-                    <h2 className={styles.salamHeading}>{config.salam.greetingHeading}</h2>
-                    <p className={styles.salamBody}>{config.salam.bodyText}</p>
-                  </div>
-                )}
+              <div className={styles.slideInner}>
+                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                  <MinangCrest />
+                  <p className={styles.eyebrowDark}>The Wedding Couple</p>
+                  <h2 className={styles.headingDark}>Mempelai</h2>
+                </header>
 
-                {/* ─── SLIDE 03: QUOTES ─── */}
-                {currentSlide.id === "quotes" && (
-                  <div className={`${styles.royalCard} ${styles.quoteCard}`}>
-                    <span className={styles.royalCardInnerLine} aria-hidden="true" />
-                    <div className={styles.royalCardBody}>
-                      <div className={styles.quoteMonogramWrap}>
-                        <CoupleMonogram
-                          first={config.monogram.first}
-                          second={config.monogram.second}
-                          tone="gold"
-                          size={72}
+                <div className={styles.coupleSideBySide} data-testid="couple-side-by-side">
+                  <span className={`${styles.coupleCenterAmp} ${styles.animScale} ${styles.d3}`} aria-hidden="true">
+                    &amp;
+                  </span>
+
+                  {/* Left: Bride */}
+                  <article className={`${styles.personCol} ${styles.animLeft} ${styles.d2}`} data-role="bride">
+                    <div className={styles.personOvalFrame}>
+                      <div className={styles.personOvalInner}>
+                        <Image
+                          src={config.couple.bride.photoSrc}
+                          alt={config.couple.bride.name}
+                          fill
+                          unoptimized={isRemoteUrl(config.couple.bride.photoSrc)}
+                          sizes="160px"
+                          style={{ objectFit: "cover", objectPosition: config.couple.bride.focalPosition }}
                         />
                       </div>
-                      <blockquote style={{ margin: 0 }}>
-                        <p className={styles.quoteText}>“{config.quotes.text}”</p>
-                        <cite className={styles.quoteSource}>{config.quotes.source}</cite>
-                      </blockquote>
+                      <Image
+                        src={`${ASSET}/floral-corner.webp`}
+                        alt=""
+                        width={120}
+                        height={120}
+                        className={styles.personFlowerLeft}
+                        aria-hidden="true"
+                      />
                     </div>
-                  </div>
-                )}
-
-                {/* ─── SLIDE 04: MEMPELAI KANAN & KIRI (SIDE-BY-SIDE ON ALL VIEWPORTS) ─── */}
-                {currentSlide.id === "couple" && (
-                  <>
-                    <header className={styles.slideHeader}>
-                      <MinangCrest />
-                      <p className={styles.eyebrowDark}>The Wedding Couple</p>
-                      <h2 className={styles.headingDark}>Mempelai</h2>
-                    </header>
-
-                    <div className={styles.coupleSideBySide} data-testid="couple-side-by-side">
-                      <span className={styles.coupleCenterAmp} aria-hidden="true">
-                        &amp;
-                      </span>
-
-                      {/* Left Column: Bride */}
-                      <article className={styles.personCol} data-role="bride">
-                        <div className={styles.personOvalFrame}>
-                          <div className={styles.personOvalInner}>
-                            <Image
-                              src={config.couple.bride.photoSrc}
-                              alt={config.couple.bride.name}
-                              fill
-                              unoptimized={isRemoteUrl(config.couple.bride.photoSrc)}
-                              sizes="170px"
-                              className={styles.personPhoto}
-                              style={{ objectPosition: config.couple.bride.focalPosition }}
-                            />
-                          </div>
-                          <Image
-                            src={`${ASSET}/floral-corner.webp`}
-                            alt=""
-                            width={120}
-                            height={120}
-                            className={styles.personFlowerLeft}
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <p className={styles.personRole}>{config.couple.bride.roleLabel}</p>
-                        <h3 className={styles.personName}>{config.couple.bride.name}</h3>
-                        {config.couple.bride.parents && (
-                          <p className={styles.personParents}>{config.couple.bride.parents}</p>
-                        )}
-                      </article>
-
-                      {/* Right Column: Groom */}
-                      <article className={styles.personCol} data-role="groom">
-                        <div className={styles.personOvalFrame}>
-                          <div className={styles.personOvalInner}>
-                            <Image
-                              src={config.couple.groom.photoSrc}
-                              alt={config.couple.groom.name}
-                              fill
-                              unoptimized={isRemoteUrl(config.couple.groom.photoSrc)}
-                              sizes="170px"
-                              className={styles.personPhoto}
-                              style={{ objectPosition: config.couple.groom.focalPosition }}
-                            />
-                          </div>
-                          <Image
-                            src={`${ASSET}/floral-corner.webp`}
-                            alt=""
-                            width={120}
-                            height={120}
-                            className={styles.personFlowerRight}
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <p className={styles.personRole}>{config.couple.groom.roleLabel}</p>
-                        <h3 className={styles.personName}>{config.couple.groom.name}</h3>
-                        {config.couple.groom.parents && (
-                          <p className={styles.personParents}>{config.couple.groom.parents}</p>
-                        )}
-                      </article>
-                    </div>
-                  </>
-                )}
-
-                {/* ─── SLIDE 05: AKAD NIKAH ─── */}
-                {currentSlide.id === "akad" && (
-                  <>
-                    <div className={styles.countdownGrid} aria-label="Hitung mundur Akad Nikah">
-                      {["Hari", "Jam", "Menit", "Detik"].map((label, idx) => (
-                        <div key={label} className={styles.countdownBox}>
-                          <strong className={styles.countdownValue}>
-                            {String(countdown[idx]).padStart(2, "0")}
-                          </strong>
-                          <span className={styles.countdownLabel}>{label}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className={`${styles.royalCard} ${styles.eventCard}`}>
-                      <span className={styles.royalCardInnerLine} aria-hidden="true" />
-                      <div className={styles.royalCardBody}>
-                        <MinangCrest light />
-                        <p className={styles.eyebrowLight}>Rangkaian Acara</p>
-                        <h2 className={styles.eventTitle}>{config.akad.title}</h2>
-                        <span className={styles.eventDateBadge}>{config.akad.dateLabel}</span>
-                        <p className={styles.eventTime}>{config.akad.timeLabel}</p>
-                        <div className={styles.goldDivider} aria-hidden="true" />
-                        <p className={styles.venueNameBold}>{config.akad.venueName}</p>
-                        <p className={styles.venueAddressRegular}>{config.akad.venueAddress}</p>
-                        <a
-                          href={akadCalendarHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={styles.goldOutlineBtn}
-                        >
-                          <SlideIcon name="calendar" size={15} />
-                          <span>Simpan ke Kalender</span>
-                        </a>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* ─── SLIDE 06: RESEPSI PERNIKAHAN ─── */}
-                {currentSlide.id === "resepsi" && (
-                  <div className={`${styles.royalCard} ${styles.eventCard}`}>
-                    <span className={styles.royalCardInnerLine} aria-hidden="true" />
-                    <div className={styles.royalCardBody}>
-                      <MinangCrest light />
-                      <p className={styles.eyebrowLight}>Rangkaian Acara</p>
-                      <h2 className={styles.eventTitle}>{config.resepsi.title}</h2>
-                      <span className={styles.eventDateBadge}>{config.resepsi.dateLabel}</span>
-                      <p className={styles.eventTime}>{config.resepsi.timeLabel}</p>
-                      <div className={styles.goldDivider} aria-hidden="true" />
-                      <p className={styles.venueNameBold}>{config.resepsi.venueName}</p>
-                      <p className={styles.venueAddressRegular}>{config.resepsi.venueAddress}</p>
+                    <p className={styles.personRole}>{config.couple.bride.roleLabel}</p>
+                    <h3 className={styles.personName}>{config.couple.bride.name}</h3>
+                    <p className={styles.personParents}>{config.couple.bride.parents}</p>
+                    {config.couple.bride.instagram && (
                       <a
-                        href={resepsiCalendarHref}
+                        href={`https://instagram.com/${config.couple.bride.instagram.replace(/^@/, "")}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={styles.goldOutlineBtn}
+                        className={styles.igBadge}
                       >
-                        <SlideIcon name="calendar" size={15} />
-                        <span>Simpan ke Kalender</span>
+                        <SlideIcon name="instagram" size={12} />
+                        <span>{config.couple.bride.instagram}</span>
                       </a>
+                    )}
+                  </article>
+
+                  {/* Right: Groom */}
+                  <article className={`${styles.personCol} ${styles.animRight} ${styles.d2}`} data-role="groom">
+                    <div className={styles.personOvalFrame}>
+                      <div className={styles.personOvalInner}>
+                        <Image
+                          src={config.couple.groom.photoSrc}
+                          alt={config.couple.groom.name}
+                          fill
+                          unoptimized={isRemoteUrl(config.couple.groom.photoSrc)}
+                          sizes="160px"
+                          style={{ objectFit: "cover", objectPosition: config.couple.groom.focalPosition }}
+                        />
+                      </div>
+                      <Image
+                        src={`${ASSET}/floral-corner.webp`}
+                        alt=""
+                        width={120}
+                        height={120}
+                        className={styles.personFlowerRight}
+                        aria-hidden="true"
+                      />
                     </div>
+                    <p className={styles.personRole}>{config.couple.groom.roleLabel}</p>
+                    <h3 className={styles.personName}>{config.couple.groom.name}</h3>
+                    <p className={styles.personParents}>{config.couple.groom.parents}</p>
+                    {config.couple.groom.instagram && (
+                      <a
+                        href={`https://instagram.com/${config.couple.groom.instagram.replace(/^@/, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.igBadge}
+                      >
+                        <SlideIcon name="instagram" size={12} />
+                        <span>{config.couple.groom.instagram}</span>
+                      </a>
+                    )}
+                  </article>
+                </div>
+              </div>
+            </section>
+
+            {/* ─── SLIDE 05: AKAD NIKAH ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[4] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              data-slide-id="akad"
+              data-slide-index={4}
+              data-inview={activeIndex === 4 ? "true" : "false"}
+              aria-label="Akad Nikah"
+            >
+              <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+              <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
+
+              <div className={styles.slideInner}>
+                <div className={`${styles.countdownGrid} ${styles.animItem} ${styles.d1}`} aria-label="Hitung mundur Akad Nikah">
+                  {["Hari", "Jam", "Menit", "Detik"].map((label, idx) => (
+                    <div key={label} className={styles.countdownBox}>
+                      <strong className={styles.countdownValue}>
+                        {String(countdown[idx]).padStart(2, "0")}
+                      </strong>
+                      <span className={styles.countdownLabel}>{label}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d2}`}>
+                  <span className={styles.royalCardInnerLine} aria-hidden="true" />
+                  <div className={styles.royalCardBody}>
+                    <MinangCrest light />
+                    <p className={styles.eyebrowLight}>Rangkaian Acara</p>
+                    <h2 className={`${styles.eventTitle} ${styles.animItem} ${styles.d3}`}>
+                      {config.akad.title}
+                    </h2>
+                    <span className={styles.eventDateBadge}>{config.akad.dateLabel}</span>
+                    <p className={styles.eventTime}>{config.akad.timeLabel}</p>
+                    <div className={styles.goldDivider} aria-hidden="true" />
+                    <p className={styles.venueNameBold}>{config.akad.venueName}</p>
+                    <p className={styles.venueAddressRegular}>{config.akad.venueAddress}</p>
+                    <a
+                      href={akadCalendarHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.goldOutlineBtn}
+                    >
+                      <SlideIcon name="calendar" size={14} />
+                      <span>Simpan ke Kalender</span>
+                    </a>
                   </div>
-                )}
+                </div>
+              </div>
+            </section>
 
-                {/* ─── SLIDE 07: MAPS / LOKASI (2 LOKASI ACARA) ─── */}
-                {currentSlide.id === "maps" && (
-                  <>
-                    <header className={styles.slideHeader}>
-                      <MinangCrest light />
-                      <p className={styles.eyebrowLight}>Petunjuk Lokasi</p>
-                      <h2 className={styles.headingLight}>Maps &amp; Lokasi</h2>
-                    </header>
+            {/* ─── SLIDE 06: RESEPSI PERNIKAHAN ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[5] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              data-slide-id="resepsi"
+              data-slide-index={5}
+              data-inview={activeIndex === 5 ? "true" : "false"}
+              aria-label="Resepsi Pernikahan"
+            >
+              <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
-                    <div className={styles.mapsStack}>
-                      {[config.akad, config.resepsi].map((evt) => (
-                        <article key={evt.id} className={`${styles.royalCard} ${styles.mapCard}`}>
-                          <span className={styles.royalCardInnerLine} aria-hidden="true" />
-                          <div className={styles.royalCardBody}>
-                            <span className={styles.mapTag}>
-                              <SlideIcon name="mapPin" size={13} />
-                              <span>Lokasi {evt.title}</span>
-                            </span>
-                            <p className={styles.venueNameBold}>{evt.venueName}</p>
-                            <p className={styles.venueAddressRegular} style={{ marginBottom: 14 }}>
-                              {evt.venueAddress}
-                            </p>
-                            <a
-                              href={evt.mapsUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={styles.goldCtaBtn}
-                            >
-                              <SlideIcon name="mapPin" size={15} />
-                              <span>Buka Google Maps</span>
-                            </a>
-                            {!evt.mapsIsOfficialPin && (
-                              <p className={styles.mapPendingHint}>
-                                Tautan pencarian alamat sementara (menunggu pin koordinat resmi).
-                              </p>
-                            )}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </>
-                )}
+              <div className={styles.slideInner}>
+                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                  <span className={styles.royalCardInnerLine} aria-hidden="true" />
+                  <div className={styles.royalCardBody}>
+                    <MinangCrest light />
+                    <p className={styles.eyebrowLight}>Rangkaian Acara</p>
+                    <h2 className={`${styles.eventTitle} ${styles.animItem} ${styles.d2}`}>
+                      {config.resepsi.title}
+                    </h2>
+                    <span className={styles.eventDateBadge}>{config.resepsi.dateLabel}</span>
+                    <p className={styles.eventTime}>{config.resepsi.timeLabel}</p>
+                    <div className={styles.goldDivider} aria-hidden="true" />
+                    <p className={`${styles.venueNameBold} ${styles.animItem} ${styles.d3}`}>
+                      {config.resepsi.venueName}
+                    </p>
+                    <p className={styles.venueAddressRegular}>{config.resepsi.venueAddress}</p>
+                    <a
+                      href={resepsiCalendarHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.goldOutlineBtn}
+                    >
+                      <SlideIcon name="calendar" size={14} />
+                      <span>Simpan ke Kalender</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-                {/* ─── SLIDE 08: RSVP & UCAPAN (SEBELUM GIFT) ─── */}
-                {currentSlide.id === "rsvp" && (
-                  <div className={styles.rsvpWrap}>
-                    <header className={styles.slideHeader} style={{ marginBottom: 4 }}>
-                      <MinangCrest />
-                      <p className={styles.eyebrowDark}>Wishes &amp; Confirmation</p>
-                      <h2 className={styles.headingDark}>RSVP &amp; Ucapan</h2>
-                      <p className={styles.leadDark}>
-                        Konfirmasikan kehadiran serta tuliskan doa restu terbaik untuk kedua mempelai.
-                      </p>
-                    </header>
+            {/* ─── SLIDE 07: MAPS & LOKASI ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[6] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              data-slide-id="maps"
+              data-slide-index={6}
+              data-inview={activeIndex === 6 ? "true" : "false"}
+              aria-label="Maps & Lokasi"
+            >
+              <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+              <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
-                    <div className={styles.royalCard}>
+              <div className={styles.slideInner}>
+                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                  <p className={styles.eyebrowLight}>Petunjuk Lokasi</p>
+                  <h2 className={styles.headingLight}>Maps &amp; Lokasi</h2>
+                </header>
+
+                <div className={styles.mapsStack}>
+                  {[config.akad, config.resepsi].map((evt, idx) => (
+                    <article
+                      key={evt.id}
+                      className={`${styles.royalCard} ${styles.mapCard} ${styles.animItem} ${
+                        idx === 0 ? styles.d2 : styles.d3
+                      }`}
+                    >
                       <span className={styles.royalCardInnerLine} aria-hidden="true" />
                       <div className={styles.royalCardBody}>
-                        <form onSubmit={handleRsvpSubmit} className={styles.rsvpForm}>
-                          <label className={styles.fieldLabel} htmlFor="mms-rsvp-name">
-                            Nama Tamu
-                            <input
-                              id="mms-rsvp-name"
-                              name="guestName"
-                              type="text"
-                              className={styles.input}
-                              value={rsvpName}
-                              onChange={(e) => setRsvpName(e.target.value)}
-                              minLength={2}
-                              maxLength={80}
-                              required
-                              placeholder="Masukkan nama lengkap Anda"
-                            />
-                          </label>
+                        <span className={styles.mapTag}>
+                          <SlideIcon name="mapPin" size={12} />
+                          <span>Lokasi {evt.title}</span>
+                        </span>
+                        <p className={styles.venueNameBold}>{evt.venueName}</p>
+                        <p className={styles.venueAddressRegular} style={{ marginBottom: 10 }}>
+                          {evt.venueAddress}
+                        </p>
+                        <a
+                          href={evt.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.goldCtaBtn}
+                          style={{ minHeight: 38, padding: "7px 18px", fontSize: "0.7rem" }}
+                        >
+                          <SlideIcon name="mapPin" size={14} />
+                          <span>Buka Google Maps</span>
+                        </a>
+                        {!evt.mapsIsOfficialPin && (
+                          <p className={styles.mapPendingHint}>
+                            Tautan pencarian alamat sementara (menunggu pin koordinat resmi).
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
 
-                          <div className={styles.formRow2}>
-                            <label className={styles.fieldLabel} htmlFor="mms-rsvp-attendance">
-                              Kehadiran
-                              <select
-                                id="mms-rsvp-attendance"
-                                name="attendance"
-                                className={styles.select}
-                                value={rsvpAttendance}
-                                onChange={(e) =>
-                                  setRsvpAttendance(
-                                    e.target.value as "attending" | "not_attending",
-                                  )
-                                }
-                                required
-                              >
-                                <option value="attending">InsyaAllah Hadir</option>
-                                <option value="not_attending">Belum Bisa Hadir</option>
-                              </select>
-                            </label>
+            {/* ─── SLIDE 08: RSVP FIXED SLIDE (OPENS POP-UP MODAL WITH FORM + SCROLLABLE COMMENTS!) ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[7] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              data-slide-id="rsvp"
+              data-slide-index={7}
+              data-inview={activeIndex === 7 ? "true" : "false"}
+              aria-label="RSVP & Ucapan"
+            >
+              <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
+              <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/04-woodland-right.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
-                            <label className={styles.fieldLabel} htmlFor="mms-rsvp-count">
-                              Jumlah
-                              <input
-                                id="mms-rsvp-count"
-                                name="guestCount"
-                                type="number"
-                                className={styles.input}
-                                min={1}
-                                max={10}
-                                value={rsvpGuestCount}
-                                onChange={(e) => setRsvpGuestCount(Number(e.target.value) || 1)}
-                                disabled={rsvpAttendance === "not_attending"}
-                                required
-                              />
-                            </label>
-                          </div>
+              <div className={styles.slideInner}>
+                <div className={`${styles.royalCard} ${styles.rsvpSummaryCard} ${styles.animScale} ${styles.d1}`}>
+                  <span className={styles.royalCardInnerLine} aria-hidden="true" />
+                  <div className={styles.royalCardBody}>
+                    <MinangCrest light />
+                    <p className={styles.eyebrowLight}>Wishes &amp; Confirmation</p>
+                    <h2 className={`${styles.headingLight} ${styles.animItem} ${styles.d2}`}>
+                      RSVP &amp; Ucapan
+                    </h2>
+                    <p className={`${styles.leadLight} ${styles.animItem} ${styles.d3}`}>
+                      Doa restu serta konfirmasi kehadiran Bapak/Ibu/Saudara/i sangat berarti bagi kebahagiaan kami.
+                    </p>
 
-                          <label className={styles.fieldLabel} htmlFor="mms-rsvp-message">
-                            Ucapan &amp; Doa
-                            <textarea
-                              id="mms-rsvp-message"
-                              name="message"
-                              className={styles.textarea}
-                              value={rsvpMessage}
-                              onChange={(e) => setRsvpMessage(e.target.value)}
-                              maxLength={500}
-                              placeholder="Tuliskan doa terbaik untuk Tania & Idil..."
-                            />
-                          </label>
-
-                          <button
-                            type="submit"
-                            className={styles.goldCtaBtn}
-                            disabled={submitting}
-                            style={{ width: "100%" }}
-                          >
-                            {submitting ? "Mengirim..." : "Kirim Konfirmasi & Ucapan"}
-                          </button>
-
-                          {statusMessage && (
-                            <p
-                              role="status"
-                              aria-live="polite"
-                              className={`${styles.formStatus} ${
-                                statusMessage.type === "error"
-                                  ? styles.formStatusError
-                                  : styles.formStatusSuccess
-                              }`}
-                            >
-                              {statusMessage.text}
-                            </p>
-                          )}
-                        </form>
+                    <div className={`${styles.rsvpStatRow} ${styles.animItem} ${styles.d4}`}>
+                      <div className={styles.rsvpStatBox}>
+                        <strong className={styles.rsvpStatNum}>{greetings.length}</strong>
+                        <span className={styles.rsvpStatLabel}>Ucapan &amp; Doa</span>
+                      </div>
+                      <div className={styles.rsvpStatBox}>
+                        <strong className={styles.rsvpStatNum}>{attendingCount}</strong>
+                        <span className={styles.rsvpStatLabel}>Tamu Hadir</span>
                       </div>
                     </div>
 
-                    <div className={styles.greetingsWrap} aria-label="Daftar ucapan tamu">
-                      <p className={styles.greetingsCount}>{greetings.length} Ucapan &amp; Doa</p>
-                      {greetings.length === 0 ? (
-                        <p className={styles.leadDark} style={{ textAlign: "center", marginTop: 2 }}>
-                          Jadilah yang pertama memberikan ucapan dan doa restu.
-                        </p>
-                      ) : (
-                        <>
-                          {paginatedGreetings.map((item) => (
-                            <article key={item.id} className={styles.greetingItem}>
-                              <div className={styles.greetingHead}>
-                                <strong className={styles.greetingAuthor}>{item.guest_name}</strong>
-                                {item.attendance && (
-                                  <span className={styles.attendanceBadge}>
-                                    {item.attendance === "attending" ? "Hadir" : "Berhalangan"}
-                                  </span>
-                                )}
-                              </div>
-                              <p className={styles.greetingMsg}>{item.message}</p>
-                              <time className={styles.greetingTime} dateTime={item.created_at}>
-                                {new Intl.DateTimeFormat("id-ID", {
-                                  day: "numeric",
-                                  month: "short",
-                                  year: "numeric",
-                                  timeZone: "Asia/Jakarta",
-                                }).format(new Date(item.created_at))}
-                              </time>
-                            </article>
-                          ))}
+                    {greetings[0] && (
+                      <div className={`${styles.rsvpLatestPreview} ${styles.animItem} ${styles.d4}`}>
+                        <strong>{greetings[0].guest_name}</strong>: “{greetings[0].message.slice(0, 88)}
+                        {greetings[0].message.length > 88 ? "..." : ""}”
+                      </div>
+                    )}
 
-                          {totalGreetingPages > 1 && (
-                            <div className={styles.pagerRow}>
-                              <button
-                                type="button"
-                                className={styles.pagerBtn}
-                                disabled={greetingsPage <= 1}
-                                onClick={() => setGreetingsPage((p) => Math.max(1, p - 1))}
-                              >
-                                Sebelumnya
-                              </button>
-                              <span style={{ fontSize: "0.74rem", fontWeight: 700, color: "#581c28" }}>
-                                {greetingsPage} / {totalGreetingPages}
-                              </span>
-                              <button
-                                type="button"
-                                className={styles.pagerBtn}
-                                disabled={greetingsPage >= totalGreetingPages}
-                                onClick={() =>
-                                  setGreetingsPage((p) => Math.min(totalGreetingPages, p + 1))
-                                }
-                              >
-                                Berikutnya
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      className={`${styles.goldCtaBtn} ${styles.animItem} ${styles.d5}`}
+                      style={{ width: "100%" }}
+                      onClick={() => setRsvpModalOpen(true)}
+                      data-testid="open-rsvp-modal-btn"
+                    >
+                      <SlideIcon name="rsvp" size={16} />
+                      <span>Kirim Ucapan &amp; RSVP</span>
+                    </button>
                   </div>
-                )}
+                </div>
+              </div>
+            </section>
 
-                {/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH ─── */}
-                {currentSlide.id === "gift" && (
-                  <>
-                    <header className={styles.slideHeader}>
-                      <MinangCrest light />
-                      <p className={styles.eyebrowLight}>Wedding Gift</p>
-                      <h2 className={styles.headingLight}>{config.gift.title}</h2>
-                      <p className={styles.leadLight}>{config.gift.description}</p>
-                    </header>
+            {/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[8] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              data-slide-id="gift"
+              data-slide-index={8}
+              data-inview={activeIndex === 8 ? "true" : "false"}
+              aria-label="Tanda Kasih"
+            >
+              <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+              <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
-                    <div className={styles.giftStack}>
-                      {config.gift.accounts.map((acc, idx) => {
-                        const key = `${acc.bank}-${acc.account_number}-${idx}`;
-                        const isCopied = copiedAccountKey === key;
-                        return (
-                          <article key={key} className={styles.giftBankCard}>
-                            <BankLogoBadge bank={acc.bank} />
-                            <div className={styles.giftBankRight}>
-                              <strong className={styles.giftAccNumber}>{acc.account_number}</strong>
-                              <button
-                                type="button"
-                                className={styles.giftCopyBtn}
-                                onClick={() => handleCopyBankAccount(acc.account_number, key)}
-                                aria-label={`Salin nomor rekening ${acc.bank} atas nama ${acc.account_name}`}
-                              >
-                                <SlideIcon name={isCopied ? "check" : "copy"} size={14} />
-                                <span>{isCopied ? "Rekening Tersalin" : "Salin Rekening"}</span>
-                              </button>
-                              <p className={styles.giftAccName}>{acc.account_name}</p>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
+              <div className={styles.slideInner}>
+                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                  <MinangCrest light />
+                  <p className={styles.eyebrowLight}>Wedding Gift</p>
+                  <h2 className={styles.headingLight}>{config.gift.title}</h2>
+                  <p className={styles.leadLight}>{config.gift.description}</p>
+                </header>
 
-                {/* ─── SLIDE 10: GALLERY / OUR MEMORIES (EDITORIAL COLLAGE) ─── */}
-                {currentSlide.id === "gallery" && (
-                  <>
-                    <header className={styles.galleryHeaderWrap}>
-                      <MinangCrest />
-                      <p className={styles.eyebrowDark}>Photo Gallery</p>
-                      <h2 className={styles.headingDark}>Our Memories</h2>
-
-                      {config.gallerySets.length > 1 && (
-                        <div className={styles.galleryTabs} role="tablist" aria-label="Pilihan album galeri">
+                <div className={styles.giftStack}>
+                  {config.gift.accounts.map((acc, idx) => {
+                    const key = `${acc.bank}-${acc.account_number}-${idx}`;
+                    const isCopied = copiedAccountKey === key;
+                    return (
+                      <article
+                        key={key}
+                        className={`${styles.giftBankCard} ${styles.animItem} ${
+                          idx === 0 ? styles.d2 : styles.d3
+                        }`}
+                      >
+                        <BankLogoBadge bank={acc.bank} />
+                        <div className={styles.giftBankRight}>
+                          <strong className={styles.giftAccNumber}>{acc.account_number}</strong>
                           <button
                             type="button"
-                            role="tab"
-                            aria-selected={activeGallerySet === "all"}
-                            className={`${styles.galleryTabBtn} ${
-                              activeGallerySet === "all" ? styles.galleryTabBtnActive : ""
-                            }`}
-                            onClick={() => setActiveGallerySet("all")}
+                            className={styles.giftCopyBtn}
+                            onClick={() => handleCopyBankAccount(acc.account_number, key)}
+                            aria-label={`Salin nomor rekening ${acc.bank} atas nama ${acc.account_name}`}
                           >
-                            Semua ({config.allGalleryPhotos.length})
+                            <SlideIcon name={isCopied ? "check" : "copy"} size={14} />
+                            <span>{isCopied ? "Rekening Tersalin" : "Salin Rekening"}</span>
                           </button>
-                          {config.gallerySets.map((set) => (
-                            <button
-                              key={set.id}
-                              type="button"
-                              role="tab"
-                              aria-selected={activeGallerySet === set.id}
-                              className={`${styles.galleryTabBtn} ${
-                                activeGallerySet === set.id ? styles.galleryTabBtnActive : ""
-                              }`}
-                              onClick={() => setActiveGallerySet(set.id)}
-                            >
-                              {set.label} ({set.photos.length})
-                            </button>
-                          ))}
+                          <p className={styles.giftAccName}>{acc.account_name}</p>
                         </div>
-                      )}
-                    </header>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
 
-                    <div className={styles.editorialMosaic} data-testid="editorial-gallery">
-                      {displayedGalleryPhotos.map((photo, idx) => (
-                        <button
-                          key={`${photo.src}-${idx}`}
-                          type="button"
-                          className={`${styles.mosaicTile} ${getMosaicTileClass(
-                            photo,
-                            idx,
-                            displayedGalleryPhotos.length,
-                          )}`}
-                          onClick={() => setLightboxIndex(idx)}
-                          aria-label={`Buka foto kenangan ${idx + 1}`}
-                        >
-                          <Image
-                            src={photo.src}
-                            alt={photo.alt}
-                            fill
-                            loading="lazy"
-                            unoptimized={isRemoteUrl(photo.src)}
-                            sizes="(max-width: 959px) 48vw, 220px"
-                            className={styles.mosaicImg}
-                            style={{ objectPosition: photo.focalPosition }}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+            {/* ─── SLIDES 10, 11, 12: 3 FIXED-LAYOUT GALLERY SLIDES (NO INTERNAL SCROLL!) ─── */}
+            {renderGallerySlide(0, 9, false)}
+            {renderGallerySlide(1, 10, true)}
+            {renderGallerySlide(2, 11, false)}
 
-                {/* ─── SLIDE 11: THANKS / PENUTUP ─── */}
-                {currentSlide.id === "thanks" && (
-                  <>
-                    <div className={`${styles.royalCard} ${styles.thanksCard}`}>
-                      <span className={styles.royalCardInnerLine} aria-hidden="true" />
-                      <div className={styles.royalCardBody}>
-                        <div className={styles.quoteMonogramWrap}>
-                          <CoupleMonogram
-                            first={config.monogram.first}
-                            second={config.monogram.second}
-                            tone="gold"
-                            size={64}
-                          />
-                        </div>
-                        <p className={styles.thanksText}>{config.closingText}</p>
-                        <p className={styles.thanksGreeting}>{config.closingGreeting}</p>
-                        <h2 className={styles.thanksCouple}>{config.coupleNames}</h2>
-                      </div>
-                    </div>
+            {/* ─── SLIDE 13: THANKS / PENUTUP ─── */}
+            <section
+              ref={(el) => {
+                slideRefs.current[12] = el;
+              }}
+              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              data-slide-id="thanks"
+              data-slide-index={12}
+              data-inview={activeIndex === 12 ? "true" : "false"}
+              aria-label="Penutup"
+            >
+              <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
+              <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
+              <Image src={`${ASSET}/15-floral-side-right.webp`} alt="" width={582} height={1342} className={styles.bgSideRight} aria-hidden="true" />
+              <Image src={`${ASSET}/06-rumah-gadang.webp`} alt="" width={1137} height={643} className={styles.bgRumahBottom} aria-hidden="true" />
+              <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
-                    <div
-                      className={styles.brandSignature}
-                      role="contentinfo"
-                      aria-label={`Dibuat oleh ${BRAND.name}`}
-                    >
-                      <span>Digital Invitation by</span>
-                      <Image
-                        src={BRAND.logoPath}
-                        alt={BRAND.name}
-                        width={220}
-                        height={80}
-                        className={styles.brandLogoImg}
+              <div className={styles.slideInner}>
+                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                  <span className={styles.royalCardInnerLine} aria-hidden="true" />
+                  <div className={styles.royalCardBody}>
+                    <div className={`${styles.quoteMonogramWrap} ${styles.animItem} ${styles.d2}`}>
+                      <CoupleMonogram
+                        first={config.monogram.first}
+                        second={config.monogram.second}
+                        tone="gold"
+                        size={62}
                       />
-                      {config.musicCredit && (
-                        <p className={styles.musicCreditNote}>Musik: {config.musicCredit}</p>
-                      )}
                     </div>
-                  </>
-                )}
+                    <p className={`${styles.thanksText} ${styles.animItem} ${styles.d3}`}>
+                      {config.closingText}
+                    </p>
+                    <p className={`${styles.thanksGreeting} ${styles.animItem} ${styles.d4}`}>
+                      {config.closingGreeting}
+                    </p>
+                    <h2 className={`${styles.thanksCouple} ${styles.animItem} ${styles.d5}`}>
+                      {config.coupleNames}
+                    </h2>
+                  </div>
+                </div>
+
+                <div
+                  className={`${styles.brandSignature} ${styles.animItem} ${styles.d5}`}
+                  role="contentinfo"
+                  aria-label={`Dibuat oleh ${BRAND.name}`}
+                >
+                  <span>Digital Invitation by</span>
+                  <Image
+                    src={BRAND.logoPath}
+                    alt={BRAND.name}
+                    width={220}
+                    height={80}
+                    className={styles.brandLogoImg}
+                  />
+                </div>
               </div>
             </section>
           </div>
 
-          {/* Single-Hand Bottom Navigation Dock (11 Slides, Safe-Area Aware) */}
-          {opened && (
+          {/* Single-Hand Bottom Navigation Dock (13 Slides, Safe-Area Aware) */}
+          {ready && (
             <nav className={styles.bottomNavDock} aria-label="Navigasi slide undangan">
               <div className={styles.bottomNavList}>
                 {MAJESTIC_MINANG_SLIDES.map((slide, idx) => {
@@ -1109,7 +1278,7 @@ export function MajesticMinangSlideClient({
                       type="button"
                       className={`${styles.navTab} ${isActive ? styles.navTabActive : ""}`}
                       aria-current={isActive ? "page" : undefined}
-                      onClick={() => goToSlide(idx)}
+                      onClick={() => scrollToSlide(idx)}
                     >
                       <SlideIcon name={slide.id} size={17} />
                       <span>{slide.navLabel}</span>
@@ -1122,8 +1291,165 @@ export function MajesticMinangSlideClient({
         </main>
       </div>
 
-      {/* Fullscreen Editorial Gallery Lightbox */}
-      {lightboxIndex !== null && displayedGalleryPhotos[lightboxIndex] && (
+      {/* ─── POP-UP MODAL RSVP & SCROLLABLE DAFTAR UCAPAN TAMU ─── */}
+      {rsvpModalOpen && (
+        <div
+          className={styles.rsvpModalBackdrop}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rsvp-modal-heading"
+          onClick={() => setRsvpModalOpen(false)}
+        >
+          <div className={styles.rsvpModalCard} onClick={(e) => e.stopPropagation()}>
+            <header className={styles.rsvpModalHeader}>
+              <h2 id="rsvp-modal-heading" className={styles.rsvpModalTitle}>
+                RSVP
+              </h2>
+            </header>
+
+            <div className={styles.rsvpModalScroll}>
+              <form onSubmit={handleRsvpSubmit} className={styles.modalForm}>
+                <label className={styles.modalLabel} htmlFor="mms-modal-name">
+                  Nama
+                  <input
+                    id="mms-modal-name"
+                    name="guestName"
+                    type="text"
+                    className={styles.modalInput}
+                    value={rsvpName}
+                    onChange={(e) => setRsvpName(e.target.value)}
+                    minLength={2}
+                    maxLength={80}
+                    required
+                    placeholder="Nama Tamu"
+                  />
+                </label>
+
+                <div className={styles.modalRow2}>
+                  <label className={styles.modalLabel} htmlFor="mms-modal-attendance">
+                    Kehadiran
+                    <select
+                      id="mms-modal-attendance"
+                      name="attendance"
+                      className={styles.modalSelect}
+                      value={rsvpAttendance}
+                      onChange={(e) =>
+                        setRsvpAttendance(e.target.value as "attending" | "not_attending")
+                      }
+                      required
+                    >
+                      <option value="attending">Hadir</option>
+                      <option value="not_attending">Tidak Hadir</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.modalLabel} htmlFor="mms-modal-count">
+                    Jumlah Tamu
+                    <input
+                      id="mms-modal-count"
+                      name="guestCount"
+                      type="number"
+                      className={styles.modalInput}
+                      min={1}
+                      max={10}
+                      value={rsvpGuestCount}
+                      onChange={(e) => setRsvpGuestCount(Number(e.target.value) || 1)}
+                      disabled={rsvpAttendance === "not_attending"}
+                      required
+                    />
+                  </label>
+                </div>
+
+                <label className={styles.modalLabel} htmlFor="mms-modal-message">
+                  Komentar atau Ucapan
+                  <textarea
+                    id="mms-modal-message"
+                    name="message"
+                    className={styles.modalTextarea}
+                    value={rsvpMessage}
+                    onChange={(e) => setRsvpMessage(e.target.value)}
+                    maxLength={500}
+                    placeholder="Tuliskan ucapan dan doa terbaik..."
+                  />
+                </label>
+
+                <button type="submit" className={styles.modalSubmitBtn} disabled={submitting}>
+                  {submitting ? "Mengirim..." : "Kirim"}
+                </button>
+
+                {statusMessage && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className={`${styles.modalStatus} ${
+                      statusMessage.type === "error"
+                        ? styles.modalStatusError
+                        : styles.modalStatusSuccess
+                    }`}
+                  >
+                    {statusMessage.text}
+                  </p>
+                )}
+              </form>
+
+              <div className={styles.modalDivider} />
+
+              <div className={styles.modalCommentsList} aria-label="Daftar komentar dan ucapan tamu">
+                {greetings.length === 0 ? (
+                  <p style={{ margin: 0, textAlign: "center", fontSize: "0.78rem", color: "#7b5e64" }}>
+                    Belum ada ucapan. Jadilah yang pertama mengirim doa restu.
+                  </p>
+                ) : (
+                  greetings.map((item) => (
+                    <article key={item.id} className={styles.modalCommentCard}>
+                      <div className={styles.modalAvatar} aria-hidden="true">
+                        {initialsOf(item.guest_name)}
+                      </div>
+                      <div>
+                        <div className={styles.modalCommentHead}>
+                          <strong className={styles.modalCommentAuthor}>{item.guest_name}</strong>
+                          {item.attendance && (
+                            <span
+                              className={
+                                item.attendance === "attending"
+                                  ? styles.modalBadgeAttend
+                                  : styles.modalBadgeAbsent
+                              }
+                            >
+                              {item.attendance === "attending" ? "Hadir" : "Tidak Hadir"}
+                            </span>
+                          )}
+                        </div>
+                        <p className={styles.modalCommentText}>{item.message}</p>
+                        <time className={styles.modalCommentDate} dateTime={item.created_at}>
+                          {new Intl.DateTimeFormat("id-ID", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                            timeZone: "Asia/Jakarta",
+                          }).format(new Date(item.created_at))}
+                        </time>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className={styles.rsvpModalCloseFab}
+            onClick={() => setRsvpModalOpen(false)}
+            aria-label="Tutup pop-up RSVP"
+          >
+            <SlideIcon name="close" size={20} />
+          </button>
+        </div>
+      )}
+
+      {/* Fullscreen Editorial Gallery Lightbox (All 22 Photos) */}
+      {lightboxIndex !== null && config.allGalleryPhotos[lightboxIndex] && (
         <div
           className={styles.lightbox}
           role="dialog"
@@ -1142,10 +1468,10 @@ export function MajesticMinangSlideClient({
 
           <div className={styles.lightboxStage} onClick={(e) => e.stopPropagation()}>
             <Image
-              src={displayedGalleryPhotos[lightboxIndex].src}
-              alt={displayedGalleryPhotos[lightboxIndex].alt}
+              src={config.allGalleryPhotos[lightboxIndex].src}
+              alt={config.allGalleryPhotos[lightboxIndex].alt}
               fill
-              unoptimized={isRemoteUrl(displayedGalleryPhotos[lightboxIndex].src)}
+              unoptimized={isRemoteUrl(config.allGalleryPhotos[lightboxIndex].src)}
               sizes="94vw"
               style={{ objectFit: "contain" }}
             />
@@ -1157,8 +1483,8 @@ export function MajesticMinangSlideClient({
               className={styles.lightboxNavBtn}
               onClick={() =>
                 setLightboxIndex(
-                  (lightboxIndex - 1 + displayedGalleryPhotos.length) %
-                    displayedGalleryPhotos.length,
+                  (lightboxIndex - 1 + config.allGalleryPhotos.length) %
+                    config.allGalleryPhotos.length,
                 )
               }
             >
@@ -1166,13 +1492,13 @@ export function MajesticMinangSlideClient({
               <span>Prev</span>
             </button>
             <span>
-              {lightboxIndex + 1} / {displayedGalleryPhotos.length}
+              {lightboxIndex + 1} / {config.allGalleryPhotos.length}
             </span>
             <button
               type="button"
               className={styles.lightboxNavBtn}
               onClick={() =>
-                setLightboxIndex((lightboxIndex + 1) % displayedGalleryPhotos.length)
+                setLightboxIndex((lightboxIndex + 1) % config.allGalleryPhotos.length)
               }
             >
               <span>Next</span>
