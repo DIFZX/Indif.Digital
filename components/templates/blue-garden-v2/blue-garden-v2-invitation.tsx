@@ -64,6 +64,13 @@ export function BlueGardenV2InvitationView({
         ];
 
   const musicPath = resolveMediaUrl(invitation.music_path) || "/media/elegant/Bergema Selamanya.mp4";
+  const customOpeningVideo =
+    typeof invitation.theme_overrides?.opening_video_path === "string"
+      ? invitation.theme_overrides.opening_video_path.trim()
+      : "";
+  const openingVideoPath =
+    resolveMediaUrl(customOpeningVideo || "/media/blue-garden-v2/opening-web-720p.mp4") ||
+    "/media/blue-garden-v2/opening-web-720p.mp4";
   const theme = { ...invitation.template.theme, ...invitation.theme_overrides };
   const themeStyle = {
     "--bgv2-navy": theme.deep || "#253D58",
@@ -85,6 +92,7 @@ export function BlueGardenV2InvitationView({
       galleryPaths={galleryPaths}
       storyImagePath={storyImagePath}
       musicPath={musicPath}
+      openingVideoPath={openingVideoPath}
       calendarUrl={calendarUrl(invitation)}
       themeClassName={[blueGardenV2DisplayFont.variable, blueGardenV2BodyFont.variable].join(" ")}
       themeStyle={themeStyle}

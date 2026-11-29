@@ -100,6 +100,7 @@ function PixelRSVP({ invitationId, guestName, initialGreetings }: { invitationId
 function PixelGift({ invitation }: { invitation: Invitation }) {
   const [status, setStatus] = useState("");
   const gift = invitation.gift_info;
+  const showBank = !Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift) && Boolean(gift.account_number);
   async function copy() {
     try { await navigator.clipboard.writeText(gift.account_number!); setStatus("Nomor rekening berhasil disalin."); }
     catch { setStatus("Tekan lama nomor rekening untuk menyalinnya."); }
@@ -107,7 +108,7 @@ function PixelGift({ invitation }: { invitation: Invitation }) {
   return <div className={styles.giftPanel}>
     <div className={styles.giftIllustration}><PixelIcon name="gift" /></div>
     <h3>Kehadiranmu adalah hadiah.</h3><p>Jika ingin mengirim tanda kasih, kami menerimanya dengan penuh terima kasih.</p>
-    {gift.account_number ? <div className={styles.bankCard}><span>Transfer bank</span><h4>{gift.bank || "Rekening hadiah"}</h4><dl className={styles.accountDetails}><div><dt>Nomor rekening</dt><dd className={styles.accountNumber}>{gift.account_number}</dd></div><div><dt>Atas nama</dt><dd className={styles.accountOwner}>{gift.account_name}</dd></div></dl><button type="button" className={styles.primaryButton} onClick={copy}>Salin nomor rekening</button><p role="status">{status}</p></div> : <p>Doa baikmu sudah menjadi hadiah yang berarti bagi kami.</p>}
+    {showBank ? <div className={styles.bankCard}><span>Transfer bank</span><h4>{gift.bank || "Rekening hadiah"}</h4><dl className={styles.accountDetails}><div><dt>Nomor rekening</dt><dd className={styles.accountNumber}>{gift.account_number}</dd></div><div><dt>Atas nama</dt><dd className={styles.accountOwner}>{gift.account_name}</dd></div></dl><button type="button" className={styles.primaryButton} onClick={copy}>Salin nomor rekening</button><p role="status">{status}</p></div> : <p>Doa baikmu sudah menjadi hadiah yang berarti bagi kami.</p>}
     <p className={styles.closing}>{invitation.closing_text}</p>
   </div>;
 }
@@ -156,7 +157,7 @@ export function PixelPanels({ section, invitation, greetings, guestName, onClose
         <div hidden={section !== "events"}>
           <p className={styles.panelEyebrow}>Simpan tanggalnya</p><h3 className={styles.dateHeading}>{formatWeddingDate(invitation.event_date)}</h3><EventCountdown invitation={invitation} active={section === "events"} />
           <a className={styles.secondaryButton} href={calendarUrl(invitation)} target="_blank" rel="noopener noreferrer"><PixelIcon name="events" />Simpan ke kalender</a>
-          {[{ title: "Akad nikah", time: invitation.ceremony_time }, { title: "Resepsi", time: invitation.reception_time }].map((event, index) => <article className={styles.eventCard} key={event.title}><span className={styles.eventNumber}>0{index + 1}</span><p className={styles.panelEyebrow}>{event.title}</p><h3>{event.time}</h3><h4>{invitation.venue_name}</h4><p>{invitation.venue_address}</p>{invitation.maps_url && <a className={styles.primaryButton} href={invitation.maps_url} target="_blank" rel="noopener noreferrer"><PixelIcon name="map" />Buka lokasi di Maps</a>}</article>)}
+          {[{ title: "Akad nikah", time: invitation.ceremony_time }, { title: "Resepsi", time: invitation.reception_time }].filter((event, idx) => idx === 0 || Boolean(event.time?.trim())).map((event, index) => <article className={styles.eventCard} key={event.title}><span className={styles.eventNumber}>0{index + 1}</span><p className={styles.panelEyebrow}>{event.title}</p><h3>{event.time}</h3><h4>{invitation.venue_name}</h4><p>{invitation.venue_address}</p>{invitation.maps_url && <a className={styles.primaryButton} href={invitation.maps_url} target="_blank" rel="noopener noreferrer"><PixelIcon name="map" />Buka lokasi di Maps</a>}</article>)}
         </div>
         <div hidden={section !== "gallery"}>
           {photoIndex === null ? <><p className={styles.panelIntro}>Potongan kecil dari perjalanan yang membawa kami ke hari ini. Sentuh foto untuk melihat lebih dekat.</p><div className={styles.gallery}>{photos.map((photo, index) => <button type="button" key={`${photo}-${index}`} onClick={() => setPhotoIndex(index)} aria-label={`Perbesar foto ${index + 1}`}><img src={photo} alt={`Kenangan ${invitation.bride_short_name} dan ${invitation.groom_short_name}, foto ${index + 1}`} width={320} height={400} loading="lazy" /><span>0{index + 1}</span></button>)}</div>{!photos.length && <p>Album foto belum ditambahkan.</p>}</> : <div className={styles.lightbox}><img src={photos[photoIndex]} alt={`Foto kenangan ${photoIndex + 1}`} width={700} height={900} /><div><button type="button" className={styles.secondaryButton} aria-label="Foto sebelumnya" onClick={() => setPhotoIndex((photoIndex + photos.length - 1) % photos.length)}>←</button><span>{photoIndex + 1} / {photos.length}</span><button type="button" className={styles.secondaryButton} aria-label="Foto berikutnya" onClick={() => setPhotoIndex((photoIndex + 1) % photos.length)}>→</button></div></div>}

@@ -39,6 +39,7 @@ type Props = {
   galleryPaths: string[];
   storyImagePath: string;
   musicPath: string | null;
+  openingVideoPath?: string;
   calendarUrl: string;
   themeClassName: string;
   themeStyle: CSSProperties;
@@ -125,6 +126,7 @@ export function BlueGardenV2ClientApp({
   galleryPaths,
   storyImagePath,
   musicPath,
+  openingVideoPath = OPENING_VIDEO_PATH,
   calendarUrl,
   themeClassName,
   themeStyle,
@@ -445,7 +447,11 @@ export function BlueGardenV2ClientApp({
       : null,
   ].filter((ev): ev is { label: string; time: string } => ev !== null);
 
+  const hideGift = Boolean(
+    invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift,
+  );
   const giftAccounts = (() => {
+    if (hideGift) return [];
     const rawAccounts = invitation.gift_info?.accounts;
     if (Array.isArray(rawAccounts) && rawAccounts.length > 0) {
       return rawAccounts
@@ -661,7 +667,7 @@ export function BlueGardenV2ClientApp({
             <video
               ref={videoRef}
               className={styles.heroVideo}
-              src={OPENING_VIDEO_PATH}
+              src={openingVideoPath}
               poster={`${ASSET}/15-blue-garden-frame-akhir.webp`}
               muted
               playsInline
@@ -1276,7 +1282,7 @@ export function BlueGardenV2ClientApp({
       {/* ─── FLOATING BOTTOM NAVIGATION DOCK ─── */}
       {ready && (
         <nav className={styles.bottomDock} aria-label="Navigasi bagian undangan">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => item.id !== "hadiah" || giftAccounts.length > 0).map((item) => {
             const isActive = activeSection === item.id;
             return (
               <a

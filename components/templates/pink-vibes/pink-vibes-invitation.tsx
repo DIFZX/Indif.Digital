@@ -75,7 +75,14 @@ export function PinkVibesInvitationView({
   const storyImagePath =
     resolveMediaUrl(invitation.story_image_path) ?? galleryPaths[0] ?? coverPath;
   const musicPath = resolveMediaUrl(invitation.music_path);
-  const openingVideoPath = resolveMediaUrl(OPENING_VIDEO_PATH);
+  const customOpeningVideo =
+    typeof invitation.theme_overrides?.opening_video_path === "string"
+      ? invitation.theme_overrides.opening_video_path.trim()
+      : "";
+  const openingVideoPath = resolveMediaUrl(customOpeningVideo || OPENING_VIDEO_PATH);
+  const hideGift = Boolean(
+    invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift,
+  );
   const floralSprayPath = resolveMediaUrl(FLORAL_SPRAY_PATH);
   const floralCrescentPath = resolveMediaUrl(FLORAL_CRESCENT_PATH);
   const profileOrnamentPath = resolveMediaUrl(PROFILE_ORNAMENT_PATH);
@@ -327,9 +334,11 @@ export function PinkVibesInvitationView({
               </section>
             )}
 
-            <Reveal className={styles.featureReveal}>
-              <GiftCard gift={invitation.gift_info} />
-            </Reveal>
+            {!hideGift && invitation.gift_info?.account_number && (
+              <Reveal className={styles.featureReveal}>
+                <GiftCard gift={invitation.gift_info} />
+              </Reveal>
+            )}
 
             <Reveal className={styles.featureReveal} direction="scale">
               <Guestbook invitationId={invitation.id} initialGreetings={greetings} />

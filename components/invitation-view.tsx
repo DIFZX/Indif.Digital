@@ -56,12 +56,13 @@ function calendarUrl(invitation: Invitation, event: ReturnType<typeof getInvitat
   const endDate = new Date(`${invitation.event_date}T12:00:00Z`);
   endDate.setUTCDate(endDate.getUTCDate() + 1);
   const end = endDate.toISOString().slice(0, 10).replaceAll("-", "");
-  const timed = event.startsAt && event.endsAt;
+  const startsAt = event.startsAt;
+  const endsAt = event.endsAt;
   const calendarTimestamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d+/g, "");
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: `${timed ? event.label : "Pernikahan"} ${formatCoupleNames(invitation)}`,
-    dates: timed ? `${calendarTimestamp(event.startsAt)}/${calendarTimestamp(event.endsAt)}` : `${start}/${end}`,
+    text: `${startsAt && endsAt ? event.label : "Pernikahan"} ${formatCoupleNames(invitation)}`,
+    dates: startsAt && endsAt ? `${calendarTimestamp(startsAt)}/${calendarTimestamp(endsAt)}` : `${start}/${end}`,
     details: invitation.opening_text,
     location: `${event.venue}, ${event.address}`,
   });
@@ -305,7 +306,7 @@ function GreenyInvitationView({ invitation, greetings, guestName, initiallyOpene
               </section>
             )}
 
-            {invitation.gift_info?.account_number && <Reveal className="reveal-feature"><GiftCard gift={invitation.gift_info} /></Reveal>}
+            {!Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift) && invitation.gift_info?.account_number && <Reveal className="reveal-feature"><GiftCard gift={invitation.gift_info} /></Reveal>}
             <Reveal className="reveal-feature" direction="scale"><Guestbook invitationId={invitation.id} initialGreetings={greetings} /></Reveal>
 
             <footer>

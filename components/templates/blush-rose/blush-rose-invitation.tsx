@@ -95,7 +95,7 @@ export function BlushRoseInvitationView({ invitation: source, greetings, guestNa
 
       <section className={`${styles.section} ${styles.eventsSection}`} id="acara">
         <Reveal><p className={styles.eyebrow}>A day to remember</p><h2 className={styles.sectionTitle}>Hari Bahagia Kami</h2><p className={styles.sectionIntro}>Dengan penuh rasa syukur dan bahagia, kami mengundang Anda untuk hadir dalam pernikahan kami.</p></Reveal>
-        {[{ title: "Akad Nikah", time: invitation.ceremony_time, icon: "couple" as const }, { title: "Resepsi", time: invitation.reception_time, icon: "calendar" as const }].map(event => <Reveal key={event.title}><article className={styles.eventCard}>
+        {[{ title: "Akad Nikah", time: invitation.ceremony_time, icon: "couple" as const }, { title: "Resepsi", time: invitation.reception_time, icon: "calendar" as const }].filter((event, idx) => idx === 0 || Boolean(event.time?.trim())).map(event => <Reveal key={event.title}><article className={styles.eventCard}>
           <Image className={styles.eventFloral} src={resolveMediaUrl("/media/blush-rose/rose-pink-red-v1.webp")} alt="" width={160} height={152} sizes="135px" aria-hidden="true" />
           <div className={styles.eventIcon}><BlushRoseIcon name={event.icon} /></div><h3>{event.title}</h3><p className={styles.eventDate}>{longDate}</p><p className={styles.eventTime}>Pukul {event.time}</p><div className={styles.fineLine} /><p className={styles.venue}>{invitation.venue_name}</p><p className={styles.address}>{invitation.venue_address}</p>
           {invitation.maps_url && <a className={styles.button} href={invitation.maps_url} target="_blank" rel="noreferrer"><BlushRoseIcon name="pin" />Lihat lokasi</a>}
@@ -107,7 +107,7 @@ export function BlushRoseInvitationView({ invitation: source, greetings, guestNa
         {invitation.gallery_paths.length > 0 ? <Reveal direction="scale"><Gallery paths={invitation.gallery_paths.map(path => resolveMediaUrl(path))} /></Reveal> : <p>Galeri akan segera hadir.</p>}
       </section>
 
-      {invitation.gift_info.account_number && <section className={`${styles.section} ${styles.giftSection}`} id="hadiah">
+      {!Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift) && invitation.gift_info.account_number && <section className={`${styles.section} ${styles.giftSection}`} id="hadiah">
         <Reveal><p className={styles.eyebrow}>A little token of love</p><h2 className={styles.sectionTitle}>Wedding Gift</h2><p className={styles.sectionIntro}>Doa restu Anda merupakan hadiah terindah bagi kami. Jika berkenan memberikan tanda kasih, Anda dapat mengirimkannya melalui:</p></Reveal>
         <Reveal><BlushRoseGift gift={invitation.gift_info} /></Reveal>
       </section>}

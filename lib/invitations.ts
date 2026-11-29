@@ -7,7 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import type { Greeting, GuestRSVP, Invitation } from "@/lib/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const invitationSelect = `
+const legacyInvitationSelect = `
   id, slug, status, bride_name, bride_short_name, bride_parents, bride_photo_path,
   groom_name, groom_short_name, groom_parents, groom_photo_path, event_date,
   ceremony_time, reception_time, venue_name, venue_address, maps_url,
@@ -16,17 +16,44 @@ const invitationSelect = `
   template:templates(id, slug, name, theme)
 `;
 
-export async function getInvitation(slug: string): Promise<Invitation | null> {
+const invitationSelect = `
+  id, slug, status, expires_at, bride_name, bride_short_name, bride_parents, bride_photo_path,
+  groom_name, groom_short_name, groom_parents, groom_photo_path, event_date,
+  ceremony_time, reception_time, venue_name, venue_address, maps_url,
+  opening_text, quote_text, quote_source, story, story_image_path, cover_path, profile_path,
+  gallery_paths, music_path, gift_info, theme_overrides, closing_text, closing_greeting,
+  template:templates(id, slug, name, theme)
+`;
+
+export type PublicInvitationLookup =
+  | { status: "active"; invitation: Invitation }
+  | {
+      status: "expired";
+      slug: string;
+      coupleNames: string;
+      eventDate: string;
+      expiresAt: string;
+    }
+  | { status: "not_found" };
+
+function isExpiredServerSide(expiresAt: string | null | undefined, nowMs = Date.now()): boolean {
+  if (!expiresAt) return false;
+  const parsed = Date.parse(expiresAt);
+  if (!Number.isFinite(parsed)) return false;
+  return parsed <= nowMs;
+}
+
+export async function getPublicInvitationLookup(slug: string): Promise<PublicInvitationLookup> {
   const supabase = getSupabase();
   if (!supabase) {
-    return (
+    const demo =
       demoInvitations.find(
         (invitation) =>
           invitation.slug === slug ||
           (slug === "greeny-flowers" && invitation.template?.slug === "greeny-flowers") ||
           (slug === "intan-dan-difa" && invitation.template?.slug === "greeny-flowers"),
-      ) ?? null
-    );
+      ) ?? null;
+    return demo ? { status: "active", invitation: demo } : { status: "not_found" };
   }
 
   // Support both "greeny-flowers" and legacy "intan-dan-difa"
@@ -39,12 +66,23 @@ export async function getInvitation(slug: string): Promise<Invitation | null> {
 
   let record: any = null;
   for (const s of candidateSlugs) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("invitations")
       .select(invitationSelect)
       .eq("slug", s)
       .eq("status", "published")
       .single();
+
+    if (error && String(error.message ?? "").includes("expires_at")) {
+      const fallback = await supabase
+        .from("invitations")
+        .select(legacyInvitationSelect)
+        .eq("slug", s)
+        .eq("status", "published")
+        .single();
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    }
 
     if (!error && data && data.template) {
       record = data;
@@ -56,16 +94,30 @@ export async function getInvitation(slug: string): Promise<Invitation | null> {
   // invitation is still readable. Use the known demo instead of rendering a
   // null template relation; custom invitations without a demo stay unavailable.
   if (!record) {
-    return (
+    const demo =
       demoInvitations.find(
         (invitation) =>
           invitation.slug === slug ||
           (slug === "greeny-flowers" && invitation.template?.slug === "greeny-flowers") ||
           (slug === "intan-dan-difa" && invitation.template?.slug === "greeny-flowers"),
-      ) ?? null
-    );
+      ) ?? null;
+    return demo ? { status: "active", invitation: demo } : { status: "not_found" };
   }
+
   const invitation = record as unknown as Invitation;
+
+  // Server-side expiry check: legacy invitations with expires_at = null remain active forever.
+  if (isExpiredServerSide(invitation.expires_at)) {
+    const bride = invitation.bride_short_name || invitation.bride_name;
+    const groom = invitation.groom_short_name || invitation.groom_name;
+    return {
+      status: "expired",
+      slug: invitation.slug,
+      coupleNames: `${bride} & ${groom}`,
+      eventDate: invitation.event_date,
+      expiresAt: invitation.expires_at!,
+    };
+  }
 
   // Catalogue previews use the bundled photos even when their database rows
   // still contain the original sample paths. Customer invitations (e.g. james-dan-dina)
@@ -76,24 +128,32 @@ export async function getInvitation(slug: string): Promise<Invitation | null> {
     "blue-garden",
     "intan-dan-difa",
   ].includes(invitation.slug);
-  if (!isCataloguePreview) return invitation;
+  if (!isCataloguePreview) return { status: "active", invitation };
 
   const preview = demoInvitations.find(
     (demo) =>
       demo.template.slug === invitation.template.slug &&
       ["greeny-flowers", "pink-vibes", "blue-garden"].includes(demo.template.slug),
   );
-  if (!preview) return invitation;
+  if (!preview) return { status: "active", invitation };
 
   return {
-    ...invitation,
-    cover_path: preview.cover_path,
-    profile_path: preview.profile_path,
-    bride_photo_path: preview.bride_photo_path,
-    groom_photo_path: preview.groom_photo_path,
-    story_image_path: preview.story_image_path,
-    gallery_paths: preview.gallery_paths,
+    status: "active",
+    invitation: {
+      ...invitation,
+      cover_path: preview.cover_path,
+      profile_path: preview.profile_path,
+      bride_photo_path: preview.bride_photo_path,
+      groom_photo_path: preview.groom_photo_path,
+      story_image_path: preview.story_image_path,
+      gallery_paths: preview.gallery_paths,
+    },
   };
+}
+
+export async function getInvitation(slug: string): Promise<Invitation | null> {
+  const lookup = await getPublicInvitationLookup(slug);
+  return lookup.status === "active" ? lookup.invitation : null;
 }
 
 export async function getGreetings(invitationId: string): Promise<Greeting[]> {

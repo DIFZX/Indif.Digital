@@ -12,6 +12,9 @@ export async function POST(request: Request) {
   const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite === "cross-site") return new NextResponse(null, { status: 403 });
 
+  const referer = request.headers.get("referer") ?? "";
+  if (/\/admin(\/|$)/i.test(referer)) return new NextResponse(null, { status: 204 });
+
   const userAgent = request.headers.get("user-agent") ?? "";
   if (!userAgent || botPattern.test(userAgent)) return new NextResponse(null, { status: 204 });
 

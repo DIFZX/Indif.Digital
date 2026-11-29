@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ExpiredInvitationView } from "@/components/expired-invitation-view";
 import { InvitationView } from "@/components/invitation-view";
 import { InvitationViewTracker } from "@/components/invitation-view-tracker";
 import { formatCoupleNames } from "@/lib/invitation-display";
-import { getGreetings, getInvitation } from "@/lib/invitations";
+import { getGreetings, getPublicInvitationLookup } from "@/lib/invitations";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -12,21 +13,38 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const invitation = await getInvitation(slug);
-  if (!invitation) return { title: "Undangan tidak ditemukan" };
+  const lookup = await getPublicInvitationLookup(slug);
+  if (lookup.status === "not_found") return { title: "Undangan tidak ditemukan" };
+  if (lookup.status === "expired") {
+    return {
+      title: `${lookup.coupleNames} - Masa Tayang Berakhir`,
+      robots: { index: false, follow: false },
+    };
+  }
 
   return {
-    title: formatCoupleNames(invitation),
-    description: invitation.opening_text,
+    title: formatCoupleNames(lookup.invitation),
+    description: lookup.invitation.opening_text,
   };
 }
 
 export default async function InvitationPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const query = await searchParams;
-  const invitation = await getInvitation(slug);
-  if (!invitation) notFound();
+  const lookup = await getPublicInvitationLookup(slug);
+  if (lookup.status === "not_found") notFound();
 
+  if (lookup.status === "expired") {
+    return (
+      <ExpiredInvitationView
+        coupleNames={lookup.coupleNames}
+        eventDate={lookup.eventDate}
+        slug={lookup.slug}
+      />
+    );
+  }
+
+  const invitation = lookup.invitation;
   const greetings = await getGreetings(invitation.id);
   const rawGuestName = Array.isArray(query.to) ? query.to[0] : query.to;
   const guestName = rawGuestName?.trim().slice(0, 80) || null;

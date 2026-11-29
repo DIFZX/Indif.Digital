@@ -385,8 +385,8 @@ export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapability> = {
       liveStream: false,
     },
     features: {
-      multiBankAccounts: false,
-      shippingGiftAddress: false,
+      multiBankAccounts: true,
+      shippingGiftAddress: true,
       coupleInstagram: false,
       dualEventVenues: false,
       customEventLabels: false,
@@ -515,21 +515,37 @@ export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapability> = {
     overrideFields: [...INSTAGRAM_FIELDS, ...DUAL_VENUE_FIELDS, OPENING_VIDEO_FIELD],
   },
 
-  "sunda-vibes": makeAnimatedVideoCapability(
-    "sunda-vibes",
-    "Sunda Vibes",
-    "spesial",
-    "cultural-special",
-    "/media/sunda-vibes/opening-sunda-vibes-v4-1-web-720p.mp4",
-    "/media/sunda-vibes/audio.mp3",
-  ),
+  "sunda-vibes": {
+    ...makeAnimatedVideoCapability(
+      "sunda-vibes",
+      "Sunda Vibes",
+      "spesial",
+      "cultural-special",
+      "/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4",
+      "/media/sunda-vibes/audio.mp3",
+    ),
+    features: {
+      multiBankAccounts: true,
+      shippingGiftAddress: true,
+      coupleInstagram: false,
+      dualEventVenues: false,
+      customEventLabels: false,
+      coupleOrderSwitch: false,
+      photoFocalPositions: false,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+  },
 
   "royal-maroon": makeAnimatedVideoCapability(
     "royal-maroon",
     "Royal Maroon",
     "animasi",
     "animated-video",
-    "/media/royal-maroon/royal-maroon-web-720p-compressed.mp4",
+    "/media/royal-maroon/Royal Maroon - Web 720p Compressed.mp4",
     "/media/java-vibes/gending-jawa.mp3",
   ),
 

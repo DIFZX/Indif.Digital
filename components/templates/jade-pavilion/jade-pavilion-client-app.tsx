@@ -485,10 +485,15 @@ export function JadePavilionClientApp({
           <main className={styles.panel}>
             {/* 1. OPENING VIDEO HERO (Names reveal at second 9, freezes on final frame) */}
             <section className={styles.hero} id="pembuka">
-              <video
+                <video
                 ref={videoRef}
                 className={styles.heroVideo}
-                src={OPENING_VIDEO_PATH}
+                src={
+                  typeof invitation.theme_overrides?.opening_video_path === "string" &&
+                  invitation.theme_overrides.opening_video_path.trim()
+                    ? resolveMediaUrl(invitation.theme_overrides.opening_video_path.trim())
+                    : OPENING_VIDEO_PATH
+                }
                 poster={jpAsset("bg-willow.webp")}
                 muted
                 playsInline
@@ -775,7 +780,8 @@ export function JadePavilionClientApp({
             )}
 
             {/* 7. WEDDING GIFT (CLEAN CARD — ZERO FLOWERS) */}
-            {invitation.gift_info?.account_number && (
+            {!Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift) &&
+              invitation.gift_info?.account_number && (
               <section className={`${styles.section} ${styles.sectionWash}`} id="hadiah">
                 <Reveal>
                   <div className={styles.sectionOrnament} aria-hidden="true">

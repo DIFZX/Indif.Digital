@@ -519,7 +519,12 @@ export function MajesticMinangClientApp({
               <video
                 ref={videoRef}
                 className={styles.heroVideo}
-                src={OPENING_VIDEO_PATH}
+                src={
+                  typeof invitation.theme_overrides?.opening_video_path === "string" &&
+                  invitation.theme_overrides.opening_video_path.trim()
+                    ? resolveMediaUrl(invitation.theme_overrides.opening_video_path.trim())
+                    : OPENING_VIDEO_PATH
+                }
                 poster={mmAsset("01-sky-backdrop.webp")}
                 muted
                 playsInline
@@ -822,7 +827,8 @@ export function MajesticMinangClientApp({
             )}
 
             {/* 7. AMPLOP DIGITAL (CREAM SONGKET + GOLDEN TREE + CLEAN MAROON-GOLD GIFT CARD) */}
-            {invitation.gift_info?.account_number && (
+            {!Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift) &&
+              invitation.gift_info?.account_number && (
               <section className={`${styles.section} ${styles.sectionCream}`} id="hadiah">
                 <Image src={mmAsset("05-golden-tree.webp")} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
                 <Image src={mmAsset("08-palm-left.webp")} alt="" width={739} height={1079} className={styles.bgPalmLeft} aria-hidden="true" />

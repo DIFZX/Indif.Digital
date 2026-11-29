@@ -146,7 +146,14 @@ export function BlueGardenInvitationView({
   const ivoryPeonyDecorPath = resolveMediaUrl(IVORY_PEONY_DECOR_PATH);
   const blueRoseDecorPath = resolveMediaUrl(BLUE_ROSE_DECOR_PATH);
   const mapPinPath = resolveMediaUrl(MAP_PIN_PATH);
-  const openingVideoPath = resolveMediaUrl(OPENING_VIDEO_PATH);
+  const customOpeningVideo =
+    typeof invitation.theme_overrides?.opening_video_path === "string"
+      ? invitation.theme_overrides.opening_video_path.trim()
+      : "";
+  const openingVideoPath = resolveMediaUrl(customOpeningVideo || OPENING_VIDEO_PATH);
+  const hideGift = Boolean(
+    invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift,
+  );
   const showcaseImages = galleryPaths.length > 0 ? galleryPaths.slice(0, 4) : [coverPath];
 
   return (
@@ -431,24 +438,26 @@ export function BlueGardenInvitationView({
               </Reveal>
             </section>
 
-            <section className={styles.giftWrapper}>
-              <DecorativeImage
-                className={styles.giftFlower}
-                src={blueRoseDecorPath}
-                sizes="260px"
-              />
-              <Reveal>
-                <span className={styles.smallKicker}>Amplop digital</span>
-                <h2>Tanda kasih</h2>
-                <p>
-                  Doa restu Anda merupakan karunia yang sangat berarti bagi kami, dan jika
-                  memberi adalah ungkapan tanda kasih, Anda dapat memberi kado secara cashless.
-                </p>
-              </Reveal>
-              <Reveal className={styles.giftFeature} direction="scale" delay={80}>
-                <GiftCard gift={invitation.gift_info} />
-              </Reveal>
-            </section>
+            {!hideGift && invitation.gift_info?.account_number && (
+              <section className={styles.giftWrapper}>
+                <DecorativeImage
+                  className={styles.giftFlower}
+                  src={blueRoseDecorPath}
+                  sizes="260px"
+                />
+                <Reveal>
+                  <span className={styles.smallKicker}>Amplop digital</span>
+                  <h2>Tanda kasih</h2>
+                  <p>
+                    Doa restu Anda merupakan karunia yang sangat berarti bagi kami, dan jika
+                    memberi adalah ungkapan tanda kasih, Anda dapat memberi kado secara cashless.
+                  </p>
+                </Reveal>
+                <Reveal className={styles.giftFeature} direction="scale" delay={80}>
+                  <GiftCard gift={invitation.gift_info} />
+                </Reveal>
+              </section>
+            )}
 
             <Reveal className={styles.guestFeature} direction="scale">
               <Guestbook invitationId={invitation.id} initialGreetings={greetings} />

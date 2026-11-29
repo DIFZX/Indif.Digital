@@ -17,28 +17,44 @@ function readTimestamp(value: string | undefined) {
   return value && Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
-export function getInvitationEvents(invitation: Invitation, defaultCeremonyLabel = "Akad") {
+export type InvitationEventItem = {
+  id: "ceremony" | "reception";
+  label: string;
+  time: string;
+  venue: string;
+  address: string;
+  mapsUrl: string | null;
+  startsAt: string | undefined;
+  endsAt: string | undefined;
+};
+
+export function getInvitationEvents(
+  invitation: Invitation,
+  defaultCeremonyLabel = "Akad",
+): InvitationEventItem[] {
   const options = invitation.theme_overrides;
-  return [
-    {
-      id: "ceremony",
-      label: options.ceremony_label ?? defaultCeremonyLabel,
-      time: invitation.ceremony_time,
-      venue: invitation.venue_name,
-      address: invitation.venue_address,
-      mapsUrl: invitation.maps_url,
-      startsAt: readTimestamp(options.ceremony_starts_at),
-      endsAt: readTimestamp(options.ceremony_ends_at),
-    },
-    {
-      id: "reception",
-      label: "Resepsi",
-      time: invitation.reception_time,
-      venue: options.reception_venue_name ?? invitation.venue_name,
-      address: options.reception_venue_address ?? invitation.venue_address,
-      mapsUrl: options.reception_venue_name ? options.reception_maps_url : invitation.maps_url,
-      startsAt: readTimestamp(options.reception_starts_at),
-      endsAt: readTimestamp(options.reception_ends_at),
-    },
-  ] as const;
+  const ceremony: InvitationEventItem = {
+    id: "ceremony",
+    label: options.ceremony_label ?? defaultCeremonyLabel,
+    time: invitation.ceremony_time,
+    venue: invitation.venue_name,
+    address: invitation.venue_address,
+    mapsUrl: invitation.maps_url,
+    startsAt: readTimestamp(options.ceremony_starts_at),
+    endsAt: readTimestamp(options.ceremony_ends_at),
+  };
+  const reception: InvitationEventItem = {
+    id: "reception",
+    label: (typeof options.reception_label === "string" && options.reception_label.trim()) || "Resepsi",
+    time: invitation.reception_time,
+    venue: options.reception_venue_name ?? invitation.venue_name,
+    address: options.reception_venue_address ?? invitation.venue_address,
+    mapsUrl: options.reception_venue_name ? (options.reception_maps_url ?? null) : invitation.maps_url,
+    startsAt: readTimestamp(options.reception_starts_at),
+    endsAt: readTimestamp(options.reception_ends_at),
+  };
+  if (!reception.time?.trim() && ceremony.time?.trim()) {
+    return [ceremony];
+  }
+  return [ceremony, reception];
 }

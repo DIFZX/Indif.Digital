@@ -261,8 +261,12 @@ export function PreweddingClientApp({
   }
 
   const giftInfo = invitation.gift_info;
+  const hideGift = Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift);
   const giftAccounts = (giftInfo.accounts ?? [giftInfo]).filter((account) => account.account_number);
-  const giftAddress = giftInfo.shipping_address || invitation.venue_address;
+  const giftAddress =
+    giftInfo.shipping_address !== undefined
+      ? giftInfo.shipping_address.trim()
+      : invitation.venue_address;
 
   const bride = {
     name: invitation.bride_name,
@@ -283,10 +287,7 @@ export function PreweddingClientApp({
     <div className={`${styles.experience} ${themeClass}`}>
       {/* ─── BACKGROUND AUDIO ─── */}
       {musicPath && (
-        <audio ref={audioRef} loop preload="auto">
-          <source src={musicPath} type="audio/mp4" />
-          <source src={musicPath} type="audio/mpeg" />
-        </audio>
+        <audio ref={audioRef} src={musicPath} loop preload="auto" />
       )}
 
       {/* Floating Music Button */}
@@ -899,7 +900,7 @@ export function PreweddingClientApp({
             )}
 
             {/* ─── 8. HADIAH / AMPLOP DIGITAL ─── */}
-            <section className={styles.sectionRow} id="hadiah">
+            {!hideGift && (giftAccounts.length > 0 || Boolean(giftAddress)) && <section className={styles.sectionRow} id="hadiah">
               <WatermarkCrest />
               <Reveal direction="up">
                 <div className={styles.sectionHeader}>
@@ -979,7 +980,7 @@ export function PreweddingClientApp({
                   </Reveal>
                 )}
               </div>
-            </section>
+            </section>}
 
             {/* ─── 9. RSVP & BUKU UCAPAN ─── */}
             <section className={styles.sectionRow} id="ucapan">

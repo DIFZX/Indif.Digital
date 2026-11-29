@@ -204,21 +204,30 @@ export function JavaVibesClientApp({
   const showGift =
     overrides.hide_gift !== true &&
     overrides.hide_gift !== "true" &&
-    (hasBankAccount || hasGiftAddress || !("hide_gift" in overrides));
+    overrides.hide_gift_section !== true &&
+    overrides.hide_gift_section !== "true" &&
+    (hasBankAccount || hasGiftAddress || !("hide_gift" in overrides || "hide_gift_section" in overrides));
   const saveDatePhotoPath =
     typeof overrides.save_date_photo === "string" && overrides.save_date_photo.trim()
       ? resolveMediaUrl(overrides.save_date_photo)
       : galleryPaths?.[2] || profilePath;
+  const customOpeningVideoPath =
+    typeof overrides.opening_video_path === "string" && overrides.opening_video_path.trim()
+      ? overrides.opening_video_path.trim()
+      : typeof overrides.opening_video_mp4 === "string" && overrides.opening_video_mp4.trim()
+        ? overrides.opening_video_mp4.trim()
+        : null;
   const openingVideoWebmPath =
     typeof overrides.opening_video_webm === "string" && overrides.opening_video_webm.trim()
       ? resolveMediaUrl(overrides.opening_video_webm)
-      : "/media/java-vibes/decor/opening-video.webm";
-  const openingVideoMp4Path =
-    typeof overrides.opening_video_mp4 === "string" && overrides.opening_video_mp4.trim()
-      ? resolveMediaUrl(overrides.opening_video_mp4)
-      : "opening_video_mp4" in overrides && !overrides.opening_video_mp4
+      : customOpeningVideoPath
         ? null
-        : "/media/java-vibes/decor/opening-video.mp4";
+        : "/media/java-vibes/decor/opening-video.webm";
+  const openingVideoMp4Path = customOpeningVideoPath
+    ? resolveMediaUrl(customOpeningVideoPath)
+    : "opening_video_mp4" in overrides && !overrides.opening_video_mp4
+      ? null
+      : "/media/java-vibes/decor/opening-video.mp4";
   const openingPosterPath =
     typeof overrides.opening_poster_path === "string" && overrides.opening_poster_path.trim()
       ? resolveMediaUrl(overrides.opening_poster_path)
@@ -715,7 +724,7 @@ export function JavaVibesClientApp({
             tabIndex={-1}
             aria-hidden="true"
           >
-            <source src={openingVideoWebmPath} type="video/webm" />
+            {openingVideoWebmPath && <source src={openingVideoWebmPath} type="video/webm" />}
             {openingVideoMp4Path && <source src={openingVideoMp4Path} type="video/mp4" />}
           </video>
 

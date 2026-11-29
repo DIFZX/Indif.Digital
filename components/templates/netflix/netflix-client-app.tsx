@@ -1073,126 +1073,146 @@ export function NetflixClientApp({
             </section>
 
             {/* ─── 6. DIGITAL ENVELOPE (WEDDING GIFT) ─── */}
-            <section className={styles.sectionRow} id="hadiah">
-              <Reveal direction="up">
-                <div className={styles.sectionHeader}>
-                  <span className={styles.sectionCategoryTag}>DIGITAL ENVELOPE</span>
-                  <h2 className={styles.sectionTitle}>Wedding Gift</h2>
-                  <p className={styles.sectionSubtitle}>
-                    Tanda kasih yang paling berharga untuk kami
-                  </p>
-                </div>
-              </Reveal>
+            {(() => {
+              const isNetflixDemo = invitation.slug === "netflix";
+              const hideGift = Boolean(
+                invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift,
+              );
+              const rawAccounts = invitation.gift_info?.accounts;
+              const configuredAccounts =
+                Array.isArray(rawAccounts) && rawAccounts.length > 0
+                  ? rawAccounts.filter((acc) => acc?.account_number)
+                  : invitation.gift_info?.account_number
+                    ? [
+                        {
+                          bank: invitation.gift_info.bank || "BCA",
+                          account_number: invitation.gift_info.account_number,
+                          account_name: invitation.gift_info.account_name || "",
+                        },
+                        ...(isNetflixDemo
+                          ? [
+                              {
+                                bank: "MANDIRI",
+                                account_number: "1370019283741",
+                                account_name: invitation.bride_name,
+                              },
+                            ]
+                          : []),
+                      ]
+                    : isNetflixDemo
+                      ? [
+                          { bank: "BCA", account_number: "7125091428", account_name: "Fajar Sidik" },
+                          { bank: "MANDIRI", account_number: "1370019283741", account_name: invitation.bride_name },
+                        ]
+                      : [];
+              const shippingAddress =
+                invitation.gift_info?.shipping_address !== undefined
+                  ? invitation.gift_info.shipping_address.trim()
+                  : isNetflixDemo
+                    ? invitation.venue_address || "Jl. Joglo Raya No. 45, Kembangan, Jakarta Barat"
+                    : "";
 
-              <Reveal direction="scale" delay={100}>
-                <div className={styles.giftToggleWrapper}>
-                  <button
-                    type="button"
-                    className={styles.giftToggleBtn}
-                    onClick={() => setAmplopOpen(!amplopOpen)}
-                  >
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                      <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z" />
-                    </svg>
-                    {amplopOpen ? "Tutup Amplop Digital ▲" : "Klik Disini Amplop Digital ▼"}
-                  </button>
-                </div>
-              </Reveal>
+              if (hideGift || (configuredAccounts.length === 0 && !shippingAddress)) {
+                return null;
+              }
 
-              {amplopOpen && (
-                <div className={styles.giftCardsContainer}>
-                  {/* Bank Card 1: BCA (Fajar) */}
-                  <Reveal direction="left" delay={100}>
-                    <div className={styles.bankAtmCard}>
-                      <div className={styles.bankCardHeader}>
-                        <span className={styles.bankBrandName}>
-                          {invitation.gift_info.bank || "BCA"}
-                        </span>
-                        <span className={styles.chipSim}>💳 CHIP</span>
-                      </div>
-                      <div className={styles.bankCardNumber}>
-                        {invitation.gift_info.account_number || "7125091428"}
-                      </div>
-                      <div className={styles.bankCardFooter}>
-                        <div>
-                          <span className={styles.bankHolderLabel}>ATAS NAMA</span>
-                          <p className={styles.bankHolderName}>
-                            {invitation.gift_info.account_name || "Fajar Sidik"}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          className={styles.copyBtn}
-                          onClick={() =>
-                            copyToClipboard(
-                              invitation.gift_info.account_number || "7125091428",
-                              "bca"
-                            )
-                          }
-                        >
-                          {copiedKey === "bca" ? "✓ Tersalin!" : "Salin Rekening"}
-                        </button>
-                      </div>
-                    </div>
-                  </Reveal>
-
-                  {/* Bank Card 2: MANDIRI (Dita) */}
-                  <Reveal direction="right" delay={200}>
-                    <div className={styles.bankAtmCard}>
-                      <div className={styles.bankCardHeader}>
-                        <span className={styles.bankBrandName}>MANDIRI</span>
-                        <span className={styles.chipSim}>💳 CHIP</span>
-                      </div>
-                      <div className={styles.bankCardNumber}>1370019283741</div>
-                      <div className={styles.bankCardFooter}>
-                        <div>
-                          <span className={styles.bankHolderLabel}>ATAS NAMA</span>
-                          <p className={styles.bankHolderName}>{invitation.bride_name}</p>
-                        </div>
-                        <button
-                          type="button"
-                          className={styles.copyBtn}
-                          onClick={() => copyToClipboard("1370019283741", "mandiri")}
-                        >
-                          {copiedKey === "mandiri" ? "✓ Tersalin!" : "Salin Rekening"}
-                        </button>
-                      </div>
-                    </div>
-                  </Reveal>
-
-                  {/* Physical Gift Card */}
-                  <Reveal direction="scale" delay={300}>
-                    <div className={styles.physicalGiftCard}>
-                      <div className={styles.physicalGiftIcon}>
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                          <path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1Z" />
-                        </svg>
-                      </div>
-                      <h3 className={styles.physicalGiftTitle}>Kirim Kado Fisik</h3>
-                      <p className={styles.physicalGiftText}>
-                        <strong>Penerima:</strong> {invitation.bride_short_name} &amp; {invitation.groom_short_name}
-                        <br />
-                        <strong>No. HP:</strong> 0812-3456-7890
-                        <br />
-                        <strong>Alamat:</strong> {invitation.venue_address || "Jl. Joglo Raya No. 45, Kembangan, Jakarta Barat"}
+              return (
+                <section className={styles.sectionRow} id="hadiah">
+                  <Reveal direction="up">
+                    <div className={styles.sectionHeader}>
+                      <span className={styles.sectionCategoryTag}>DIGITAL ENVELOPE</span>
+                      <h2 className={styles.sectionTitle}>Wedding Gift</h2>
+                      <p className={styles.sectionSubtitle}>
+                        Tanda kasih yang paling berharga untuk kami
                       </p>
+                    </div>
+                  </Reveal>
+
+                  <Reveal direction="scale" delay={100}>
+                    <div className={styles.giftToggleWrapper}>
                       <button
                         type="button"
-                        className={styles.copyAddressBtn}
-                        onClick={() =>
-                          copyToClipboard(
-                            `${invitation.venue_address || "Jl. Joglo Raya No. 45, Kembangan, Jakarta Barat"} (Penerima: ${invitation.bride_short_name} & ${invitation.groom_short_name})`,
-                            "alamat"
-                          )
-                        }
+                        className={styles.giftToggleBtn}
+                        onClick={() => setAmplopOpen(!amplopOpen)}
                       >
-                        {copiedKey === "alamat" ? "✓ Alamat Tersalin!" : "Salin Alamat Lengkap"}
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                          <path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z" />
+                        </svg>
+                        {amplopOpen ? "Tutup Amplop Digital ▲" : "Klik Disini Amplop Digital ▼"}
                       </button>
                     </div>
                   </Reveal>
-                </div>
-              )}
-            </section>
+
+                  {amplopOpen && (
+                    <div className={styles.giftCardsContainer}>
+                      {configuredAccounts.map((acc, idx) => {
+                        const copyId = `acct-${idx}`;
+                        return (
+                          <Reveal key={`${acc.bank}-${acc.account_number}-${idx}`} direction={idx % 2 === 0 ? "left" : "right"} delay={100 + idx * 100}>
+                            <div className={styles.bankAtmCard}>
+                              <div className={styles.bankCardHeader}>
+                                <span className={styles.bankBrandName}>{acc.bank || "BANK"}</span>
+                                <span className={styles.chipSim}>CHIP</span>
+                              </div>
+                              <div className={styles.bankCardNumber}>{acc.account_number}</div>
+                              <div className={styles.bankCardFooter}>
+                                <div>
+                                  <span className={styles.bankHolderLabel}>ATAS NAMA</span>
+                                  <p className={styles.bankHolderName}>{acc.account_name}</p>
+                                </div>
+                                <button
+                                  type="button"
+                                  className={styles.copyBtn}
+                                  onClick={() => copyToClipboard(acc.account_number || "", copyId)}
+                                >
+                                  {copiedKey === copyId ? "✓ Tersalin!" : "Salin Rekening"}
+                                </button>
+                              </div>
+                            </div>
+                          </Reveal>
+                        );
+                      })}
+
+                      {shippingAddress && (
+                        <Reveal direction="scale" delay={300}>
+                          <div className={styles.physicalGiftCard}>
+                            <div className={styles.physicalGiftIcon}>
+                              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                                <path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1Z" />
+                              </svg>
+                            </div>
+                            <h3 className={styles.physicalGiftTitle}>Kirim Kado Fisik</h3>
+                            <p className={styles.physicalGiftText}>
+                              <strong>Penerima:</strong> {invitation.gift_info?.recipient_name || `${invitation.bride_short_name} & ${invitation.groom_short_name}`}
+                              {isNetflixDemo && (
+                                <>
+                                  <br />
+                                  <strong>No. HP:</strong> 0812-3456-7890
+                                </>
+                              )}
+                              <br />
+                              <strong>Alamat:</strong> {shippingAddress}
+                            </p>
+                            <button
+                              type="button"
+                              className={styles.copyAddressBtn}
+                              onClick={() =>
+                                copyToClipboard(
+                                  `${shippingAddress} (Penerima: ${invitation.gift_info?.recipient_name || `${invitation.bride_short_name} & ${invitation.groom_short_name}`})`,
+                                  "alamat",
+                                )
+                              }
+                            >
+                              {copiedKey === "alamat" ? "✓ Alamat Tersalin!" : "Salin Alamat Lengkap"}
+                            </button>
+                          </div>
+                        </Reveal>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
 
             {/* ─── 7. JOIN OUR CELEBRATION (RSVP & WISHES) ─── */}
             <section className={styles.sectionRow} id="ucapan">

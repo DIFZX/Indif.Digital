@@ -510,7 +510,12 @@ export function SundaVibesClientApp({
             aria-hidden="true"
           >
             <source
-              src={resolveMediaUrl("/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4")}
+              src={resolveMediaUrl(
+                typeof invitation.theme_overrides?.opening_video_path === "string" &&
+                  invitation.theme_overrides.opening_video_path.trim()
+                  ? invitation.theme_overrides.opening_video_path.trim()
+                  : "/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4",
+              )}
               type="video/mp4"
               onError={() => setHeroContentVisible(true)}
             />
@@ -952,141 +957,152 @@ export function SundaVibesClientApp({
         )}
 
         {/* SECTION 8: WEDDING GIFT (TANDA KASIH & AMPLOP DIGITAL) */}
-        <section id="hadiah" className={styles.giftSection}>
-          <h2 className={`${styles.svReveal} ${styles.sectionTitleScript}`}>
-            Hadiah Pernikahan
-          </h2>
-          <div className={`${styles.svReveal} ${styles.sectionSubtitle}`}>
-            Tanda Kasih
-          </div>
+        {(() => {
+          const isSundaDemo = invitation.slug === "sunda-vibes";
+          const hideGift = Boolean(
+            invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift,
+          );
+          const rawAccounts = invitation.gift_info?.accounts;
+          const configuredAccounts =
+            Array.isArray(rawAccounts) && rawAccounts.length > 0
+              ? rawAccounts.filter((acc) => acc?.account_number)
+              : invitation.gift_info?.account_number
+                ? [
+                    {
+                      bank: invitation.gift_info.bank || "BCA",
+                      account_number: invitation.gift_info.account_number,
+                      account_name: invitation.gift_info.account_name || "",
+                    },
+                    ...(isSundaDemo
+                      ? [
+                          {
+                            bank: "BANK MANDIRI",
+                            account_number: "1320024981120",
+                            account_name: "Dita Maharani Putri",
+                          },
+                        ]
+                      : []),
+                  ]
+                : isSundaDemo
+                  ? [
+                      { bank: "BCA", account_number: "7125091428", account_name: "Fajar Sidik" },
+                      { bank: "BANK MANDIRI", account_number: "1320024981120", account_name: "Dita Maharani Putri" },
+                    ]
+                  : [];
+          const shippingAddress =
+            invitation.gift_info?.shipping_address !== undefined
+              ? invitation.gift_info.shipping_address.trim()
+              : isSundaDemo
+                ? "Kediaman Mempelai Wanita, Jl. Cisurupan No. 28, RT 02 / RW 05, Cisurupan, Garut / Bandung. Penerima: Dita Maharani Putri (0812-3456-7890)."
+                : "";
 
-          <p className={`${styles.svReveal} ${styles.giftIntro}`}>
-            Tanpa mengurangi rasa hormat, bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih kepada kedua mempelai, dapat melalui rekening berikut:
-          </p>
+          if (hideGift || (configuredAccounts.length === 0 && !shippingAddress)) {
+            return null;
+          }
 
-          {/* ATM Card 1: BCA */}
-          <div className={`${styles.svReveal} ${styles.bankAtmCard}`}>
-            <div className={styles.bankHeaderRow}>
-              <Image
-                src={resolveMediaUrl("/media/sunda-vibes/decor/bca.webp")}
-                alt="BCA"
-                width={70}
-                height={26}
-                className={styles.bankLogoImg}
-              />
-              <Image
-                src={resolveMediaUrl("/media/sunda-vibes/decor/chip-sim.webp")}
-                alt="Chip SIM"
-                width={36}
-                height={28}
-                className={styles.bankChipImg}
-              />
-            </div>
-
-            <div className={styles.bankNumberLabel}>Nomor Rekening BCA</div>
-            <div className={styles.bankAccountNumber}>
-              {invitation.gift_info?.account_number || "7125091428"}
-            </div>
-            <div className={styles.bankAccountHolder}>
-              a.n. {invitation.gift_info?.account_name || "Fajar Sidik"}
-            </div>
-
-            <div>
-              <button
-                type="button"
-                className={styles.btnCopyAccount}
-                onClick={() =>
-                  copyToClipboard(
-                    invitation.gift_info?.account_number || "7125091428",
-                    "bca-1"
-                  )
-                }
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-                <span>Salin Nomor Rekening</span>
-              </button>
-              {copiedKey === "bca-1" && (
-                <span className={styles.copyToast}>Berhasil disalin!</span>
-              )}
-            </div>
-          </div>
-
-          {/* ATM Card 2: Rekening Pasangan (Mandiri / Alternatif) */}
-          <div className={`${styles.svReveal} ${styles.bankAtmCard}`} style={{ background: "linear-gradient(135deg, #7A5436 0%, #4D3320 100%)" }}>
-            <div className={styles.bankHeaderRow}>
-              <div style={{ fontFamily: "var(--font-sv-sans)", fontWeight: 700, fontSize: "1.1rem", letterSpacing: "0.08em" }}>
-                BANK MANDIRI
+          return (
+            <section id="hadiah" className={styles.giftSection}>
+              <h2 className={`${styles.svReveal} ${styles.sectionTitleScript}`}>
+                Hadiah Pernikahan
+              </h2>
+              <div className={`${styles.svReveal} ${styles.sectionSubtitle}`}>
+                Tanda Kasih
               </div>
-              <Image
-                src={resolveMediaUrl("/media/sunda-vibes/decor/chip-sim.webp")}
-                alt="Chip SIM"
-                width={36}
-                height={28}
-                className={styles.bankChipImg}
-              />
-            </div>
 
-            <div className={styles.bankNumberLabel}>Nomor Rekening Mandiri</div>
-            <div className={styles.bankAccountNumber}>1320024981120</div>
-            <div className={styles.bankAccountHolder}>
-              a.n. Dita Maharani Putri
-            </div>
+              <p className={`${styles.svReveal} ${styles.giftIntro}`}>
+                Tanpa mengurangi rasa hormat, bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih kepada kedua mempelai, dapat melalui rekening berikut:
+              </p>
 
-            <div>
-              <button
-                type="button"
-                className={styles.btnCopyAccount}
-                onClick={() => copyToClipboard("1320024981120", "mandiri-2")}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-                <span>Salin Nomor Rekening</span>
-              </button>
-              {copiedKey === "mandiri-2" && (
-                <span className={styles.copyToast}>Berhasil disalin!</span>
+              {configuredAccounts.map((acc, idx) => {
+                const isBca = (acc.bank || "").toUpperCase() === "BCA";
+                const copyId = `acct-${idx}`;
+                return (
+                  <div
+                    key={`${acc.bank}-${acc.account_number}-${idx}`}
+                    className={`${styles.svReveal} ${styles.bankAtmCard}`}
+                    style={idx % 2 === 1 ? { background: "linear-gradient(135deg, #7A5436 0%, #4D3320 100%)" } : undefined}
+                  >
+                    <div className={styles.bankHeaderRow}>
+                      {isBca ? (
+                        <Image
+                          src={resolveMediaUrl("/media/sunda-vibes/decor/bca.webp")}
+                          alt="BCA"
+                          width={70}
+                          height={26}
+                          className={styles.bankLogoImg}
+                        />
+                      ) : (
+                        <div style={{ fontFamily: "var(--font-sv-sans)", fontWeight: 700, fontSize: "1.1rem", letterSpacing: "0.08em" }}>
+                          {(acc.bank || "BANK").toUpperCase()}
+                        </div>
+                      )}
+                      <Image
+                        src={resolveMediaUrl("/media/sunda-vibes/decor/chip-sim.webp")}
+                        alt="Chip SIM"
+                        width={36}
+                        height={28}
+                        className={styles.bankChipImg}
+                      />
+                    </div>
+
+                    <div className={styles.bankNumberLabel}>Nomor Rekening {acc.bank || "Bank"}</div>
+                    <div className={styles.bankAccountNumber}>{acc.account_number}</div>
+                    {acc.account_name && (
+                      <div className={styles.bankAccountHolder}>a.n. {acc.account_name}</div>
+                    )}
+
+                    <div>
+                      <button
+                        type="button"
+                        className={styles.btnCopyAccount}
+                        onClick={() => copyToClipboard(acc.account_number || "", copyId)}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Salin Nomor Rekening</span>
+                      </button>
+                      {copiedKey === copyId && (
+                        <span className={styles.copyToast}>Berhasil disalin!</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {shippingAddress && (
+                <div className={`${styles.svReveal} ${styles.dressCodeCard}`} style={{ textAlign: "left" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
+                    <Image
+                      src={resolveMediaUrl("/media/sunda-vibes/decor/gift-icon.webp")}
+                      alt="Kado Fisik"
+                      width={24}
+                      height={24}
+                    />
+                    <div className={styles.dressCodeTitle} style={{ margin: 0 }}>
+                      Kirim Kado Fisik
+                    </div>
+                  </div>
+                  <p className={styles.dressCodeDesc} style={{ marginBottom: "0.8rem" }}>
+                    {isSundaDemo ? `Alamat Pengiriman: ${shippingAddress}` : shippingAddress}
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.btnCopyAccount}
+                    style={{ background: "var(--sv-bronze)", color: "#FFFFFF" }}
+                    onClick={() => copyToClipboard(shippingAddress, "alamat-kado")}
+                  >
+                    <span>Salin Alamat Kado</span>
+                  </button>
+                  {copiedKey === "alamat-kado" && (
+                    <span className={styles.copyToast}>Alamat berhasil disalin!</span>
+                  )}
+                </div>
               )}
-            </div>
-          </div>
-
-          {/* Physical Gift / Kirim Kado */}
-          <div className={`${styles.svReveal} ${styles.dressCodeCard}`} style={{ textAlign: "left" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
-              <Image
-                src={resolveMediaUrl("/media/sunda-vibes/decor/gift-icon.webp")}
-                alt="Kado Fisik"
-                width={24}
-                height={24}
-              />
-              <div className={styles.dressCodeTitle} style={{ margin: 0 }}>
-                Kirim Kado Fisik
-              </div>
-            </div>
-            <p className={styles.dressCodeDesc} style={{ marginBottom: "0.8rem" }}>
-              Alamat Pengiriman: Kediaman Mempelai Wanita, Jl. Cisurupan No. 28, RT 02 / RW 05, Cisurupan, Garut / Bandung. Penerima: Dita Maharani Putri (0812-3456-7890).
-            </p>
-            <button
-              type="button"
-              className={styles.btnCopyAccount}
-              style={{ background: "var(--sv-bronze)", color: "#FFFFFF" }}
-              onClick={() =>
-                copyToClipboard(
-                  "Kediaman Mempelai Wanita, Jl. Cisurupan No. 28, RT 02 / RW 05, Cisurupan, Garut / Bandung (Penerima: Dita Maharani Putri)",
-                  "alamat-kado"
-                )
-              }
-            >
-              <span>Salin Alamat Kado</span>
-            </button>
-            {copiedKey === "alamat-kado" && (
-              <span className={styles.copyToast}>Alamat berhasil disalin!</span>
-            )}
-          </div>
-        </section>
+            </section>
+          );
+        })()}
 
         {/* SECTION 9: RSVP & DOA UCAPAN */}
         <section id="ucapan" className={styles.wishesSection}>

@@ -252,8 +252,12 @@ export function MustardBlackClientApp({
   }
 
   const giftInfo = invitation.gift_info;
+  const hideGift = Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift);
   const giftAccounts = (giftInfo.accounts ?? [giftInfo]).filter((account) => account.account_number);
-  const giftAddress = giftInfo.shipping_address || invitation.venue_address;
+  const giftAddress =
+    giftInfo.shipping_address !== undefined
+      ? giftInfo.shipping_address.trim()
+      : invitation.venue_address;
   const isNisaCatur = invitation.slug === "nisa-dan-catur";
   const groomInstagram = isNisaCatur ? "catur_adi31" : invitation.theme_overrides.groom_instagram;
   const bride = { name: invitation.bride_name, parents: invitation.bride_parents, photo: bridePhotoPath, role: "The Bride", instagram: invitation.theme_overrides.bride_instagram };
@@ -924,7 +928,7 @@ export function MustardBlackClientApp({
             </section>}
 
             {/* ─── 9. AMPLOP DIGITAL & HADIAH ─── */}
-            <section className={styles.sectionRow} id="hadiah">
+            {!hideGift && (giftAccounts.length > 0 || Boolean(giftAddress)) && <section className={styles.sectionRow} id="hadiah">
               <Reveal direction="up">
                 <div className={styles.sectionHeader}>
                   <span className={styles.sectionTag}>Tanda Kasih</span>
@@ -988,7 +992,7 @@ export function MustardBlackClientApp({
                 </div>
               </Reveal>)}
 
-              <Reveal direction="up" delay={100}>
+              {giftAddress && <Reveal direction="up" delay={100}>
                 {/* Physical Gift Box */}
                 <div className={styles.giftAddressBox}>
                   <h3 className={styles.giftAddressTitle}>Kirim Kado Fisik</h3>
@@ -1018,8 +1022,8 @@ export function MustardBlackClientApp({
                     )}
                   </button>
                 </div>
-              </Reveal>
-            </section>
+              </Reveal>}
+            </section>}
 
             {/* ─── 10. RSVP & UCAPAN DO'A ─── */}
             <section className={styles.sectionRow} id="ucapan">
