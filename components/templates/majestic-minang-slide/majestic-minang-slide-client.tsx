@@ -13,7 +13,7 @@ import {
 import { BRAND } from "@/lib/brand";
 import type { Greeting, Invitation } from "@/lib/types";
 import { MinangCrest } from "../majestic-minang/majestic-minang-icons";
-import { BankLogoBadge, CoupleMonogram, OrnateOvalFrameSvg, SlideIcon } from "./monogram-ti";
+import { BankLogoBadge, CoupleMonogram, SlideIcon } from "./monogram-ti";
 import {
   buildGoogleCalendarUrl,
   MAJESTIC_MINANG_SLIDES,
@@ -63,6 +63,50 @@ function getFixedTileSpanClass(setIndex: number, photoIndex: number): string {
   return styles.colSpan1;
 }
 
+function getGalleryTileMotion(
+  setIndex: number,
+  photoIndex: number,
+): { dirClass: string; delayMs: number } {
+  if (setIndex === 0) {
+    const map: [string, number][] = [
+      [styles.tileFromLeft, 180],
+      [styles.tileFromRight, 300],
+      [styles.tileFromLeft, 440],
+      [styles.tileFromBottom, 540],
+      [styles.tileFromRight, 640],
+    ];
+    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 300];
+    return { dirClass, delayMs };
+  }
+  if (setIndex === 1) {
+    const map: [string, number][] = [
+      [styles.tileFromLeft, 160],
+      [styles.tileFromBottom, 260],
+      [styles.tileFromRight, 350],
+      [styles.tileFromLeft, 470],
+      [styles.tileFromRight, 570],
+      [styles.tileFromLeft, 690],
+      [styles.tileFromBottom, 780],
+      [styles.tileFromRight, 870],
+    ];
+    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 300];
+    return { dirClass, delayMs };
+  }
+  const map: [string, number][] = [
+    [styles.tileFromBottom, 160],
+    [styles.tileFromLeft, 290],
+    [styles.tileFromLeft, 390],
+    [styles.tileFromRight, 390],
+    [styles.tileFromRight, 490],
+    [styles.tileFromLeft, 600],
+    [styles.tileFromLeft, 700],
+    [styles.tileFromRight, 700],
+    [styles.tileFromRight, 800],
+  ];
+  const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 300];
+  return { dirClass, delayMs };
+}
+
 export function MajesticMinangSlideClient({
   invitation,
   config,
@@ -75,6 +119,7 @@ export function MajesticMinangSlideClient({
   const [opened, setOpened] = useState(initiallyOpened);
   const [heroRevealed, setHeroRevealed] = useState(initiallyOpened);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedGallerySets, setLoadedGallerySets] = useState<Record<number, boolean>>({});
   const [playing, setPlaying] = useState(false);
   const [countdown, setCountdown] = useState([0, 0, 0, 0]);
   const [copiedAccountKey, setCopiedAccountKey] = useState<string | null>(null);
@@ -98,8 +143,16 @@ export function MajesticMinangSlideClient({
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const deckRef = useRef<HTMLDivElement>(null);
-  const slideRefs = useRef<(HTMLElement | null)[]>([]);
+  const navListRef = useRef<HTMLDivElement>(null);
   const navBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const navScrollRafRef = useRef<number | null>(null);
+  const wheelCooldownUntilRef = useRef(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [navPill, setNavPill] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 60,
+    ready: false,
+  });
 
   const ready = opened && heroRevealed;
   const currentSlide = MAJESTIC_MINANG_SLIDES[activeIndex] ?? MAJESTIC_MINANG_SLIDES[0];
@@ -119,13 +172,15 @@ export function MajesticMinangSlideClient({
     [config.coupleNames, config.resepsi, config.salam.bodyText],
   );
 
-  const scrollToSlide = useCallback((idx: number) => {
+  const goToSlide = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, idx));
-    const el = slideRefs.current[clamped];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
     setActiveIndex(clamped);
+  }, []);
+
+  const stepSlide = useCallback((delta: number) => {
+    setActiveIndex((prev) =>
+      Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, prev + delta)),
+    );
   }, []);
 
   // Ensure iOS Safari recognizes inline muted attributes directly on the opening video node
@@ -210,62 +265,101 @@ export function MajesticMinangSlideClient({
     };
   }, [opened, initiallyOpened]);
 
-  // IntersectionObserver tracks active vertical scroll-snap slide & drives entrance animations
+  // Scroll wheel triggers clean 1-page cross-fade transition (instead of scrolling down vertically)
   useEffect(() => {
     const deck = deckRef.current;
-    if (!deck) return;
+    if (!deck || !ready) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
-            const idxAttr = entry.target.getAttribute("data-slide-index");
-            const parsed = Number(idxAttr);
-            if (Number.isInteger(parsed)) {
-              setActiveIndex(parsed);
-            }
-          }
-        }
-      },
-      { root: deck, threshold: [0.55, 0.75] },
-    );
+    const handleWheel = (event: WheelEvent) => {
+      if (rsvpModalOpen || lightboxIndex !== null) return;
+      if (Math.abs(event.deltaY) < 18) return;
+      event.preventDefault();
+      const now = Date.now();
+      if (now < wheelCooldownUntilRef.current) return;
+      wheelCooldownUntilRef.current = now + 720;
+      stepSlide(event.deltaY > 0 ? 1 : -1);
+    };
 
-    slideRefs.current.forEach((node) => {
-      if (node) observer.observe(node);
-    });
+    deck.addEventListener("wheel", handleWheel, { passive: false });
+    return () => deck.removeEventListener("wheel", handleWheel);
+  }, [lightboxIndex, ready, rsvpModalOpen, stepSlide]);
 
-    // Passive scroll fallback ensures iOS Safari / WebKit momentum scroll-snap always updates activeIndex & animations
-    let rafId: number | null = null;
-    const onDeckScroll = () => {
-      if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        const h = deck.clientHeight;
-        if (h <= 0) return;
-        const idx = Math.max(
-          0,
-          Math.min(MAJESTIC_MINANG_SLIDES.length - 1, Math.round(deck.scrollTop / h)),
-        );
-        setActiveIndex((prev) => (prev === idx ? prev : idx));
+  // Silky smooth bottom navbar: glides floating gold pill + cubic-bezier horizontal scroll centering
+  useEffect(() => {
+    if (!ready) return;
+    const list = navListRef.current;
+    const btn = navBtnRefs.current[activeIndex];
+    if (!list || !btn) return;
+
+    const updatePill = () => {
+      setNavPill({
+        left: btn.offsetLeft,
+        width: btn.offsetWidth,
+        ready: true,
       });
     };
-    deck.addEventListener("scroll", onDeckScroll, { passive: true });
+    updatePill();
 
+    const targetLeft = Math.max(
+      0,
+      Math.min(
+        list.scrollWidth - list.clientWidth,
+        btn.offsetLeft - (list.clientWidth - btn.offsetWidth) / 2,
+      ),
+    );
+    const startLeft = list.scrollLeft;
+    const delta = targetLeft - startLeft;
+
+    if (navScrollRafRef.current !== null) {
+      window.cancelAnimationFrame(navScrollRafRef.current);
+    }
+
+    if (Math.abs(delta) > 1) {
+      const duration = 520;
+      const startTime = performance.now();
+      const easeInOutCubic = (t: number) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      const animate = (now: number) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        list.scrollLeft = startLeft + delta * easeInOutCubic(progress);
+        if (progress < 1) {
+          navScrollRafRef.current = window.requestAnimationFrame(animate);
+        } else {
+          navScrollRafRef.current = null;
+        }
+      };
+      navScrollRafRef.current = window.requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", updatePill);
     return () => {
-      observer.disconnect();
-      deck.removeEventListener("scroll", onDeckScroll);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", updatePill);
+      if (navScrollRafRef.current !== null) {
+        window.cancelAnimationFrame(navScrollRafRef.current);
+        navScrollRafRef.current = null;
+      }
     };
-  }, []);
+  }, [activeIndex, ready]);
 
-  // Keep active bottom nav button smoothly centered in single-hand dock
+  // Preload gallery images only when the guest approaches or visits each gallery slide
   useEffect(() => {
     if (!opened) return;
-    const btn = navBtnRefs.current[activeIndex];
-    if (btn && typeof btn.scrollIntoView === "function") {
-      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    const toLoad: number[] = [];
+    for (const setIdx of [0, 1, 2]) {
+      const slideIndex = 9 + setIdx;
+      if (Math.abs(activeIndex - slideIndex) <= 1 && !loadedGallerySets[setIdx]) {
+        toLoad.push(setIdx);
+      }
     }
-  }, [activeIndex, opened]);
+    if (toLoad.length > 0) {
+      setLoadedGallerySets((prev) => {
+        const next = { ...prev };
+        for (const s of toLoad) next[s] = true;
+        return next;
+      });
+    }
+  }, [activeIndex, loadedGallerySets, opened]);
 
   // Countdown timer toward Akad Nikah
   useEffect(() => {
@@ -314,16 +408,16 @@ export function MajesticMinangSlideClient({
 
       if (event.key === "ArrowDown" || event.key === "PageDown") {
         event.preventDefault();
-        scrollToSlide(activeIndex + 1);
+        goToSlide(activeIndex + 1);
       } else if (event.key === "ArrowUp" || event.key === "PageUp") {
         event.preventDefault();
-        scrollToSlide(activeIndex - 1);
+        goToSlide(activeIndex - 1);
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, config.allGalleryPhotos.length, lightboxIndex, ready, rsvpModalOpen, scrollToSlide]);
+  }, [activeIndex, config.allGalleryPhotos.length, goToSlide, lightboxIndex, ready, rsvpModalOpen]);
 
   async function handleOpenInvitation() {
     if (opened) return;
@@ -462,14 +556,12 @@ export function MajesticMinangSlideClient({
     return (
       <section
         key={slideDef.id}
-        ref={(el) => {
-          slideRefs.current[slideIndex] = el;
-        }}
         className={`${styles.snapSlide} ${isMaroon ? styles.surfaceMaroon : styles.surfaceCream}`}
         data-slide-id={slideDef.id}
         data-slide-index={slideIndex}
         data-inview={activeIndex === slideIndex ? "true" : "false"}
         aria-label={slideDef.label}
+        aria-hidden={activeIndex !== slideIndex}
       >
         {isMaroon ? (
           <>
@@ -490,37 +582,43 @@ export function MajesticMinangSlideClient({
         <div className={styles.gallerySlideShell}>
           <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
             <p className={isMaroon ? styles.eyebrowLight : styles.eyebrowDark}>
-              Our Memories · {gallerySet?.label ?? `Album ${setIdx + 1}`}
+              Our Memories
             </p>
             <h2 className={isMaroon ? styles.headingLight : styles.headingDark}>
-              Galeri {setIdx + 1}
+              Galeri
             </h2>
           </header>
 
           <div
-            className={`${gridClass} ${styles.animScale} ${styles.d2}`}
+            className={gridClass}
             data-testid={`editorial-gallery-${setIdx + 1}`}
           >
-            {photos.map((photo, pIdx) => (
-              <button
-                key={`${photo.src}-${pIdx}`}
-                type="button"
-                className={`${styles.fixedTile} ${getFixedTileSpanClass(setIdx, pIdx)}`}
-                onClick={() => setLightboxIndex(photo.globalIndex)}
-                aria-label={`Lihat foto galeri ${photo.globalIndex + 1}`}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  loading="lazy"
-                  unoptimized={isRemoteUrl(photo.src)}
-                  sizes="(max-width: 959px) 46vw, 220px"
-                  className={styles.mosaicImg}
-                  style={{ objectPosition: photo.focalPosition }}
-                />
-              </button>
-            ))}
+            {photos.map((photo, pIdx) => {
+              const tileMotion = getGalleryTileMotion(setIdx, pIdx);
+              const shouldMountImg = Boolean(loadedGallerySets[setIdx] || activeIndex === slideIndex);
+              return (
+                <button
+                  key={`${photo.src}-${pIdx}`}
+                  type="button"
+                  className={`${styles.fixedTile} ${tileMotion.dirClass} ${getFixedTileSpanClass(setIdx, pIdx)}`}
+                  style={{ "--tile-delay": `${tileMotion.delayMs}ms` } as CSSProperties}
+                  onClick={() => setLightboxIndex(photo.globalIndex)}
+                  aria-label={`Lihat foto galeri ${photo.globalIndex + 1}`}
+                >
+                  {shouldMountImg && (
+                    <Image
+                      src={photo.src}
+                      alt={photo.alt}
+                      fill
+                      unoptimized={isRemoteUrl(photo.src)}
+                      sizes="(max-width: 959px) 46vw, 220px"
+                      className={styles.mosaicImg}
+                      style={{ objectPosition: photo.focalPosition }}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -661,18 +759,33 @@ export function MajesticMinangSlideClient({
           <div
             ref={deckRef}
             className={`${styles.snapDeck} ${!ready || rsvpModalOpen ? styles.snapDeckLocked : ""}`}
-            data-testid="vertical-snap-deck"
+            data-testid="fade-page-deck"
+            onTouchStart={(event) => {
+              if (!ready || rsvpModalOpen || lightboxIndex !== null) return;
+              const t = event.changedTouches[0];
+              if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+            }}
+            onTouchEnd={(event) => {
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              if (!start || !ready || rsvpModalOpen || lightboxIndex !== null) return;
+              const t = event.changedTouches[0];
+              if (!t) return;
+              const dy = start.y - t.clientY;
+              const dx = start.x - t.clientX;
+              if (Math.abs(dy) >= 36 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+                stepSlide(dy > 0 ? 1 : -1);
+              }
+            }}
           >
-            {/* ─── SLIDE 01: MAJESTIC MINANG OPENING VIDEO (R2) + OVAL CAMEO EMERGENCE ─── */}
+            {/* ─── SLIDE 01: MAJESTIC MINANG OPENING VIDEO (R2) + CLEAN TEXT ONLY (NO PHOTO!) ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[0] = el;
-              }}
               className={`${styles.snapSlide} ${styles.snapSlideHero} ${styles.surfaceOpening}`}
               data-slide-id="opening"
               data-slide-index={0}
               data-inview={activeIndex === 0 ? "true" : "false"}
               aria-label="Opening Video"
+              aria-hidden={activeIndex !== 0}
             >
               <video
                 ref={videoRef}
@@ -681,7 +794,7 @@ export function MajesticMinangSlideClient({
                 poster={`${ASSET}/01-sky-backdrop.webp`}
                 muted
                 playsInline
-                preload="auto"
+                preload="metadata"
                 tabIndex={-1}
                 aria-hidden="true"
               />
@@ -689,19 +802,13 @@ export function MajesticMinangSlideClient({
                 className={`${styles.heroOverlay} ${heroRevealed ? styles.heroOverlayVisible : ""}`}
                 aria-hidden={!heroRevealed}
               >
-                <div className={styles.heroOvalWrap}>
-                  <div className={styles.heroOvalClip}>
-                    <Image
-                      src={config.coverPhoto.src}
-                      alt={`Potret ${config.coupleNames}`}
-                      fill
-                      priority
-                      unoptimized={isRemoteUrl(config.coverPhoto.src)}
-                      sizes="160px"
-                      style={{ objectFit: "cover", objectPosition: config.coverPhoto.focalPosition }}
-                    />
-                  </div>
-                  <OrnateOvalFrameSvg className={styles.heroOvalSvg} />
+                <div className={styles.heroMonogramWrap}>
+                  <CoupleMonogram
+                    first={config.monogram.first}
+                    second={config.monogram.second}
+                    tone="gold"
+                    size={46}
+                  />
                 </div>
                 <p className={styles.heroKicker}>The Wedding Of</p>
                 <h2 className={styles.heroTitle}>
@@ -709,11 +816,12 @@ export function MajesticMinangSlideClient({
                   <span className={styles.heroAmp}>&amp;</span>
                   {config.couple.groom.shortName}
                 </h2>
-                <p className={styles.heroDate}>25 · 12 · 2026</p>
+                <div className={styles.heroDivider} aria-hidden="true" />
+                <p className={styles.heroDate}>{config.coverDateSummary}</p>
                 <button
                   type="button"
                   className={styles.scrollCueBtn}
-                  onClick={() => scrollToSlide(1)}
+                  onClick={() => goToSlide(1)}
                 >
                   <span>Gulir ke bawah</span>
                   <SlideIcon name="arrowDown" size={15} />
@@ -723,14 +831,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 02: SALAM PEMBUKA & 3-PHOTO CAPSULE ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[1] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceCream}`}
               data-slide-id="salam"
               data-slide-index={1}
               data-inview={activeIndex === 1 ? "true" : "false"}
               aria-label="Salam Pembuka"
+              aria-hidden={activeIndex !== 1}
             >
               <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
               <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
@@ -766,14 +872,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 03: QUOTES ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[2] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
               data-slide-id="quotes"
               data-slide-index={2}
               data-inview={activeIndex === 2 ? "true" : "false"}
               aria-label="Quotes"
+              aria-hidden={activeIndex !== 2}
             >
               <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
               <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
@@ -808,14 +912,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 04: MEMPELAI KANAN & KIRI (OFFICIAL PDF DATA + IG HANDLES) ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[3] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceCream}`}
               data-slide-id="couple"
               data-slide-index={3}
               data-inview={activeIndex === 3 ? "true" : "false"}
               aria-label="Mempelai"
+              aria-hidden={activeIndex !== 3}
             >
               <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
               <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
@@ -831,9 +933,11 @@ export function MajesticMinangSlideClient({
                 </header>
 
                 <div className={styles.coupleSideBySide} data-testid="couple-side-by-side">
-                  <span className={`${styles.coupleCenterAmp} ${styles.animScale} ${styles.d3}`} aria-hidden="true">
-                    &amp;
-                  </span>
+                  <div className={styles.coupleCenterAmpWrap} aria-hidden="true">
+                    <span className={`${styles.coupleCenterAmp} ${styles.animScale} ${styles.d3}`}>
+                      &amp;
+                    </span>
+                  </div>
 
                   {/* Left: Bride */}
                   <article className={`${styles.personCol} ${styles.animLeft} ${styles.d2}`} data-role="bride">
@@ -916,14 +1020,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 05: AKAD NIKAH ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[4] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
               data-slide-id="akad"
               data-slide-index={4}
               data-inview={activeIndex === 4 ? "true" : "false"}
               aria-label="Akad Nikah"
+              aria-hidden={activeIndex !== 4}
             >
               <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
               <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
@@ -972,14 +1074,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 06: RESEPSI PERNIKAHAN ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[5] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceCream}`}
               data-slide-id="resepsi"
               data-slide-index={5}
               data-inview={activeIndex === 5 ? "true" : "false"}
               aria-label="Resepsi Pernikahan"
+              aria-hidden={activeIndex !== 5}
             >
               <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
               <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
@@ -1019,14 +1119,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 07: MAPS & LOKASI ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[6] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
               data-slide-id="maps"
               data-slide-index={6}
               data-inview={activeIndex === 6 ? "true" : "false"}
               aria-label="Maps & Lokasi"
+              aria-hidden={activeIndex !== 6}
             >
               <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
               <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
@@ -1081,14 +1179,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 08: RSVP FIXED SLIDE (OPENS POP-UP MODAL WITH FORM + SCROLLABLE COMMENTS!) ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[7] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceCream}`}
               data-slide-id="rsvp"
               data-slide-index={7}
               data-inview={activeIndex === 7 ? "true" : "false"}
               aria-label="RSVP & Ucapan"
+              aria-hidden={activeIndex !== 7}
             >
               <Image src={`${ASSET}/05-golden-tree.webp`} alt="" width={888} height={935} className={styles.bgGoldenTree} aria-hidden="true" />
               <Image src={`${ASSET}/03-woodland-left.webp`} alt="" width={896} height={1200} className={styles.bgWoodlandLeft} aria-hidden="true" />
@@ -1144,14 +1240,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[8] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
               data-slide-id="gift"
               data-slide-index={8}
               data-inview={activeIndex === 8 ? "true" : "false"}
               aria-label="Tanda Kasih"
+              aria-hidden={activeIndex !== 8}
             >
               <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
               <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
@@ -1206,14 +1300,12 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 13: THANKS / PENUTUP ─── */}
             <section
-              ref={(el) => {
-                slideRefs.current[12] = el;
-              }}
               className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
               data-slide-id="thanks"
               data-slide-index={12}
               data-inview={activeIndex === 12 ? "true" : "false"}
               aria-label="Penutup"
+              aria-hidden={activeIndex !== 12}
             >
               <Image src={`${ASSET}/02-opening-curtain.webp`} alt="" width={768} height={1376} className={styles.bgCurtainTop} aria-hidden="true" />
               <Image src={`${ASSET}/14-floral-side-left.webp`} alt="" width={582} height={1342} className={styles.bgSideLeft} aria-hidden="true" />
@@ -1263,10 +1355,19 @@ export function MajesticMinangSlideClient({
             </section>
           </div>
 
-          {/* Single-Hand Bottom Navigation Dock (13 Slides, Safe-Area Aware) */}
+          {/* Single-Hand Bottom Navigation Dock with Sliding Gold Active Pill */}
           {ready && (
             <nav className={styles.bottomNavDock} aria-label="Navigasi slide undangan">
-              <div className={styles.bottomNavList}>
+              <div ref={navListRef} className={styles.bottomNavList}>
+                <span
+                  aria-hidden="true"
+                  className={styles.navActivePill}
+                  style={{
+                    transform: `translate3d(${navPill.left}px, 0, 0)`,
+                    width: `${navPill.width}px`,
+                    opacity: navPill.ready ? 1 : 0,
+                  }}
+                />
                 {MAJESTIC_MINANG_SLIDES.map((slide, idx) => {
                   const isActive = idx === activeIndex;
                   return (
@@ -1276,9 +1377,10 @@ export function MajesticMinangSlideClient({
                         navBtnRefs.current[idx] = el;
                       }}
                       type="button"
+                      data-nav-id={slide.id}
                       className={`${styles.navTab} ${isActive ? styles.navTabActive : ""}`}
                       aria-current={isActive ? "page" : undefined}
-                      onClick={() => scrollToSlide(idx)}
+                      onClick={() => goToSlide(idx)}
                     >
                       <SlideIcon name={slide.id} size={17} />
                       <span>{slide.navLabel}</span>

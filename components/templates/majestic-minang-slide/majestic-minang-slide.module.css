@@ -176,8 +176,8 @@
 
 .coverAmp {
   display: inline-block;
-  font-style: italic;
-  font-weight: 400;
+  font-style: normal;
+  font-weight: 500;
   color: var(--mms-gold-light);
   margin: 0 0.14em;
 }
@@ -324,39 +324,51 @@
 }
 
 .snapDeck {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-  scrollbar-width: none;
-}
-
-.snapDeck::-webkit-scrollbar {
-  display: none;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--mms-maroon-deep);
 }
 
 .snapDeckLocked {
-  overflow: hidden;
+  pointer-events: none;
 }
 
 .snapSlide {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 52px 16px 16px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.985);
+  transition:
+    opacity 580ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 580ms;
+  z-index: 1;
+}
+
+.snapSlide[data-inview="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+  transition:
+    opacity 660ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+  z-index: 4;
 }
 
 .snapSlideHero {
@@ -391,38 +403,41 @@
   color: var(--mms-ink-dark);
 }
 
-/* ─── CHOREOGRAPHED SCROLL-SNAP REVEAL ANIMATIONS ON EVERY SLIDE ─── */
+/* ─── SLOW & SILKY CHOREOGRAPHED PAGE-FADE REVEAL ANIMATIONS ON EVERY SLIDE ─── */
 .animItem {
   opacity: 0;
-  transform: translateY(22px) scale(0.97);
+  transform: translate3d(0, 26px, 0) scale(0.96);
   transition:
-    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 320ms ease 0ms,
+    transform 320ms ease 0ms;
   will-change: opacity, transform;
 }
 
 .animLeft {
   opacity: 0;
-  transform: translateX(-24px) scale(0.96);
+  transform: translate3d(-34px, 0, 0) scale(0.95);
   transition:
-    opacity 660ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 320ms ease 0ms,
+    transform 320ms ease 0ms;
+  will-change: opacity, transform;
 }
 
 .animRight {
   opacity: 0;
-  transform: translateX(24px) scale(0.96);
+  transform: translate3d(34px, 0, 0) scale(0.95);
   transition:
-    opacity 660ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 320ms ease 0ms,
+    transform 320ms ease 0ms;
+  will-change: opacity, transform;
 }
 
 .animScale {
   opacity: 0;
-  transform: scale(0.9);
+  transform: scale(0.88);
   transition:
-    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 320ms ease 0ms,
+    transform 320ms ease 0ms;
+  will-change: opacity, transform;
 }
 
 .snapSlide[data-inview="true"] .animItem,
@@ -431,13 +446,17 @@
 .snapSlide[data-inview="true"] .animScale {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 980ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 140ms),
+    transform 1120ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 140ms);
 }
 
-.d1 { transition-delay: 70ms; }
-.d2 { transition-delay: 170ms; }
-.d3 { transition-delay: 270ms; }
-.d4 { transition-delay: 370ms; }
-.d5 { transition-delay: 470ms; }
+.d1 { --anim-delay: 140ms; }
+.d2 { --anim-delay: 300ms; }
+.d3 { --anim-delay: 460ms; }
+.d4 { --anim-delay: 620ms; }
+.d5 { --anim-delay: 780ms; }
+.d6 { --anim-delay: 920ms; }
 
 @keyframes gentleFloat {
   0%, 100% { transform: translateY(0); }
@@ -449,7 +468,7 @@
   50% { transform: translateY(4px); }
 }
 
-/* ─── SLIDE 01: MAJESTIC MINANG OPENING VIDEO + OVAL CAMEO EMERGENCE ─── */
+/* ─── SLIDE 01: MAJESTIC MINANG OPENING VIDEO + CLEAN TEXT OVERLAY (NO PHOTO!) ─── */
 .heroVideo {
   position: absolute;
   inset: 0;
@@ -462,18 +481,19 @@
 .heroOverlay {
   position: relative;
   z-index: 4;
-  width: min(268px, 72%);
-  margin-top: clamp(74px, 12.5dvh, 118px);
+  width: min(266px, 70%);
+  margin-top: clamp(114px, 17.5dvh, 176px);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   opacity: 0;
-  transform: translateY(18px) scale(0.95);
+  transform: translateY(22px) scale(0.95);
   pointer-events: none;
   transition:
-    opacity 1000ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 1200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1250ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .heroOverlayVisible {
@@ -482,40 +502,15 @@
   pointer-events: auto;
 }
 
-.heroOvalWrap {
-  position: relative;
-  width: clamp(104px, 28vw, 134px);
-  aspect-ratio: 260 / 340;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 6px;
-}
-
-.heroOvalClip {
-  position: relative;
-  width: 81%;
-  height: 82%;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid rgba(246, 224, 168, 0.9);
-  box-shadow: 0 10px 24px -10px rgba(15, 3, 6, 0.78);
-  background: #2b0f14;
-}
-
-.heroOvalSvg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+.heroMonogramWrap {
+  margin-bottom: 8px;
 }
 
 .heroKicker {
-  margin: 2px 0 2px;
-  font-size: 0.62rem;
+  margin: 0 0 8px;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--mms-gold-light);
   text-shadow: 0 2px 8px rgba(24, 5, 9, 0.72);
@@ -524,24 +519,33 @@
 .heroTitle {
   margin: 0;
   font-family: var(--font-minang-display), Georgia, serif;
-  font-size: clamp(1.95rem, 7.8vw, 2.55rem);
+  font-size: clamp(2.55rem, 10vw, 3.25rem);
   font-weight: 600;
-  line-height: 1.02;
+  line-height: 0.98;
   color: #fff8ee;
   text-shadow: 0 3px 16px rgba(24, 5, 9, 0.78);
 }
 
 .heroAmp {
-  display: inline-block;
-  font-style: italic;
-  font-weight: 400;
+  display: block;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.54em;
+  line-height: 1.18;
   color: var(--mms-gold-light);
-  margin: 0 0.14em;
+  margin: 2px 0;
+}
+
+.heroDivider {
+  width: 68px;
+  height: 1.5px;
+  margin: 12px auto 11px;
+  background: linear-gradient(90deg, transparent, var(--mms-gold-light), transparent);
 }
 
 .heroDate {
-  margin: 6px 0 8px;
-  font-size: 0.72rem;
+  margin: 0 0 12px;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -887,26 +891,31 @@
   margin-top: 4px;
 }
 
-.coupleCenterAmp {
+.coupleCenterAmpWrap {
   position: absolute;
-  top: clamp(66px, 20vw, 88px);
+  top: clamp(78px, 23vw, 96px);
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 6;
-  width: 30px;
-  height: 30px;
+  pointer-events: none;
+}
+
+.coupleCenterAmp {
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: linear-gradient(135deg, #6b2433, #3f111b);
   border: 1.5px solid var(--mms-gold-light);
   color: var(--mms-gold-light);
   font-family: var(--font-minang-display), Georgia, serif;
-  font-style: italic;
-  font-size: 1rem;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1.02rem;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 6px 16px -4px rgba(24, 5, 9, 0.55);
-  pointer-events: none;
 }
 
 .personCol {
@@ -1537,11 +1546,36 @@
   background: #3a121b;
   cursor: pointer;
   box-shadow: 0 8px 18px -12px rgba(24, 5, 9, 0.55);
-  transition: transform 220ms ease;
+  opacity: 0;
+  transition:
+    opacity 300ms ease 0ms,
+    transform 300ms ease 0ms;
+  will-change: opacity, transform;
 }
 
-.fixedTile:hover {
+.tileFromLeft {
+  transform: translate3d(-44px, 10px, 0) scale(0.94);
+}
+
+.tileFromRight {
+  transform: translate3d(44px, 10px, 0) scale(0.94);
+}
+
+.tileFromBottom {
+  transform: translate3d(0, 32px, 0) scale(0.94);
+}
+
+.snapSlide[data-inview="true"] .fixedTile {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 980ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 180ms),
+    transform 1120ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 180ms);
+}
+
+.snapSlide[data-inview="true"] .fixedTile:hover {
   transform: scale(1.018);
+  transition: transform 240ms ease 0ms;
 }
 
 .colSpan1 { grid-column: span 1; }
@@ -1657,12 +1691,12 @@
 }
 
 .bottomNavList {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding-bottom: 2px;
 }
@@ -1671,7 +1705,27 @@
   display: none;
 }
 
+.navActivePill {
+  position: absolute;
+  top: 0;
+  bottom: 2px;
+  left: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3d78d 0%, #c8973f 100%);
+  border: 1px solid #fff2cc;
+  box-shadow: 0 6px 16px -6px rgba(15, 3, 6, 0.65);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease;
+  will-change: transform, width;
+}
+
 .navTab {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   min-width: 60px;
   min-height: 46px;
@@ -1679,7 +1733,7 @@
   border-radius: 12px;
   border: 1px solid transparent;
   background: transparent;
-  color: rgba(252, 240, 222, 0.82);
+  color: rgba(252, 240, 222, 0.84);
   font-family: inherit;
   font-size: 0.61rem;
   font-weight: 600;
@@ -1689,16 +1743,15 @@
   justify-content: center;
   gap: 3px;
   cursor: pointer;
-  scroll-snap-align: center;
-  transition: background 200ms ease, color 200ms ease;
+  transition:
+    color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .navTabActive {
-  background: linear-gradient(135deg, #f3d78d 0%, #c8973f 100%);
-  border-color: #fff2cc;
   color: #320c15;
   font-weight: 800;
-  box-shadow: 0 6px 14px -6px rgba(15, 3, 6, 0.65);
+  transform: translateY(-1px);
 }
 
 /* ─── GALLERY LIGHTBOX ─── */
@@ -1790,7 +1843,8 @@
   .animItem,
   .animLeft,
   .animRight,
-  .animScale {
+  .animScale,
+  .fixedTile {
     opacity: 1;
     transform: none;
     transition: none;

@@ -34,9 +34,9 @@ export const MAJESTIC_MINANG_SLIDES: readonly SlideDefinition[] = [
   { id: "maps", index: 6, label: "Lokasi & Maps", navLabel: "Maps", surface: "maroon" },
   { id: "rsvp", index: 7, label: "RSVP & Ucapan", navLabel: "RSVP", surface: "cream" },
   { id: "gift", index: 8, label: "Tanda Kasih", navLabel: "Gift", surface: "maroon" },
-  { id: "gallery-1", index: 9, label: "Our Memories I", navLabel: "Galeri 1", surface: "cream" },
-  { id: "gallery-2", index: 10, label: "Our Memories II", navLabel: "Galeri 2", surface: "maroon" },
-  { id: "gallery-3", index: 11, label: "Our Memories III", navLabel: "Galeri 3", surface: "cream" },
+  { id: "gallery-1", index: 9, label: "Galeri", navLabel: "Galeri", surface: "cream" },
+  { id: "gallery-2", index: 10, label: "Galeri", navLabel: "Galeri", surface: "maroon" },
+  { id: "gallery-3", index: 11, label: "Galeri", navLabel: "Galeri", surface: "cream" },
   { id: "thanks", index: 12, label: "Penutup", navLabel: "Thanks", surface: "maroon" },
 ] as const;
 
