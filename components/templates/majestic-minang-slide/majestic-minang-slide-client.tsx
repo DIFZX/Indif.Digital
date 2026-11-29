@@ -119,7 +119,7 @@ export function MajesticMinangSlideClient({
   const [opened, setOpened] = useState(initiallyOpened);
   const [heroRevealed, setHeroRevealed] = useState(initiallyOpened);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loadedGallerySets, setLoadedGallerySets] = useState<Record<number, boolean>>({});
+  const [maxVisitedIndex, setMaxVisitedIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [countdown, setCountdown] = useState([0, 0, 0, 0]);
   const [copiedAccountKey, setCopiedAccountKey] = useState<string | null>(null);
@@ -175,12 +175,15 @@ export function MajesticMinangSlideClient({
   const goToSlide = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, idx));
     setActiveIndex(clamped);
+    setMaxVisitedIndex((prev) => Math.max(prev, clamped));
   }, []);
 
   const stepSlide = useCallback((delta: number) => {
-    setActiveIndex((prev) =>
-      Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, prev + delta)),
-    );
+    setActiveIndex((prev) => {
+      const next = Math.max(0, Math.min(MAJESTIC_MINANG_SLIDES.length - 1, prev + delta));
+      setMaxVisitedIndex((m) => Math.max(m, next));
+      return next;
+    });
   }, []);
 
   // Ensure iOS Safari recognizes inline muted attributes directly on the opening video node
@@ -341,25 +344,6 @@ export function MajesticMinangSlideClient({
       }
     };
   }, [activeIndex, ready]);
-
-  // Preload gallery images only when the guest approaches or visits each gallery slide
-  useEffect(() => {
-    if (!opened) return;
-    const toLoad: number[] = [];
-    for (const setIdx of [0, 1, 2]) {
-      const slideIndex = 9 + setIdx;
-      if (Math.abs(activeIndex - slideIndex) <= 1 && !loadedGallerySets[setIdx]) {
-        toLoad.push(setIdx);
-      }
-    }
-    if (toLoad.length > 0) {
-      setLoadedGallerySets((prev) => {
-        const next = { ...prev };
-        for (const s of toLoad) next[s] = true;
-        return next;
-      });
-    }
-  }, [activeIndex, loadedGallerySets, opened]);
 
   // Countdown timer toward Akad Nikah
   useEffect(() => {
@@ -595,7 +579,7 @@ export function MajesticMinangSlideClient({
           >
             {photos.map((photo, pIdx) => {
               const tileMotion = getGalleryTileMotion(setIdx, pIdx);
-              const shouldMountImg = Boolean(loadedGallerySets[setIdx] || activeIndex === slideIndex);
+              const shouldMountImg = opened && (maxVisitedIndex >= slideIndex - 1 || activeIndex === slideIndex);
               return (
                 <button
                   key={`${photo.src}-${pIdx}`}
@@ -1152,23 +1136,23 @@ export function MajesticMinangSlideClient({
                           <span>Lokasi {evt.title}</span>
                         </span>
                         <p className={styles.venueNameBold}>{evt.venueName}</p>
-                        <p className={styles.venueAddressRegular} style={{ marginBottom: 10 }}>
-                          {evt.venueAddress}
+                        <p className={styles.venueAddressRegular}>{evt.venueAddress}</p>
+                        <p className={styles.mapScheduleMeta}>
+                          {evt.dateLabel} · {evt.timeLabel}
                         </p>
-                        <a
-                          href={evt.mapsUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={styles.goldCtaBtn}
-                          style={{ minHeight: 38, padding: "7px 18px", fontSize: "0.7rem" }}
-                        >
-                          <SlideIcon name="mapPin" size={14} />
-                          <span>Buka Google Maps</span>
-                        </a>
-                        {!evt.mapsIsOfficialPin && (
-                          <p className={styles.mapPendingHint}>
-                            Tautan pencarian alamat sementara (menunggu pin koordinat resmi).
-                          </p>
+                        {evt.mapsUrl && (
+                          <div className={styles.mapBtnWrap}>
+                            <a
+                              href={evt.mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={styles.goldCtaBtn}
+                              style={{ minHeight: 38, padding: "7px 20px", fontSize: "0.7rem" }}
+                            >
+                              <SlideIcon name="mapPin" size={14} />
+                              <span>Buka Google Maps</span>
+                            </a>
+                          </div>
                         )}
                       </div>
                     </article>
@@ -1265,26 +1249,43 @@ export function MajesticMinangSlideClient({
                   {config.gift.accounts.map((acc, idx) => {
                     const key = `${acc.bank}-${acc.account_number}-${idx}`;
                     const isCopied = copiedAccountKey === key;
+                    const logoUrl = config.gift.bankLogos[acc.bank.trim().toUpperCase()] ?? null;
                     return (
                       <article
                         key={key}
-                        className={`${styles.giftBankCard} ${styles.animItem} ${
+                        className={`${styles.royalCard} ${styles.giftBankCard} ${styles.animItem} ${
                           idx === 0 ? styles.d2 : styles.d3
                         }`}
                       >
-                        <BankLogoBadge bank={acc.bank} />
-                        <div className={styles.giftBankRight}>
-                          <strong className={styles.giftAccNumber}>{acc.account_number}</strong>
-                          <button
-                            type="button"
-                            className={styles.giftCopyBtn}
-                            onClick={() => handleCopyBankAccount(acc.account_number, key)}
-                            aria-label={`Salin nomor rekening ${acc.bank} atas nama ${acc.account_name}`}
-                          >
-                            <SlideIcon name={isCopied ? "check" : "copy"} size={14} />
-                            <span>{isCopied ? "Rekening Tersalin" : "Salin Rekening"}</span>
-                          </button>
-                          <p className={styles.giftAccName}>{acc.account_name}</p>
+                        <span className={styles.royalCardInnerLine} aria-hidden="true" />
+                        <div className={styles.giftBankBody}>
+                          {logoUrl ? (
+                            <div className={styles.giftLogoWrap}>
+                              <Image
+                                src={logoUrl}
+                                alt={`Logo Bank ${acc.bank}`}
+                                width={140}
+                                height={44}
+                                unoptimized={isRemoteUrl(logoUrl)}
+                                className={styles.giftLogoImg}
+                              />
+                            </div>
+                          ) : (
+                            <BankLogoBadge bank={acc.bank} />
+                          )}
+                          <div className={styles.giftBankRight}>
+                            <strong className={styles.giftAccNumber}>{acc.account_number}</strong>
+                            <button
+                              type="button"
+                              className={styles.giftCopyBtn}
+                              onClick={() => handleCopyBankAccount(acc.account_number, key)}
+                              aria-label={`Salin nomor rekening ${acc.bank} atas nama ${acc.account_name}`}
+                            >
+                              <SlideIcon name={isCopied ? "check" : "copy"} size={14} />
+                              <span>{isCopied ? "Rekening Tersalin" : "Salin Rekening"}</span>
+                            </button>
+                            <p className={styles.giftAccName}>{acc.account_name}</p>
+                          </div>
                         </div>
                       </article>
                     );

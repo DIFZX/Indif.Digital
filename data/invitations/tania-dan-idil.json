@@ -93,6 +93,10 @@
     "reception_venue_name": "Auditorium dan PKM UIN Batusangkar Kampus 2",
     "reception_venue_address": "Tabek, Kec. Pariangan, Kab. Tanah Datar, Sumatera Barat",
     "reception_maps_url": "https://maps.app.goo.gl/tY15rcavfMuLEHza9?g_st=ic",
+    "bank_logos": {
+      "BNI": "r2://drafts/tania-dan-idil/photos/logo-bni-7659fd997f29.webp",
+      "BCA": "r2://drafts/tania-dan-idil/photos/logo-bca-3aac990594be.webp"
+    },
     "gift_title": "Tanda Kasih",
     "gift_description": "Terima kasih telah menambah semangat kegembiraan pernikahan kami dengan kehadiran dan hadiah indah Anda.",
     "gallery_sets": [

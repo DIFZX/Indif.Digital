@@ -1085,19 +1085,23 @@
 }
 
 .venueNameBold {
-  margin: 0 0 5px;
-  font-size: clamp(0.92rem, 3.6vw, 1.02rem);
+  margin: 0 auto 6px;
+  max-width: 280px;
+  font-size: clamp(0.92rem, 3.6vw, 1rem);
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.36;
   color: #ffffff;
+  text-wrap: balance;
 }
 
 .venueAddressRegular {
-  margin: 0 0 14px;
-  font-size: 0.78rem;
+  margin: 0 auto 12px;
+  max-width: 296px;
+  font-size: 0.77rem;
   font-weight: 400;
   line-height: 1.5;
   color: var(--mms-ink-ivory-soft);
+  text-wrap: balance;
 }
 
 /* ─── SLIDE 07: MAPS (2 LOKASI RINGKAS FIXED 1 SCREEN) ─── */
@@ -1105,33 +1109,46 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  margin-top: 6px;
 }
 
 .mapCard {
-  padding: 14px 16px;
+  padding: 18px 18px 16px;
 }
 
 .mapTag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: rgba(216, 178, 97, 0.16);
-  border: 1px solid rgba(246, 224, 168, 0.42);
+  border: 1px solid rgba(246, 224, 168, 0.44);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--mms-gold-light);
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
-.mapPendingHint {
-  margin: 6px 0 0;
-  font-size: 0.64rem;
-  color: rgba(246, 224, 168, 0.78);
+.mapScheduleMeta {
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(34, 8, 14, 0.46);
+  border: 1px solid rgba(216, 178, 97, 0.34);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--mms-gold-light);
+}
+
+.mapBtnWrap {
+  margin-top: 12px;
 }
 
 /* ─── SLIDE 08: RSVP FIXED SLIDE (NO INLINE COMMENTS -> OPENS POP-UP MODAL!) ─── */
@@ -1427,30 +1444,50 @@
   box-shadow: 0 10px 22px -6px rgba(15, 3, 6, 0.72);
 }
 
-/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH ─── */
+/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH (MATCHING ROYAL CARD DOUBLE-GOLD + DASHED BORDER) ─── */
 .giftStack {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 13px;
+  margin-top: 12px;
 }
 
 .giftBankCard {
-  padding: 16px 15px;
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 20% 20%, rgba(138, 56, 72, 0.46) 0%, rgba(62, 18, 28, 0.96) 76%),
-    linear-gradient(160deg, #642634 0%, #3d111b 100%);
-  border: 1.8px solid var(--mms-gold);
-  box-shadow:
-    0 16px 32px -16px rgba(15, 3, 6, 0.65),
-    inset 0 0 0 4px rgba(42, 11, 18, 0.72);
+  padding: 18px 18px;
+  text-align: left;
+}
+
+.giftBankBody {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 14px;
   align-items: center;
-  text-align: left;
+}
+
+.giftLogoWrap {
+  width: 92px;
+  height: 50px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid rgba(216, 178, 97, 0.56);
+  box-shadow: 0 6px 14px -8px rgba(15, 3, 6, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.giftLogoImg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .giftBankRight {

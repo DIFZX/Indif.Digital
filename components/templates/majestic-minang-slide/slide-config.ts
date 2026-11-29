@@ -48,7 +48,7 @@ export type SlideEventDetail = {
   timeLabel: string;
   venueName: string;
   venueAddress: string;
-  mapsUrl: string;
+  mapsUrl: string | null;
   mapsIsOfficialPin: boolean;
   startsAtIso: string;
   endsAtIso: string;
@@ -117,6 +117,7 @@ export type MajesticMinangSlideConfig = {
     title: string;
     description: string;
     accounts: Required<GiftAccount>[];
+    bankLogos: Record<string, string>;
   };
   gallerySets: SlideGallerySet[];
   allGalleryPhotos: SlideGalleryPhoto[];
@@ -308,9 +309,6 @@ export function parseMajesticMinangSlideConfig(
   const akadVenueName = invitation.venue_name || "";
   const akadVenueAddress = invitation.venue_address || "";
   const akadMapsOverride = asString(ov.akad_maps_url);
-  const akadFallbackSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${akadVenueName}, ${akadVenueAddress}`,
-  )}`;
 
   const akad: SlideEventDetail = {
     id: "akad",
@@ -320,7 +318,7 @@ export function parseMajesticMinangSlideConfig(
     timeLabel: invitation.ceremony_time || "Pukul 08.00 WIB – Selesai",
     venueName: akadVenueName,
     venueAddress: akadVenueAddress,
-    mapsUrl: akadMapsOverride || akadFallbackSearch,
+    mapsUrl: akadMapsOverride || null,
     mapsIsOfficialPin: Boolean(akadMapsOverride),
     startsAtIso: asString(ov.ceremony_starts_at, `${akadDateIso}T08:00:00+07:00`),
     endsAtIso: asString(ov.ceremony_ends_at, `${akadDateIso}T11:00:00+07:00`),
@@ -331,9 +329,6 @@ export function parseMajesticMinangSlideConfig(
   const resepsiVenueAddress = asString(ov.reception_venue_address, akadVenueAddress);
   const resepsiMapsOverride =
     asString(ov.reception_maps_url) || asString(invitation.maps_url);
-  const resepsiFallbackSearch = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${resepsiVenueName}, ${resepsiVenueAddress}`,
-  )}`;
 
   const resepsi: SlideEventDetail = {
     id: "resepsi",
@@ -343,11 +338,21 @@ export function parseMajesticMinangSlideConfig(
     timeLabel: invitation.reception_time || "Pukul 10.00–17.00 WIB",
     venueName: resepsiVenueName,
     venueAddress: resepsiVenueAddress,
-    mapsUrl: resepsiMapsOverride || resepsiFallbackSearch,
+    mapsUrl: resepsiMapsOverride || null,
     mapsIsOfficialPin: Boolean(resepsiMapsOverride),
     startsAtIso: asString(ov.reception_starts_at, `${resepsiDateIso}T10:00:00+07:00`),
     endsAtIso: asString(ov.reception_ends_at, `${resepsiDateIso}T17:00:00+07:00`),
   };
+
+  const bankLogos: Record<string, string> = {};
+  if (ov.bank_logos && typeof ov.bank_logos === "object" && !Array.isArray(ov.bank_logos)) {
+    for (const [bankKey, rawPath] of Object.entries(ov.bank_logos as Record<string, unknown>)) {
+      if (typeof rawPath === "string" && rawPath.trim()) {
+        const resolved = resolveMediaUrl(rawPath.trim());
+        if (resolved) bankLogos[bankKey.trim().toUpperCase()] = resolved;
+      }
+    }
+  }
 
   const rawAccounts =
     Array.isArray(invitation.gift_info?.accounts) && invitation.gift_info.accounts.length > 0
@@ -428,6 +433,7 @@ export function parseMajesticMinangSlideConfig(
         "Terima kasih telah menambah semangat kegembiraan pernikahan kami dengan kehadiran dan hadiah indah Anda.",
       ),
       accounts,
+      bankLogos,
     },
     gallerySets: parsedSets,
     allGalleryPhotos,
