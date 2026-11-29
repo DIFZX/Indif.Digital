@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { isTemplateCategory } from "@/lib/catalog-settings";
 import {
   getInvitationExpiryState,
-  isLegacyProtectedSlug,
+  isInvitationRecordLocked,
   LEGACY_PROTECTED_SLUGS,
 } from "@/lib/invitation-rules";
 import { getR2ManifestStats } from "@/lib/media/manifest";
@@ -84,9 +84,7 @@ export default async function AdminPage({
   const maintenanceTemplates = activeTemplates.filter((t) => t.catalog_status === "maintenance").length;
 
   const publishedInvitations = invitations.filter((inv) => inv.status === "published");
-  const legacyInvitations = invitations.filter(
-    (inv) => inv.is_legacy_protected || isLegacyProtectedSlug(inv.slug),
-  );
+  const legacyInvitations = invitations.filter((inv) => isInvitationRecordLocked(inv));
   const draftInvitations = invitations.filter((inv) => inv.status === "draft");
   const expiringSoonCount = publishedInvitations.filter(
     (inv) => getInvitationExpiryState(inv.expires_at) === "expiring_soon",
@@ -124,9 +122,9 @@ export default async function AdminPage({
         </div>
         <div className={styles.headerActions}>
           <span className={styles.livePill}>Multi-Owner Aktif · {todayLabel}</span>
-          <Link href="/admin/customers" className={styles.primaryBtn}>
+          <Link href="/admin/invitations/new" className={styles.primaryBtn}>
             <AdminIcon name="plus" />
-            <span>Tambah Pelanggan</span>
+            <span>Buat Undangan Baru</span>
           </Link>
         </div>
       </header>
@@ -162,7 +160,7 @@ export default async function AdminPage({
           </span>
           <div>
             <small>Total Pelanggan</small>
-            <strong>{customerCount === null ? "—" : customerCount}</strong>
+            <strong>{customerCount === null ? "0" : customerCount}</strong>
             <span className={styles.kpiHint}>
               {expiringSoonCount > 0
                 ? `${expiringSoonCount} undangan segera berakhir`
@@ -239,8 +237,8 @@ export default async function AdminPage({
         <section className={styles.panel} aria-labelledby="legacy-protection-title">
           <div className={styles.panelHeader}>
             <div>
-              <h2 id="legacy-protection-title">Proteksi 4 Undangan Production Lama</h2>
-              <p>Terkunci permanen (read-only) — media lokal, RSVP, dan KEY tidak diubah.</p>
+              <h2 id="legacy-protection-title">Proteksi Undangan Production Lama</h2>
+              <p>Tiga undangan legacy dikunci permanen, sedangkan Putri &amp; AL memiliki alur migrasi terisolasi.</p>
             </div>
             <Link href="/admin/invitations?filter=legacy" className={styles.panelLink}>
               Lihat semua <AdminIcon name="arrowRight" />

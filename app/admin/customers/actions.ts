@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import { REGISTERED_TEMPLATE_SLUGS } from "@/lib/template-capabilities";
 
 export type CustomerActionState = {
   success?: boolean;
@@ -18,13 +19,35 @@ const customerPayloadSchema = z.object({
   whatsappPhone: z
     .string()
     .trim()
-    .regex(/^[0-9+() -]{8,24}$/, "Masukkan nomor WhatsApp yang valid (8–24 digit)."),
+    .regex(/^[0-9+() -]{8,24}$/, "Masukkan nomor WhatsApp yang valid (8-24 digit)."),
   email: z
     .string()
     .trim()
     .max(160)
     .refine((val) => val === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Format email tidak valid."),
   notes: z.string().trim().max(2000).optional().default(""),
+  orderDate: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), "Format tanggal pemesanan tidak valid."),
+  workStatus: z
+    .enum(["new", "in_progress", "review", "published", "completed", "cancelled"])
+    .optional()
+    .default("new"),
+  orderedTemplateSlug: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || REGISTERED_TEMPLATE_SLUGS.includes(val), "Template pilihan tidak terdaftar."),
+  packageTier: z
+    .enum(["3_months", "6_months", "12_months", "lifetime", "custom"])
+    .optional()
+    .default("12_months"),
+  paymentStatus: z
+    .enum(["unpaid", "dp", "paid", "refunded"])
+    .optional()
+    .default("unpaid"),
 });
 
 function normalizeWhatsapp(raw: string): string {
@@ -55,6 +78,11 @@ export async function saveCustomer(
     whatsappPhone: formData.get("whatsappPhone"),
     email: formData.get("email") ?? "",
     notes: formData.get("notes") ?? "",
+    orderDate: String(formData.get("orderDate") ?? "").trim() || undefined,
+    workStatus: String(formData.get("workStatus") ?? "").trim() || "new",
+    orderedTemplateSlug: String(formData.get("orderedTemplateSlug") ?? "").trim() || undefined,
+    packageTier: String(formData.get("packageTier") ?? "").trim() || "12_months",
+    paymentStatus: String(formData.get("paymentStatus") ?? "").trim() || "unpaid",
   });
 
   if (!parsed.success) {
@@ -62,23 +90,42 @@ export async function saveCustomer(
   }
 
   const { supabase, profile } = auth.admin;
-  const payload = {
+  const basicPayload = {
     full_name: parsed.data.fullName,
     whatsapp_phone: normalizeWhatsapp(parsed.data.whatsappPhone),
     email: parsed.data.email || null,
     notes: parsed.data.notes,
   };
+  const extendedPayload = {
+    ...basicPayload,
+    order_date: parsed.data.orderDate || new Date().toISOString().slice(0, 10),
+    work_status: parsed.data.workStatus,
+    ordered_template_slug: parsed.data.orderedTemplateSlug || null,
+    package_tier: parsed.data.packageTier,
+    payment_status: parsed.data.paymentStatus,
+  };
 
   if (rawId) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("customers")
-      .update(payload)
+      .update(extendedPayload)
       .eq("id", rawId)
       .select("id")
       .maybeSingle();
 
+    if (error && String(error.message ?? "").includes("order_date")) {
+      const fallback = await supabase
+        .from("customers")
+        .update(basicPayload)
+        .eq("id", rawId)
+        .select("id")
+        .maybeSingle();
+      data = fallback.data;
+      error = fallback.error;
+    }
+
     if (error || !data) {
-      return { error: "Perubahan pelanggan belum berhasil disimpan. Pastikan migrasi Fase 1 sudah aktif." };
+      return { error: "Perubahan pelanggan belum berhasil disimpan." };
     }
 
     await recordAdminAudit(supabase, {
@@ -87,7 +134,12 @@ export async function saveCustomer(
       action: "update_customer",
       entityType: "customer",
       entityId: rawId,
-      metadata: { username: profile.username, full_name: payload.full_name },
+      metadata: {
+        username: profile.username,
+        full_name: extendedPayload.full_name,
+        work_status: extendedPayload.work_status,
+        payment_status: extendedPayload.payment_status,
+      },
     });
 
     revalidatePath("/admin/customers");
@@ -95,14 +147,24 @@ export async function saveCustomer(
     return { success: true, message: "Data pelanggan berhasil diperbarui." };
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("customers")
-    .insert({ ...payload, created_by: profile.id })
+    .insert({ ...extendedPayload, created_by: profile.id })
     .select("id")
     .single();
 
+  if (error && String(error.message ?? "").includes("order_date")) {
+    const fallback = await supabase
+      .from("customers")
+      .insert({ ...basicPayload, created_by: profile.id })
+      .select("id")
+      .single();
+    data = fallback.data;
+    error = fallback.error;
+  }
+
   if (error || !data) {
-    return { error: "Pelanggan baru belum berhasil disimpan. Pastikan migrasi Fase 1 sudah aktif." };
+    return { error: "Pelanggan baru belum berhasil disimpan." };
   }
 
   await recordAdminAudit(supabase, {
@@ -111,7 +173,11 @@ export async function saveCustomer(
     action: "create_customer",
     entityType: "customer",
     entityId: data.id,
-    metadata: { username: profile.username, full_name: payload.full_name },
+    metadata: {
+      username: profile.username,
+      full_name: extendedPayload.full_name,
+      payment_status: extendedPayload.payment_status,
+    },
   });
 
   revalidatePath("/admin/customers");

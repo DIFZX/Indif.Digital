@@ -235,6 +235,8 @@ test("Owner API route (/admin/api/owner/customers) enforces 401/403/200 and bloc
   let authState = { status: "unauthenticated" };
   const route = await loadTs("app/admin/api/owner/customers/route.ts", {
     "@/lib/admin-auth": { getOwnerAdmin: async () => authState },
+    "@/lib/admin-audit": { recordAdminAudit: async () => true },
+    "@/lib/template-capabilities": { REGISTERED_TEMPLATE_SLUGS: ["greeny-flowers"] },
   });
 
   // Cross-site blocked
@@ -284,6 +286,7 @@ test("Customer server actions block Sales before touching DB and record Owner au
   const actions = await loadTs("app/admin/customers/actions.ts", {
     "next/cache": { revalidatePath: () => {} },
     "@/lib/admin-auth": { getOwnerAdmin: async () => authState },
+    "@/lib/template-capabilities": { REGISTERED_TEMPLATE_SLUGS: ["greeny-flowers"] },
     "@/lib/admin-audit": {
       recordAdminAudit: async (_sb, entry) => {
         auditEvents.push(entry);

@@ -253,8 +253,23 @@ export function extractMediaUrisFromRecord(record: Record<string, unknown> | nul
 
   const overrides = record.theme_overrides;
   if (overrides && typeof overrides === "object") {
-    const videoVal = (overrides as Record<string, unknown>).opening_video_path;
-    if (typeof videoVal === "string" && videoVal.trim()) uris.add(videoVal.trim());
+    for (const key of [
+      "opening_video_path",
+      "opening_video_mp4",
+      "opening_video_webm",
+      "opening_poster_path",
+      "save_date_photo",
+    ]) {
+      const val = (overrides as Record<string, unknown>)[key];
+      if (typeof val === "string" && val.trim()) uris.add(val.trim());
+    }
+  }
+
+  const workingDraft = record.working_draft;
+  if (workingDraft && typeof workingDraft === "object" && !Array.isArray(workingDraft)) {
+    for (const nested of extractMediaUrisFromRecord(workingDraft as Record<string, unknown>)) {
+      uris.add(nested);
+    }
   }
 
   return uris;

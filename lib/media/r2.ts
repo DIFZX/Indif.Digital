@@ -752,3 +752,34 @@ export async function deleteMediaObjectFromBucket(
     }),
   );
 }
+
+/**
+ * Lists objects inside `indifdigital-media-private` under `drafts/` (or `drafts/<slug>/`)
+ * for safe orphan-cleanup dry-run & verification.
+ */
+export async function listPrivateDraftObjects(
+  prefix = "drafts/",
+  maxKeys = 500,
+  config: R2ServerConfig = getR2ServerConfig(),
+) {
+  assertServerOnly();
+  const safePrefix = assertSafeObjectKey(prefix);
+  if (safePrefix !== "drafts" && !safePrefix.startsWith("drafts/")) {
+    throw new Error("Pencarian objek privat hanya diizinkan pada prefix drafts/.");
+  }
+  const normalizedPrefix = safePrefix === "drafts" ? "drafts/" : safePrefix;
+  const client = createR2Client(config);
+  const res = await client.send(
+    new ListObjectsV2Command({
+      Bucket: config.privateBucketName,
+      Prefix: normalizedPrefix,
+      MaxKeys: Math.min(Math.max(1, maxKeys), 1000),
+    }),
+  );
+  return (res.Contents ?? []).map((item) => ({
+    key: item.Key ?? "",
+    bytes: item.Size ?? 0,
+    lastModified: item.LastModified?.toISOString() ?? null,
+    etag: item.ETag?.replaceAll('"', "") ?? null,
+  }));
+}

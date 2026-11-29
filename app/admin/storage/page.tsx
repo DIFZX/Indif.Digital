@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
 import { requireOwner } from "@/lib/admin-auth";
-import { CATALOG_DEMO_SLUGS, isLegacyProtectedSlug } from "@/lib/invitation-rules";
+import { CATALOG_DEMO_SLUGS, isInvitationRecordLocked } from "@/lib/invitation-rules";
 import {
   DEFAULT_R2_BUCKET_NAME,
   DEFAULT_R2_PRIVATE_BUCKET_NAME,
@@ -68,12 +68,7 @@ export default async function AdminStoragePage() {
     : ((assetsRes.data ?? []) as InvitationMediaAsset[]);
 
   const uploadableInvitations: UploadableInvitationOption[] = (invitationsRes.data ?? [])
-    .filter(
-      (inv) =>
-        !inv.is_legacy_protected &&
-        !isLegacyProtectedSlug(inv.slug) &&
-        !DEMO_SLUGS.has(inv.slug),
-    )
+    .filter((inv) => !isInvitationRecordLocked(inv) && !DEMO_SLUGS.has(inv.slug))
     .map((inv) => ({
       id: inv.id,
       slug: inv.slug,
