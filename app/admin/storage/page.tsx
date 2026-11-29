@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
 import { requireOwner } from "@/lib/admin-auth";
+import { CATALOG_DEMO_SLUGS, isLegacyProtectedSlug } from "@/lib/invitation-rules";
 import {
   DEFAULT_R2_BUCKET_NAME,
   DEFAULT_R2_PRIVATE_BUCKET_NAME,
   DEFAULT_R2_PUBLIC_BASE_URL,
 } from "@/lib/media/config";
 import { getR2ManifestStats } from "@/lib/media/manifest";
+import type { InvitationMediaAsset } from "@/lib/types";
 import { AdminIcon } from "../admin-icons";
 import { AdminShell } from "../admin-shell";
+import { MediaWorkbench, type UploadableInvitationOption } from "./media-workbench";
 import styles from "../workspace.module.css";
 
 export const metadata: Metadata = {
-  title: `Monitoring Storage R2 | ${BRAND.name}`,
+  title: `Monitoring & Media Storage R2 | ${BRAND.name}`,
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
@@ -27,6 +30,7 @@ type StorageSummaryRow = {
 };
 
 const R2_FREE_TIER_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
+const DEMO_SLUGS = new Set<string>(CATALOG_DEMO_SLUGS);
 
 function formatSize(bytes: number): string {
   if (bytes <= 0) return "0 MB";
@@ -38,11 +42,44 @@ function formatSize(bytes: number): string {
 export default async function AdminStoragePage() {
   const { supabase, profile } = await requireOwner();
   const manifestStats = getR2ManifestStats();
-  const summaryRes = await supabase.rpc("get_r2_storage_summary");
 
+  const [summaryRes, assetsRes, invitationsRes] = await Promise.all([
+    supabase.rpc("get_r2_storage_summary"),
+    supabase
+      .from("invitation_media_assets")
+      .select(
+        "id, invitation_id, slot, kind, visibility, r2_bucket, r2_key, content_type, size_bytes, sha256, status, created_at, updated_at",
+      )
+      .neq("status", "deleted")
+      .order("created_at", { ascending: false })
+      .limit(60),
+    supabase
+      .from("invitations")
+      .select("id, slug, status, bride_short_name, groom_short_name, is_legacy_protected")
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const migrationPending = Boolean(assetsRes.error);
   const dynamicRows: StorageSummaryRow[] = Array.isArray(summaryRes.data)
     ? (summaryRes.data as StorageSummaryRow[])
     : [];
+  const initialAssets: InvitationMediaAsset[] = assetsRes.error
+    ? []
+    : ((assetsRes.data ?? []) as InvitationMediaAsset[]);
+
+  const uploadableInvitations: UploadableInvitationOption[] = (invitationsRes.data ?? [])
+    .filter(
+      (inv) =>
+        !inv.is_legacy_protected &&
+        !isLegacyProtectedSlug(inv.slug) &&
+        !DEMO_SLUGS.has(inv.slug),
+    )
+    .map((inv) => ({
+      id: inv.id,
+      slug: inv.slug,
+      label: `${inv.bride_short_name} & ${inv.groom_short_name}`,
+      status: inv.status,
+    }));
 
   const publicDynamicBytes = dynamicRows
     .filter((r) => r.r2_bucket === DEFAULT_R2_BUCKET_NAME)
@@ -67,9 +104,10 @@ export default async function AdminStoragePage() {
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.kicker}>Infrastruktur / Cloudflare R2</p>
-          <h1>Monitoring Storage R2</h1>
+          <h1>Monitoring &amp; Pengelolaan Storage R2</h1>
           <p className={styles.pageSubtitle}>
-            Pantau pemakaian dua bucket Cloudflare R2 terpisah: media publik (katalog + klien terbit) dan media draft/privat.
+            Unggah media draft ke bucket privat, pratinjau dengan signed URL singkat, publikasikan ke CDN publik, dan
+            pantau pemakaian kuota Cloudflare R2.
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -127,16 +165,29 @@ export default async function AdminStoragePage() {
         </article>
       </section>
 
+      <MediaWorkbench
+        invitations={uploadableInvitations}
+        initialAssets={initialAssets}
+        migrationPending={migrationPending}
+      />
+
       <section className={styles.panel} style={{ marginBottom: 20 }}>
         <div className={styles.panelHeader}>
           <div>
             <h2>Kuota Cloudflare R2 Standard (Gratis 10 GB / Bulan, Egress Rp 0)</h2>
             <p>
-              Domain publik: <code>{DEFAULT_R2_PUBLIC_BASE_URL}</code> · Bucket privat tidak terhubung ke domain publik mana pun.
+              Domain publik: <code>{DEFAULT_R2_PUBLIC_BASE_URL}</code> · Bucket privat tidak terhubung ke domain publik
+              mana pun.
             </p>
           </div>
         </div>
-        <div className={styles.storageMeter} role="progressbar" aria-valuenow={Math.round(usagePercent)} aria-valuemin={0} aria-valuemax={100}>
+        <div
+          className={styles.storageMeter}
+          role="progressbar"
+          aria-valuenow={Math.round(usagePercent)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <span style={{ width: `${Math.max(1.5, usagePercent)}%` }} />
         </div>
         <small className={styles.cellSub}>
@@ -148,9 +199,7 @@ export default async function AdminStoragePage() {
         <div className={styles.panelHeader}>
           <div>
             <h2>Rincian Objek per Bucket &amp; Kategori</h2>
-            <p>
-              Aset katalog/demo hasil migrasi Opsi A ditambah seluruh aset pelanggan dinamis (upload langsung dibuka pada Fase 3).
-            </p>
+            <p>Aset katalog/demo hasil migrasi Opsi A ditambah seluruh aset pelanggan dinamis.</p>
           </div>
         </div>
 

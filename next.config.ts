@@ -24,10 +24,10 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDevelopment ? " 'unsafe-eval'" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  `img-src 'self' data: blob:${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
-  `media-src 'self' blob:${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
+  `img-src 'self' data: blob: https://*.r2.cloudflarestorage.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
+  `media-src 'self' blob: https://*.r2.cloudflarestorage.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://*.r2.cloudflarestorage.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
   "upgrade-insecure-requests",
 ].join("; ");
 
