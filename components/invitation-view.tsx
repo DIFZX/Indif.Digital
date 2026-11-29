@@ -402,12 +402,15 @@ export function InvitationView(props: InvitationViewProps) {
     return <JadePavilionInvitationView {...props} />;
   }
 
-  if (props.invitation.template.slug === "majestic-minang") {
-    return <MajesticMinangInvitationView {...props} />;
+  if (
+    props.invitation.template.slug === "majestic-minang-slide" ||
+    props.invitation.theme_overrides?.template_variant === "majestic-minang-slide"
+  ) {
+    return <MajesticMinangSlideInvitationView {...props} />;
   }
 
-  if (props.invitation.template.slug === "majestic-minang-slide") {
-    return <MajesticMinangSlideInvitationView {...props} />;
+  if (props.invitation.template.slug === "majestic-minang") {
+    return <MajesticMinangInvitationView {...props} />;
   }
 
   if (props.invitation.template.slug === "blue-garden-v2") {

@@ -291,10 +291,19 @@ export function ClientDashboard({ section: activeTab }: { section: DashboardSect
           <section className={styles.heroCard} aria-label="Ringkasan Mempelai">
             <div className={styles.heroBackdrop}>
               <Image
-                src={resolveMediaUrl(invitation.cover_path || "/media/java-vibes/1.jpg")}
+                src={resolveMediaUrl(
+                  (typeof invitation.theme_overrides?.cover_photo_path === "string" &&
+                    invitation.theme_overrides.cover_photo_path) ||
+                    invitation.cover_path ||
+                    "/media/java-vibes/1.jpg",
+                )}
                 alt={`Foto ${coupleNames}`}
                 fill
                 priority
+                unoptimized={Boolean(
+                  typeof invitation.theme_overrides?.cover_photo_path === "string" &&
+                    invitation.theme_overrides.cover_photo_path.startsWith("r2://"),
+                )}
                 className={styles.heroBackdropImage}
               />
               <div className={styles.heroOverlay} />

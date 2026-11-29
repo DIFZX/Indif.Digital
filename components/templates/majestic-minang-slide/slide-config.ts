@@ -209,9 +209,18 @@ export function parseMajesticMinangSlideConfig(
   const firstInitial = (customMonogram[0] || brideShort[0] || "T").toUpperCase();
   const secondInitial = (customMonogram[1] || groomShort[0] || "I").toUpperCase();
 
-  const coverSrc = resolveMediaUrl(invitation.cover_path) || "/media/sunda-vibes/1.jpg";
-  const bridePhotoSrc = resolveMediaUrl(invitation.bride_photo_path) || coverSrc;
-  const groomPhotoSrc = resolveMediaUrl(invitation.groom_photo_path) || coverSrc;
+  const coverSrc =
+    resolveMediaUrl(asString(ov.cover_photo_path)) ||
+    resolveMediaUrl(invitation.cover_path) ||
+    "/media/sunda-vibes/1.jpg";
+  const bridePhotoSrc =
+    resolveMediaUrl(asString(ov.bride_photo_path)) ||
+    resolveMediaUrl(invitation.bride_photo_path) ||
+    coverSrc;
+  const groomPhotoSrc =
+    resolveMediaUrl(asString(ov.groom_photo_path)) ||
+    resolveMediaUrl(invitation.groom_photo_path) ||
+    coverSrc;
   const openingVideoPath =
     resolveMediaUrl(asString(ov.opening_video_path)) ||
     "/media/majestic-minang/opening-web-720p.mp4";
@@ -369,7 +378,9 @@ export function parseMajesticMinangSlideConfig(
       account_name: (a.account_name ?? "").trim(),
     }));
 
-  const musicPath = resolveMediaUrl(invitation.music_path);
+  const musicPath =
+    resolveMediaUrl(asString(ov.music_path)) ||
+    resolveMediaUrl(invitation.music_path);
 
   return {
     monogram: {

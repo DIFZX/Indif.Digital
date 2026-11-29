@@ -1,14 +1,13 @@
 {
   "slug": "tania-dan-idil",
-  "template_slug": "majestic-minang-slide",
   "bride_name": "Titania Lovena A.Md",
   "bride_short_name": "Tania",
   "bride_parents": "Putri pertama dari Bapak Nofiarman & Ibu Silvia",
-  "bride_photo_path": "r2://drafts/tania-dan-idil/photos/bride-tania-a52348d71081.webp",
+  "bride_photo_path": null,
   "groom_name": "Idil Fitri, SP",
   "groom_short_name": "Idil",
   "groom_parents": "Putra keempat dari Bapak Syamsuar Dt Majo Basa & Ibu Aswarni",
-  "groom_photo_path": "r2://drafts/tania-dan-idil/photos/groom-idil-b9f1b41e2b08.webp",
+  "groom_photo_path": null,
   "event_date": "2026-12-25",
   "ceremony_time": "Pukul 08.00 WIB – Selesai",
   "reception_time": "Pukul 10.00–17.00 WIB",
@@ -20,33 +19,33 @@
   "quote_source": "QS. Ar-Rum: 21",
   "story": [],
   "story_image_path": null,
-  "cover_path": "r2://drafts/tania-dan-idil/photos/opening-couple-fac334ebef76.webp",
-  "profile_path": "r2://drafts/tania-dan-idil/photos/opening-couple-fac334ebef76.webp",
+  "cover_path": "/media/majestic-minang/web/01-sky-backdrop.webp",
+  "profile_path": null,
   "gallery_paths": [
-    "r2://drafts/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s1-02-img5983-371a260e9544.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s1-03-img6162-287ce9404868.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-01-img6372-de87a1493ef2.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-02-img6378-3920e46ed658.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-05-img7682-9a0bba5b837b.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-07-img7828-0e02130ca2b7.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-01-img7913-17f28b84b12f.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-02-img7919-9b5d4b6288e2.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-03-img7939-fb83838110fa.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-04-img7947-d3aeb7760d5a.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-05-img8008-91356da92ac7.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-06-img8051-b4d812138d33.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-07-img8076-0c1443a9d5f0.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp",
-    "r2://drafts/tania-dan-idil/photos/memories-s3-09-img8130-42b6644f8a95.webp"
+    "r2://clients/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s1-02-img5983-371a260e9544.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s1-03-img6162-287ce9404868.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-01-img6372-de87a1493ef2.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-02-img6378-3920e46ed658.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-05-img7682-9a0bba5b837b.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-07-img7828-0e02130ca2b7.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-01-img7913-17f28b84b12f.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-02-img7919-9b5d4b6288e2.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-03-img7939-fb83838110fa.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-04-img7947-d3aeb7760d5a.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-05-img8008-91356da92ac7.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-06-img8051-b4d812138d33.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-07-img8076-0c1443a9d5f0.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp",
+    "r2://clients/tania-dan-idil/photos/memories-s3-09-img8130-42b6644f8a95.webp"
   ],
-  "music_path": "r2://drafts/tania-dan-idil/audio/musik-web-7e49c672c462.mp3",
+  "music_path": null,
   "gift_info": {
     "bank": "BNI",
     "account_number": "1263049405",
@@ -65,8 +64,14 @@
     ]
   },
   "theme_overrides": {
+    "template_variant": "majestic-minang-slide",
+    "robots_noindex": true,
     "monogram_initials": "TI",
-    "opening_video_path": "r2://drafts/tania-dan-idil/video/opening-majestic-minang-b8383d84bf64.mp4",
+    "cover_photo_path": "r2://clients/tania-dan-idil/photos/opening-couple-fac334ebef76.webp",
+    "bride_photo_path": "r2://clients/tania-dan-idil/photos/bride-tania-a52348d71081.webp",
+    "groom_photo_path": "r2://clients/tania-dan-idil/photos/groom-idil-b9f1b41e2b08.webp",
+    "music_path": "r2://clients/tania-dan-idil/audio/musik-web-7e49c672c462.mp3",
+    "opening_video_path": "r2://clients/tania-dan-idil/video/opening-majestic-minang-b8383d84bf64.mp4",
     "cover_date_summary": "25 – 26 Desember 2026",
     "cover_photo_position": "50% 24%",
     "bride_photo_position": "50% 18%",
@@ -75,9 +80,9 @@
     "groom_instagram": "@idlfti",
     "opening_greeting": "Assalamu’alaikum Warahmatullahi Wabarakatuh",
     "salam_photo_paths": [
-      "r2://drafts/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp",
-      "r2://drafts/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp",
-      "r2://drafts/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp"
+      "r2://clients/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp",
+      "r2://clients/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp",
+      "r2://clients/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp"
     ],
     "salam_photo_positions": ["50% 25%", "50% 24%", "50% 27%"],
     "ceremony_label": "Akad Nikah",
@@ -94,8 +99,8 @@
     "reception_venue_address": "Tabek, Kec. Pariangan, Kab. Tanah Datar, Sumatera Barat",
     "reception_maps_url": "https://maps.app.goo.gl/tY15rcavfMuLEHza9?g_st=ic",
     "bank_logos": {
-      "BNI": "r2://drafts/tania-dan-idil/photos/logo-bni-7659fd997f29.webp",
-      "BCA": "r2://drafts/tania-dan-idil/photos/logo-bca-3aac990594be.webp"
+      "BNI": "r2://clients/tania-dan-idil/photos/logo-bni-7659fd997f29.webp",
+      "BCA": "r2://clients/tania-dan-idil/photos/logo-bca-3aac990594be.webp"
     },
     "gift_title": "Tanda Kasih",
     "gift_description": "Terima kasih telah menambah semangat kegembiraan pernikahan kami dengan kehadiran dan hadiah indah Anda.",
@@ -104,40 +109,40 @@
         "id": "set-1",
         "label": "Set I · Maroon",
         "items": [
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s1-02-img5983-371a260e9544.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s1-03-img6162-287ce9404868.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp", "orientation": "portrait", "focalPosition": "50% 26%" }
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s1-02-img5983-371a260e9544.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s1-03-img6162-287ce9404868.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp", "orientation": "portrait", "focalPosition": "50% 26%" }
         ]
       },
       {
         "id": "set-2",
         "label": "Set II · Monokrom",
         "items": [
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-01-img6372-de87a1493ef2.webp", "orientation": "portrait", "focalPosition": "50% 34%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-02-img6378-3920e46ed658.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-05-img7682-9a0bba5b837b.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-07-img7828-0e02130ca2b7.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp", "orientation": "portrait", "focalPosition": "50% 24%" }
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-01-img6372-de87a1493ef2.webp", "orientation": "portrait", "focalPosition": "50% 34%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-02-img6378-3920e46ed658.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-05-img7682-9a0bba5b837b.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-07-img7828-0e02130ca2b7.webp", "orientation": "portrait", "focalPosition": "50% 24%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp", "orientation": "portrait", "focalPosition": "50% 24%" }
         ]
       },
       {
         "id": "set-3",
         "label": "Set III · Casual",
         "items": [
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-01-img7913-17f28b84b12f.webp", "orientation": "landscape", "focalPosition": "50% 56%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-02-img7919-9b5d4b6288e2.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-03-img7939-fb83838110fa.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-04-img7947-d3aeb7760d5a.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-05-img8008-91356da92ac7.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-06-img8051-b4d812138d33.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-07-img8076-0c1443a9d5f0.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://drafts/tania-dan-idil/photos/memories-s3-09-img8130-42b6644f8a95.webp", "orientation": "portrait", "focalPosition": "50% 26%" }
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-01-img7913-17f28b84b12f.webp", "orientation": "landscape", "focalPosition": "50% 56%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-02-img7919-9b5d4b6288e2.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-03-img7939-fb83838110fa.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-04-img7947-d3aeb7760d5a.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-05-img8008-91356da92ac7.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-06-img8051-b4d812138d33.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-07-img8076-0c1443a9d5f0.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s3-09-img8130-42b6644f8a95.webp", "orientation": "portrait", "focalPosition": "50% 26%" }
         ]
       }
     ]
