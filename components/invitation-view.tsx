@@ -22,6 +22,7 @@ import { SageBotanicalInvitationView } from "@/components/templates/sage-botanic
 import { TerracottaWarmthInvitationView } from "@/components/templates/terracotta-warmth/terracotta-warmth-invitation";
 import { JadePavilionInvitationView } from "@/components/templates/jade-pavilion/jade-pavilion-invitation";
 import { MajesticMinangInvitationView } from "@/components/templates/majestic-minang/majestic-minang-invitation";
+import { MajesticMinangSlideInvitationView } from "@/components/templates/majestic-minang-slide/majestic-minang-slide-invitation";
 import { BlueGardenV2InvitationView } from "@/components/templates/blue-garden-v2/blue-garden-v2-invitation";
 import { BRAND } from "@/lib/brand";
 import { formatCoupleNames, getInvitationEvents } from "@/lib/invitation-display";
@@ -400,6 +401,13 @@ export function InvitationView(props: InvitationViewProps) {
 
   if (props.invitation.template.slug === "jade-pavilion") {
     return <JadePavilionInvitationView {...props} />;
+  }
+
+  if (
+    props.invitation.template.slug === "majestic-minang-slide" ||
+    props.invitation.theme_overrides?.template_variant === "majestic-minang-slide"
+  ) {
+    return <MajesticMinangSlideInvitationView {...props} />;
   }
 
   if (props.invitation.template.slug === "majestic-minang") {

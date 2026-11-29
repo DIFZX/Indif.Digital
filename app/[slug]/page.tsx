@@ -25,6 +25,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: formatCoupleNames(lookup.invitation),
     description: lookup.invitation.opening_text,
+    ...(lookup.invitation.theme_overrides?.robots_noindex
+      ? { robots: { index: false, follow: false } }
+      : {}),
   };
 }
 

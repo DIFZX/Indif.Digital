@@ -17,6 +17,47 @@ export const PUTRI_DAN_AL_ID = "1f88cbc6-8f73-4e1d-a62e-ee7bdfe1be72";
 export const PUTRI_DAN_AL_SLUG = "putri-dan-al";
 export const PUTRI_DAN_AL_SANDBOX_PREFIX_SLUG = "qa-test-putri-dan-al";
 
+/**
+ * Latest verified production baseline for Putri & AL (synced from production commit `63935e6`).
+ * Guarantees future Dynamic CMS cutover and rollback snapshots NEVER revert the revised
+ * parent lines back to stale sibling-count wording ("3 bersaudara" / "8 bersaudara").
+ */
+export const PUTRI_DAN_AL_PRODUCTION_BASELINE = {
+  syncedFromCommit: "63935e6",
+  syncedAt: "2026-11-29",
+  invitationId: PUTRI_DAN_AL_ID,
+  slug: PUTRI_DAN_AL_SLUG,
+  templateSlug: "blue-garden-v2",
+  brideName: "Putri Maharani Febriyansyah",
+  brideParents: "Putri pertama dari Bapak Rizal Febriyansyah & Ibu Meta Agustina",
+  groomName: "Hikmah Al Amanah",
+  groomParents: "Putra ketiga dari Alm. Bapak Rosidin & Ibu Neng Wartikah",
+  forbiddenStaleParentTokens: ["3 bersaudara", "8 bersaudara"] as const,
+  exclusiveLocalFileCount: 10,
+  exclusiveLocalTotalBytes: 5024136,
+} as const;
+
+export function assertPutriDanAlLatestRevisionPreserved(row: {
+  bride_parents?: string | null;
+  groom_parents?: string | null;
+}): { ok: boolean; errors: string[] } {
+  const errors: string[] = [];
+  const bride = (row.bride_parents ?? "").trim();
+  const groom = (row.groom_parents ?? "").trim();
+  if (bride !== PUTRI_DAN_AL_PRODUCTION_BASELINE.brideParents) {
+    errors.push(`bride_parents menyimpang dari revisi production terbaru: "${bride}"`);
+  }
+  if (groom !== PUTRI_DAN_AL_PRODUCTION_BASELINE.groomParents) {
+    errors.push(`groom_parents menyimpang dari revisi production terbaru: "${groom}"`);
+  }
+  for (const forbidden of PUTRI_DAN_AL_PRODUCTION_BASELINE.forbiddenStaleParentTokens) {
+    if (bride.toLowerCase().includes(forbidden) || groom.toLowerCase().includes(forbidden)) {
+      errors.push(`Teks lama "${forbidden}" terdeteksi kembali pada data orang tua Putri & AL.`);
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 export type PutriAlExclusiveFileSpec = {
   filename: string;
   localPath: string;

@@ -36,6 +36,9 @@ export type TemplateCapability = {
   category: TemplateCategory;
   engineFamily: TemplateEngineFamily;
   isLegacyVersion?: boolean;
+  isCustomVariant?: boolean;
+  publicCatalogListed?: boolean;
+  baseTemplateSlug?: string;
   mediaSlots: {
     cover: boolean;
     profile: boolean;
@@ -662,14 +665,105 @@ export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapability> = {
   ),
 };
 
+/**
+ * Private custom client template variants (excluded from the 17-item public sales catalog,
+ * but natively recognized by the Adaptive Editor and Canva-like Visual Photo Editor).
+ */
+export const CUSTOM_TEMPLATE_VARIANT_CAPABILITIES: Record<string, TemplateCapability> = {
+  "majestic-minang-slide": {
+    slug: "majestic-minang-slide",
+    displayName: "Majestic Minang (Slide Edition)",
+    category: "spesial",
+    engineFamily: "cultural-special",
+    isCustomVariant: true,
+    publicCatalogListed: false,
+    baseTemplateSlug: "majestic-minang",
+    mediaSlots: {
+      cover: true,
+      profile: false,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: false,
+      gallery: { enabled: true, recommendedMin: 5, recommendedMax: 22 },
+      music: { enabled: true, defaultPath: "/media/majestic-minang/minang-baralek-gadang.mp3" },
+      openingVideo: {
+        supported: true,
+        defaultPath: "/media/majestic-minang/opening-web-720p.mp4",
+        allowCustomOverride: true,
+      },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: false,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: true,
+      shippingGiftAddress: false,
+      coupleInstagram: true,
+      dualEventVenues: true,
+      customEventLabels: true,
+      coupleOrderSwitch: false,
+      photoFocalPositions: true,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: true,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [
+      { key: "monogram_initials", label: "Inisial Monogram (2 Huruf)", kind: "text", placeholder: "TI" },
+      { key: "cover_date_summary", label: "Ringkasan Tanggal Cover", kind: "text", placeholder: "25 - 26 Desember 2026" },
+      { key: "robots_noindex", label: "Sembunyikan dari Mesin Pencari (noindex)", kind: "boolean" },
+      ...INSTAGRAM_FIELDS,
+      ...DUAL_VENUE_FIELDS,
+      { key: "akad_date_label", label: "Label Tanggal Akad", kind: "text" },
+      { key: "reception_date_label", label: "Label Tanggal Resepsi", kind: "text" },
+      { key: "cover_photo_position", label: "Titik Fokus Foto Desktop Showcase", kind: "text", placeholder: "50% 24%" },
+      { key: "bride_photo_position", label: "Titik Fokus Foto Mempelai Wanita", kind: "text", placeholder: "50% 18%" },
+      { key: "groom_photo_position", label: "Titik Fokus Foto Mempelai Pria", kind: "text", placeholder: "50% 18%" },
+      OPENING_VIDEO_FIELD,
+    ],
+  },
+};
+
 export const REGISTERED_TEMPLATE_SLUGS = Object.keys(TEMPLATE_CAPABILITIES);
+export const CUSTOM_VARIANT_TEMPLATE_SLUGS = Object.keys(CUSTOM_TEMPLATE_VARIANT_CAPABILITIES);
 
 export function getTemplateCapabilities(slug: string): TemplateCapability {
-  return TEMPLATE_CAPABILITIES[slug] ?? TEMPLATE_CAPABILITIES["greeny-flowers"];
+  return (
+    TEMPLATE_CAPABILITIES[slug] ??
+    CUSTOM_TEMPLATE_VARIANT_CAPABILITIES[slug] ??
+    TEMPLATE_CAPABILITIES["greeny-flowers"]
+  );
 }
 
-export function listTemplateCapabilities(): TemplateCapability[] {
-  return Object.values(TEMPLATE_CAPABILITIES);
+export function resolveEffectiveTemplateCapabilities(
+  templateSlug: string,
+  themeOverrides?: Record<string, unknown> | null,
+): TemplateCapability {
+  const variant =
+    typeof themeOverrides?.template_variant === "string"
+      ? themeOverrides.template_variant.trim()
+      : "";
+  if (variant && CUSTOM_TEMPLATE_VARIANT_CAPABILITIES[variant]) {
+    return CUSTOM_TEMPLATE_VARIANT_CAPABILITIES[variant];
+  }
+  return getTemplateCapabilities(templateSlug);
+}
+
+export function listTemplateCapabilities(options?: { includeCustomVariants?: boolean }): TemplateCapability[] {
+  const base = Object.values(TEMPLATE_CAPABILITIES);
+  return options?.includeCustomVariants
+    ? [...base, ...Object.values(CUSTOM_TEMPLATE_VARIANT_CAPABILITIES)]
+    : base;
 }
 
 export function getSupportedMediaSlots(slug: string): MediaSlotId[] {
