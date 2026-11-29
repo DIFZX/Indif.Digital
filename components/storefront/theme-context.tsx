@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useTransition } from "react";
+import React, { createContext, useContext, useEffect, useSyncExternalStore, useTransition } from "react";
 
 type Theme = "dark" | "light";
 
@@ -16,36 +16,51 @@ const ThemeContext = createContext<ThemeContextType>({
   setTheme: () => {},
 });
 
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(callback: () => void) {
+  themeListeners.add(callback);
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", callback);
+  }
+  return () => {
+    themeListeners.delete(callback);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", callback);
+    }
+  };
+}
+
+function getClientThemeSnapshot(): Theme {
+  try {
+    const saved = localStorage.getItem("indif-theme");
+    return saved === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function getServerThemeSnapshot(): Theme {
+  return "dark";
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const theme = useSyncExternalStore(subscribeTheme, getClientThemeSnapshot, getServerThemeSnapshot);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem("indif-theme") as Theme | null;
-      if (savedTheme === "dark" || savedTheme === "light") {
-        setThemeState(savedTheme);
-        document.documentElement.setAttribute("data-theme", savedTheme);
-      } else {
-        // Default to dark mode
-        setThemeState("dark");
-        document.documentElement.setAttribute("data-theme", "dark");
-      }
-    } catch {
-      // fallback to dark
-      document.documentElement.setAttribute("data-theme", "dark");
-    }
-  }, []);
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const setTheme = (newTheme: Theme) => {
     startTransition(() => {
-      setThemeState(newTheme);
       try {
         localStorage.setItem("indif-theme", newTheme);
       } catch {
         // ignore
       }
       document.documentElement.setAttribute("data-theme", newTheme);
+      themeListeners.forEach((fn) => fn());
     });
   };
 

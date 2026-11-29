@@ -31,6 +31,16 @@ function firstParam(val: string | string[] | undefined): string {
   return val ?? "";
 }
 
+function isPreviewTokenStillValid(
+  rowToken: unknown,
+  rowExpiresAt: unknown,
+  candidateToken: string,
+): boolean {
+  if (typeof rowToken !== "string" || rowToken !== candidateToken) return false;
+  if (typeof rowExpiresAt !== "string") return false;
+  return Date.parse(rowExpiresAt) > Date.now();
+}
+
 export default async function AdminInvitationPrivatePreviewPage({
   params,
   searchParams,
@@ -66,12 +76,7 @@ export default async function AdminInvitationPrivatePreviewPage({
 
   // If accessed via expiring preview token rather than Owner session, enforce token + server clock expiry
   if (ownerAuth.status !== "ok") {
-    const validToken =
-      typeof row.preview_token === "string" &&
-      row.preview_token === previewToken &&
-      row.preview_token_expires_at &&
-      Date.parse(row.preview_token_expires_at) > Date.now();
-    if (!validToken) {
+    if (!isPreviewTokenStillValid(row.preview_token, row.preview_token_expires_at, previewToken)) {
       notFound();
     }
   }

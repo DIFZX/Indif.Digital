@@ -38,6 +38,10 @@ type Props = {
 
 const TEMPLATES = listTemplateCapabilities();
 
+function computeDefaultEventDate(): string {
+  return new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);
+}
+
 export function NewInvitationWizard({
   initialCustomers,
   dbTemplates,
@@ -78,19 +82,20 @@ export function NewInvitationWizard({
   const [groomShortName, setGroomShortName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [eventDate, setEventDate] = useState(
-    new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10),
-  );
-  const [planTier, setPlanTier] = useState<PlanTier>("12_months");
+  const [eventDate, setEventDate] = useState(computeDefaultEventDate);
+  const [planTier, setPlanTier] = useState<PlanTier>(() => {
+    const initialCust = initialCustomers.find((c) => c.id === (preselectedCustomerId || initialCustomers[0]?.id));
+    return initialCust?.package_tier ?? "12_months";
+  });
 
-  const [slugCheck, setSlugCheck] = useState<{
-    checking: boolean;
+  const [remoteSlugStatus, setRemoteSlugStatus] = useState<{
+    checkedSlug: string;
     valid: boolean;
     available: boolean;
     reason?: string;
     suggestions: string[];
   }>({
-    checking: false,
+    checkedSlug: "",
     valid: false,
     available: false,
     suggestions: [],
@@ -99,55 +104,33 @@ export function NewInvitationWizard({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Auto-sync template & package from selected customer if available
-  useEffect(() => {
-    const cust = customers.find((c) => c.id === selectedCustomerId);
-    if (!cust) return;
-    if (cust.ordered_template_slug && !preselectedTemplateSlug) {
-      setSelectedTemplateSlug(cust.ordered_template_slug);
-    }
-    if (cust.package_tier) {
-      setPlanTier(cust.package_tier);
-    }
-  }, [selectedCustomerId, customers, preselectedTemplateSlug]);
+  const effectiveSlug = slugTouched
+    ? slug
+    : suggestSlugFromNames(
+        brideShortName || brideName.split(/\s+/)[0] || "",
+        groomShortName || groomName.split(/\s+/)[0] || "",
+      );
+  const cleanEffectiveSlug = normalizeSlugInput(effectiveSlug);
 
-  // Auto-recommend slug from couple short names until user edits slug manually
+  // Real-time slug availability check against backend API
   useEffect(() => {
-    if (slugTouched) return;
-    const suggested = suggestSlugFromNames(brideShortName || brideName.split(/\s+/)[0] || "", groomShortName || groomName.split(/\s+/)[0] || "");
-    if (suggested) {
-      setSlug(suggested);
-    }
-  }, [brideName, brideShortName, groomName, groomShortName, slugTouched]);
-
-  // Real-time slug availability check
-  useEffect(() => {
-    const clean = normalizeSlugInput(slug);
-    if (!clean || clean.length < 3) {
-      setSlugCheck({
-        checking: false,
-        valid: false,
-        available: false,
-        reason: clean ? "Slug minimal 3 karakter." : undefined,
-        suggestions: [],
-      });
+    if (!cleanEffectiveSlug || cleanEffectiveSlug.length < 3) {
       return;
     }
 
     let cancelled = false;
-    setSlugCheck((prev) => ({ ...prev, checking: true }));
     const timer = window.setTimeout(async () => {
       try {
         const params = new URLSearchParams({
-          slug: clean,
+          slug: cleanEffectiveSlug,
           brideShort: brideShortName,
           groomShort: groomShortName,
         });
         const res = await fetch(`/admin/api/invitations/check-slug?${params.toString()}`);
         const data = await res.json();
         if (cancelled) return;
-        setSlugCheck({
-          checking: false,
+        setRemoteSlugStatus({
+          checkedSlug: cleanEffectiveSlug,
           valid: Boolean(data.valid),
           available: Boolean(data.available),
           reason: data.reason,
@@ -155,8 +138,8 @@ export function NewInvitationWizard({
         });
       } catch {
         if (!cancelled) {
-          setSlugCheck({
-            checking: false,
+          setRemoteSlugStatus({
+            checkedSlug: cleanEffectiveSlug,
             valid: false,
             available: false,
             reason: "Gagal memeriksa ketersediaan slug.",
@@ -170,7 +153,32 @@ export function NewInvitationWizard({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [slug, brideShortName, groomShortName]);
+  }, [cleanEffectiveSlug, brideShortName, groomShortName]);
+
+  const slugCheck =
+    !cleanEffectiveSlug || cleanEffectiveSlug.length < 3
+      ? {
+          checking: false,
+          valid: false,
+          available: false,
+          reason: cleanEffectiveSlug ? "Slug minimal 3 karakter." : undefined,
+          suggestions: [] as string[],
+        }
+      : remoteSlugStatus.checkedSlug !== cleanEffectiveSlug
+        ? {
+            checking: true,
+            valid: false,
+            available: false,
+            reason: undefined,
+            suggestions: [] as string[],
+          }
+        : {
+            checking: false,
+            valid: remoteSlugStatus.valid,
+            available: remoteSlugStatus.available,
+            reason: remoteSlugStatus.reason,
+            suggestions: remoteSlugStatus.suggestions,
+          };
 
   async function handleCreateInlineCustomer(event: FormEvent) {
     event.preventDefault();
@@ -221,7 +229,7 @@ export function NewInvitationWizard({
         body: JSON.stringify({
           customerId: selectedCustomerId || null,
           templateSlug: selectedTemplateSlug,
-          slug: normalizeSlugInput(slug),
+          slug: cleanEffectiveSlug,
           brideName,
           brideShortName: brideShortName || brideName.split(/\s+/)[0] || brideName,
           groomName,
@@ -338,7 +346,17 @@ export function NewInvitationWizard({
                   <select
                     id="wizard-customer-select"
                     value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setSelectedCustomerId(nextId);
+                      const cust = customers.find((c) => c.id === nextId);
+                      if (cust?.ordered_template_slug && !preselectedTemplateSlug) {
+                        setSelectedTemplateSlug(cust.ordered_template_slug);
+                      }
+                      if (cust?.package_tier) {
+                        setPlanTier(cust.package_tier);
+                      }
+                    }}
                   >
                     <option value="">Tanpa tautan pelanggan (isi nanti)</option>
                     {customers.map((c) => (
@@ -568,7 +586,7 @@ export function NewInvitationWizard({
               id="wiz-slug"
               type="text"
               required
-              value={slug}
+              value={effectiveSlug}
               onChange={(e) => {
                 setSlugTouched(true);
                 setSlug(normalizeSlugInput(e.target.value));
@@ -576,10 +594,10 @@ export function NewInvitationWizard({
               placeholder="rina-dan-budi"
             />
             <small className={styles.cellSub}>
-              Pratinjau URL publik: <code>https://inv.indifdigital.my.id/{normalizeSlugInput(slug) || "slug-pasangan"}</code>
+              Pratinjau URL publik: <code>https://inv.indifdigital.my.id/{cleanEffectiveSlug || "slug-pasangan"}</code>
             </small>
 
-            {slug && (
+            {cleanEffectiveSlug && (
               <div style={{ marginTop: 4 }}>
                 {slugCheck.checking ? (
                   <span className={styles.badge}>Memeriksa ketersediaan slug...</span>
