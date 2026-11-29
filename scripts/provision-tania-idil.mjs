@@ -41,7 +41,7 @@ function collectR2Uris(node) {
   }
 }
 collectR2Uris(content);
-assert.equal(r2Uris.size, 29, `Expected 29 public R2 media objects, got ${r2Uris.size}`);
+assert.equal(r2Uris.size, 27, `Expected 27 public R2 media objects, got ${r2Uris.size}`);
 
 for (const uri of r2Uris) {
   const objectKey = uri.slice("r2://".length).replace(/^\/+/, "");
