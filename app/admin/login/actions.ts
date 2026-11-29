@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { consumeAdminLoginAttempt, getAdminLoginConfiguration, isAuthCaptchaEnforced, resolveAdminLogin, startAdminSession } from "@/lib/admin-security";
+import { recordAdminAudit } from "@/lib/admin-audit";
 
 const loginSchema = z.object({
   username: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9_.-]+$/),
@@ -45,11 +46,26 @@ export async function loginAdmin(formData: FormData) {
     .eq("id", data.user.id)
     .maybeSingle();
 
-  if (identity.status !== "found" || data.user.id !== identity.userId || !profile || profile.role !== "sales" || profile.username.toLowerCase() !== username.toLowerCase()) {
+  const validRole = profile?.role === "sales" || profile?.role === "owner";
+  if (
+    identity.status !== "found" ||
+    data.user.id !== identity.userId ||
+    !profile ||
+    !validRole ||
+    profile.username.toLowerCase() !== username.toLowerCase()
+  ) {
     await supabase.auth.signOut({ scope: "local" });
     redirect("/admin/login?error=invalid");
   }
 
   await startAdminSession(data.user.id);
+  await recordAdminAudit(supabase, {
+    actorId: data.user.id,
+    actorRole: profile.role,
+    action: "admin_login",
+    entityType: "auth",
+    entityId: data.user.id,
+    metadata: { username: profile.username },
+  });
   redirect("/admin");
 }

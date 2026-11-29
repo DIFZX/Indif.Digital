@@ -53,18 +53,51 @@ function createAdminServiceClient(config: NonNullable<ReturnType<typeof getAdmin
 }
 
 type AdminLoginIdentity =
-  | { status: "found"; userId: string; email: string }
+  | { status: "found"; userId: string; email: string; role: "sales" | "owner" }
   | { status: "not-found" | "unavailable" };
 
 export async function resolveAdminLogin(username: string): Promise<AdminLoginIdentity> {
   const config = getAdminLoginConfiguration();
   if (!config) return { status: "unavailable" };
+  const service = createAdminServiceClient(config);
+
   try {
-    const { data, error } = await createAdminServiceClient(config).rpc("resolve_sales_admin_login", { login_username: username });
-    if (error || !Array.isArray(data) || data.length > 1) return { status: "unavailable" };
-    if (data.length === 0) return { status: "not-found" };
-    if (typeof data[0].user_id !== "string" || typeof data[0].email !== "string") return { status: "unavailable" };
-    return { status: "found", userId: data[0].user_id, email: data[0].email };
+    const { data, error } = await service.rpc("resolve_admin_login", { login_username: username });
+    if (!error && Array.isArray(data)) {
+      if (data.length > 1) return { status: "unavailable" };
+      if (data.length === 0) return { status: "not-found" };
+      const row = data[0];
+      if (
+        typeof row.user_id !== "string" ||
+        typeof row.email !== "string" ||
+        (row.role !== "sales" && row.role !== "owner")
+      ) {
+        return { status: "unavailable" };
+      }
+      return { status: "found", userId: row.user_id, email: row.email, role: row.role };
+    }
+
+    // Graceful fallback before Fase 1 SQL migration is applied so existing admins are never locked out.
+    const isMissingFunction =
+      error?.code === "42883" ||
+      error?.code === "PGRST202" ||
+      /resolve_admin_login/i.test(error?.message ?? "");
+    if (!isMissingFunction) return { status: "unavailable" };
+
+    const legacy = await service.rpc("resolve_sales_admin_login", { login_username: username });
+    if (legacy.error || !Array.isArray(legacy.data) || legacy.data.length > 1) {
+      return { status: "unavailable" };
+    }
+    if (legacy.data.length === 0) return { status: "not-found" };
+    if (typeof legacy.data[0].user_id !== "string" || typeof legacy.data[0].email !== "string") {
+      return { status: "unavailable" };
+    }
+    return {
+      status: "found",
+      userId: legacy.data[0].user_id,
+      email: legacy.data[0].email,
+      role: "sales",
+    };
   } catch {
     return { status: "unavailable" };
   }

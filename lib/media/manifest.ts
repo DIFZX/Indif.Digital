@@ -72,3 +72,12 @@ export function getR2ManifestEntry(localPath: string): R2ManifestEntry | null {
   if (isProtectedLocalPath(normalized)) return null;
   return R2_MEDIA_MANIFEST.entries[normalized] ?? null;
 }
+
+export function getR2ManifestStats() {
+  return {
+    totalFiles: R2_MEDIA_MANIFEST.totalFiles,
+    totalBytes: R2_MEDIA_MANIFEST.totalBytes,
+    bucket: R2_MEDIA_MANIFEST.bucket,
+    publicBaseUrl: R2_MEDIA_MANIFEST.publicBaseUrl,
+  };
+}

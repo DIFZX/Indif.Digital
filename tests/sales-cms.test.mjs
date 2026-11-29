@@ -243,6 +243,7 @@ test("login never sends real credentials without rate limit and CAPTCHA enforcem
       isAuthCaptchaEnforced: async () => captcha,
       resolveAdminLogin: async () => identity,
     },
+    "@/lib/admin-audit": { recordAdminAudit: async () => true },
     "@/lib/supabase/server": { createClient: async () => ({ auth: { signInWithPassword: async () => { signIns++; return { error: { code: "invalid_credentials" }, data: {} }; } } }) },
   });
   const form = new FormData();
@@ -281,6 +282,7 @@ test("login authenticates both registered usernames with the corresponding provi
       resolveAdminLogin: async (username) => ({ status: "found", ...identities[username.toLowerCase()] }),
       startAdminSession: async (id) => sessions.push(id),
     },
+    "@/lib/admin-audit": { recordAdminAudit: async () => true },
     "@/lib/supabase/server": { createClient: async () => ({
       auth: { signInWithPassword: async (credentials) => { signIns.push(credentials); active = Object.values(identities).find(identity => identity.email===credentials.email); return { data: { user: { id: active.userId } }, error: null }; } },
       from: () => query,
@@ -305,6 +307,7 @@ test("a resolved username cannot sign in as a different provider user", async ()
       resolveAdminLogin: async () => ({ status: "found", userId: salesId, email: "sales@example.invalid" }),
       startAdminSession: async () => { sessionIssued=true; },
     },
+    "@/lib/admin-audit": { recordAdminAudit: async () => true },
     "@/lib/supabase/server": { createClient: async () => ({
       auth: { signInWithPassword: async () => ({ data: { user: { id: salesTwoId } } }), signOut: async () => { signedOut=true; } }, from: () => query,
     }) },
@@ -314,7 +317,7 @@ test("a resolved username cannot sign in as a different provider user", async ()
   assert.equal(signedOut,true); assert.equal(sessionIssued,false);
 });
 
-test("admin guard rejects missing, expired and owner sessions", async () => {
+test("admin guard enforces valid roles, rejects missing/expired sessions, and isolates owner modules from sales", async () => {
   let user = { id: salesId, last_sign_in_at: new Date().toISOString() };
   let role = "sales";
   let fresh = true;
@@ -326,7 +329,12 @@ test("admin guard rejects missing, expired and owner sessions", async () => {
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) }, from: () => query }) },
   });
   assert.ok(await guard.getAdmin());
-  role = "owner"; assert.equal(await guard.getAdmin(), null);
+  await assert.rejects(guard.requireOwner(), /redirect:\/admin\/catalog\?denied=owner/);
+  role = "owner";
+  assert.ok(await guard.getAdmin());
+  assert.ok(await guard.requireOwner());
+  role = "stranger";
+  assert.equal(await guard.getAdmin(), null);
   role = "sales"; fresh = false;
   assert.equal(await guard.getAdmin(), null);
   user = null;

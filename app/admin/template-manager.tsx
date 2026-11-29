@@ -9,7 +9,17 @@ import { AdminIcon } from "./admin-icons";
 import { TemplateEditor } from "./template-editor";
 import styles from "./catalog.module.css";
 
-export function TemplateManager({ templates, archived, initialCategory = "all" }: { templates: ManagedCatalogTemplate[]; archived: boolean; initialCategory?: "all" | TemplateCategory }) {
+export function TemplateManager({
+  templates,
+  archived,
+  initialCategory = "all",
+  basePath = "/admin",
+}: {
+  templates: ManagedCatalogTemplate[];
+  archived: boolean;
+  initialCategory?: "all" | TemplateCategory;
+  basePath?: string;
+}) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<"all" | TemplateCategory>(initialCategory);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -22,8 +32,8 @@ export function TemplateManager({ templates, archived, initialCategory = "all" }
     <section className={styles.catalogSection} aria-labelledby="catalog-title">
       <div className={styles.sectionTop}><div><h2 id="catalog-title">Koleksi template</h2><p>Pilih template untuk mengatur penjualannya.</p></div>
         <nav className={styles.catalogTabs} aria-label="Filter template">
-          <Link href="/admin" aria-current={!archived ? "page" : undefined}>Katalog <span>{activeCount}</span></Link>
-          <Link href="/admin?view=archived" aria-current={archived ? "page" : undefined}>Diarsipkan <span>{templates.length - activeCount}</span></Link>
+          <Link href={basePath} aria-current={!archived ? "page" : undefined}>Katalog <span>{activeCount}</span></Link>
+          <Link href={`${basePath}?view=archived`} aria-current={archived ? "page" : undefined}>Diarsipkan <span>{templates.length - activeCount}</span></Link>
         </nav>
       </div>
       <div className={styles.toolbar}>
