@@ -897,7 +897,7 @@ export function MajesticMinangSlideClient({
                         size={52}
                       />
                     </div>
-                    <blockquote style={{ margin: 0 }}>
+                    <blockquote className={styles.quoteBlock}>
                       <p className={`${styles.quoteText} ${styles.animItem} ${styles.d3}`}>
                         “{config.quotes.text}”
                       </p>
