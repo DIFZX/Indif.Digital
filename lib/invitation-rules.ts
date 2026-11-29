@@ -2,8 +2,17 @@ import type { Invitation, PlanTier } from "@/lib/types";
 import type { TemplateStatus } from "@/lib/template-status";
 
 /**
- * Empat undangan production pelanggan lama yang terkunci permanen.
- * Tidak boleh diubah, dihapus, di-unpublish, atau dimigrasikan medianya lewat dashboard.
+ * Tiga pelanggan legacy yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
+ */
+export const PERMANENT_LEGACY_SLUGS = [
+  "nisa-dan-catur",
+  "james-dan-dina",
+  "sari-dan-andi",
+] as const;
+
+/**
+ * Seluruh slug undangan legacy awal (termasuk putri-dan-al yang tetap terkunci
+ * sampai konversi eksplisit dijalankan oleh Owner).
  */
 export const LEGACY_PROTECTED_SLUGS = [
   "nisa-dan-catur",
@@ -53,12 +62,39 @@ export const CATALOG_DEMO_SLUGS = [
   "dita-dan-fajar",
 ] as const;
 
+const PERMANENT_LEGACY_SET = new Set<string>(PERMANENT_LEGACY_SLUGS);
 const LEGACY_SET = new Set<string>(LEGACY_PROTECTED_SLUGS);
 const SYSTEM_RESERVED_SET = new Set<string>(SYSTEM_RESERVED_SLUGS);
 const CATALOG_DEMO_SET = new Set<string>(CATALOG_DEMO_SLUGS);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EXPIRING_SOON_DAYS = 14;
+
+export function isPermanentLegacySlug(slug: string): boolean {
+  return PERMANENT_LEGACY_SET.has(slug.trim().toLowerCase());
+}
+
+/**
+ * Menentukan apakah suatu record undangan terkunci dari pengeditan dashboard:
+ * - Tiga klien legacy permanen (`sari-dan-andi`, `james-dan-dina`, `nisa-dan-catur`) SELALU terkunci.
+ * - `putri-dan-al` terkunci selama `is_legacy_protected !== false` (sebelum konversi eksplisit Owner).
+ */
+export function isInvitationRecordLocked(invitation: {
+  slug: string;
+  is_legacy_protected?: boolean | null;
+}): boolean {
+  const normalized = invitation.slug.trim().toLowerCase();
+  if (PERMANENT_LEGACY_SET.has(normalized)) return true;
+  if (invitation.is_legacy_protected === false) return false;
+  return Boolean(invitation.is_legacy_protected) || LEGACY_SET.has(normalized);
+}
+
+export function suggestSlugFromNames(brideShort: string, groomShort: string): string {
+  const a = normalizeSlugInput(brideShort);
+  const b = normalizeSlugInput(groomShort);
+  if (a && b) return `${a}-dan-${b}`.slice(0, 80);
+  return (a || b).slice(0, 80);
+}
 
 export const PLAN_TIER_LABELS: Record<PlanTier, string> = {
   "3_months": "3 Bulan",

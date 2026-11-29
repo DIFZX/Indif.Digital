@@ -1,4 +1,8 @@
-import { isLegacyProtectedSlug, isReservedNewInvitationSlug } from "@/lib/invitation-rules";
+import {
+  isLegacyProtectedSlug,
+  isPermanentLegacySlug,
+  isReservedNewInvitationSlug,
+} from "@/lib/invitation-rules";
 import type { MediaSlotId } from "@/lib/template-capabilities";
 
 export type ManagedMediaKind = "photos" | "audio" | "video";
@@ -68,11 +72,21 @@ export function getExtensionLower(filename: string): string {
 
 export function validateTenantMediaSlug(
   slug: string,
-  options?: { allowTestPrefix?: boolean },
+  options?: { allowTestPrefix?: boolean; allowConvertedPutriAl?: boolean },
 ): { valid: boolean; normalized: string; reason?: string } {
   const normalized = slug.trim().toLowerCase();
   if (!normalized || normalized.length < 3 || normalized.length > 80 || !SLUG_PATTERN.test(normalized)) {
     return { valid: false, normalized, reason: "Slug pelanggan tidak valid untuk namespace media R2." };
+  }
+  if (isPermanentLegacySlug(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      reason: "Undangan production lama ini terkunci permanen dan tidak boleh dimodifikasi medianya.",
+    };
+  }
+  if (normalized === "putri-dan-al" && options?.allowConvertedPutriAl) {
+    return { valid: true, normalized };
   }
   if (isLegacyProtectedSlug(normalized)) {
     return {

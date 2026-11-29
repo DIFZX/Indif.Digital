@@ -55,7 +55,7 @@ export async function POST(request: Request) {
 
   const { data: invitation } = await supabase
     .from("invitations")
-    .select("id, slug")
+    .select("id, slug, is_legacy_protected")
     .eq("id", invitationId)
     .maybeSingle();
 
@@ -86,6 +86,7 @@ export async function POST(request: Request) {
       requiredTenantSlug: invitation.slug,
       expiresInSeconds: 120,
       allowTestPrefix: true,
+      allowConvertedPutriAl: invitation.slug === "putri-dan-al" && !invitation.is_legacy_protected,
     });
 
     return NextResponse.json(

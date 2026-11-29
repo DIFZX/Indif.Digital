@@ -351,7 +351,7 @@ export function buildPrivateDraftMediaKey(
   kind: ManagedMediaKind,
   filename: string,
   versionTag?: string,
-  options?: { allowTestPrefix?: boolean },
+  options?: { allowTestPrefix?: boolean; allowConvertedPutriAl?: boolean },
 ): string {
   const check = validateTenantMediaSlug(tenantSlug, options);
   if (!check.valid) {
@@ -376,6 +376,7 @@ export async function createPrivateDraftPresignedPutUrl(
     sizeBytes: number;
     expiresInSeconds?: number;
     allowTestPrefix?: boolean;
+    allowConvertedPutriAl?: boolean;
   },
   config: R2ServerConfig = getR2ServerConfig(),
 ) {
@@ -396,7 +397,7 @@ export async function createPrivateDraftPresignedPutUrl(
     params.kind,
     params.filename,
     undefined,
-    { allowTestPrefix: params.allowTestPrefix },
+    { allowTestPrefix: params.allowTestPrefix, allowConvertedPutriAl: params.allowConvertedPutriAl },
   );
 
   const client = createR2Client(config);
@@ -410,7 +411,7 @@ export async function createPrivateDraftPresignedPutUrl(
     ContentLength: params.sizeBytes,
   });
 
-  const expiresIn = Math.min(Math.max(60, params.expiresInSeconds ?? 300), 600);
+  const expiresIn = Math.min(Math.max(60, params.expiresInSeconds ?? 120), 600);
   const uploadUrl = await getSignedUrl(client, command, { expiresIn });
 
   return {
@@ -436,12 +437,14 @@ export async function createPrivatePreviewSignedGetUrl(
     requiredTenantSlug: string;
     expiresInSeconds?: number;
     allowTestPrefix?: boolean;
+    allowConvertedPutriAl?: boolean;
   },
   config: R2ServerConfig = getR2ServerConfig(),
 ) {
   assertServerOnly();
   const slugCheck = validateTenantMediaSlug(params.requiredTenantSlug, {
     allowTestPrefix: params.allowTestPrefix,
+    allowConvertedPutriAl: params.allowConvertedPutriAl,
   });
   if (!slugCheck.valid) {
     throw new Error(slugCheck.reason ?? "Tenant slug tidak valid.");
@@ -505,6 +508,7 @@ export async function inspectAndVerifyPrivateDraft(
     expectedContentType: string;
     maxBytes: number;
     allowTestPrefix?: boolean;
+    allowConvertedPutriAl?: boolean;
   },
   config: R2ServerConfig = getR2ServerConfig(),
 ): Promise<
@@ -514,6 +518,7 @@ export async function inspectAndVerifyPrivateDraft(
   assertServerOnly();
   const slugCheck = validateTenantMediaSlug(params.requiredTenantSlug, {
     allowTestPrefix: params.allowTestPrefix,
+    allowConvertedPutriAl: params.allowConvertedPutriAl,
   });
   if (!slugCheck.valid) {
     return { valid: false, reason: slugCheck.reason ?? "Tenant slug tidak valid.", cleanedUp: false };
@@ -595,7 +600,10 @@ export async function promotePrivateAssetToPublic(
     kind: ManagedMediaKind;
     expectedContentType: string;
     maxBytes: number;
+    expectedSha256?: string | null;
+    expectedBytes?: number | null;
     allowTestPrefix?: boolean;
+    allowConvertedPutriAl?: boolean;
   },
   config: R2ServerConfig = getR2ServerConfig(),
 ): Promise<{
@@ -611,6 +619,7 @@ export async function promotePrivateAssetToPublic(
   assertServerOnly();
   const slugCheck = validateTenantMediaSlug(params.customerSlug, {
     allowTestPrefix: params.allowTestPrefix,
+    allowConvertedPutriAl: params.allowConvertedPutriAl,
   });
   if (!slugCheck.valid) {
     throw new Error(slugCheck.reason ?? "Slug pelanggan tidak valid untuk publikasi.");
@@ -623,11 +632,25 @@ export async function promotePrivateAssetToPublic(
       expectedContentType: params.expectedContentType,
       maxBytes: params.maxBytes,
       allowTestPrefix: params.allowTestPrefix,
+      allowConvertedPutriAl: params.allowConvertedPutriAl,
     },
     config,
   );
   if (!verified.valid) {
     throw new Error(`Publikasi ditolak — verifikasi draft gagal: ${verified.reason}`);
+  }
+
+  // Guard terhadap replay/overwrite presigned PUT URL setelah tahap confirm:
+  // pastikan SHA-256 & ukuran objek saat publish sama persis dengan hasil validasi awal.
+  if (params.expectedSha256 && verified.sha256 !== params.expectedSha256) {
+    throw new Error(
+      "Publikasi ditolak — isi objek draft berubah setelah validasi awal (SHA-256 mismatch). Silakan unggah ulang file.",
+    );
+  }
+  if (typeof params.expectedBytes === "number" && params.expectedBytes > 0 && verified.bytes !== params.expectedBytes) {
+    throw new Error(
+      "Publikasi ditolak — ukuran objek draft berubah setelah validasi awal. Silakan unggah ulang file.",
+    );
   }
 
   const safeDraftKey = assertSafeObjectKey(params.privateKey);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
-import { isLegacyProtectedSlug } from "@/lib/invitation-rules";
+import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { createPrivateDraftPresignedPutUrl } from "@/lib/media/r2";
 import { isValidMediaSlot, validateTenantMediaSlug, validateUploadMetadata } from "@/lib/media/validation";
 
@@ -54,14 +54,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Undangan target tidak ditemukan." }, { status: 404, headers: NO_STORE });
   }
 
-  if (invitation.is_legacy_protected || isLegacyProtectedSlug(invitation.slug)) {
+  if (isInvitationRecordLocked(invitation)) {
     return NextResponse.json(
       { error: "Undangan production lama terkunci permanen dan tidak menerima upload R2." },
       { status: 403, headers: NO_STORE },
     );
   }
 
-  const slugCheck = validateTenantMediaSlug(invitation.slug, { allowTestPrefix: true });
+  const allowConvertedPutriAl = invitation.slug === "putri-dan-al" && !invitation.is_legacy_protected;
+  const slugCheck = validateTenantMediaSlug(invitation.slug, {
+    allowTestPrefix: true,
+    allowConvertedPutriAl,
+  });
   if (!slugCheck.valid) {
     return NextResponse.json({ error: slugCheck.reason }, { status: 403, headers: NO_STORE });
   }
@@ -74,8 +78,9 @@ export async function POST(request: Request) {
       filename,
       contentType,
       sizeBytes,
-      expiresInSeconds: 300,
+      expiresInSeconds: 120,
       allowTestPrefix: true,
+      allowConvertedPutriAl,
     });
 
     return NextResponse.json(

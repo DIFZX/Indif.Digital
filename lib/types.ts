@@ -31,12 +31,29 @@ export type MediaVisibility = "private" | "public";
 
 export type MediaAssetStatus = "draft" | "published" | "orphaned" | "deleted";
 
+export type CustomerWorkStatus =
+  | "new"
+  | "in_progress"
+  | "review"
+  | "published"
+  | "completed"
+  | "cancelled";
+
+export type CustomerPaymentStatus = "unpaid" | "dp" | "paid" | "refunded";
+
+export type InvitationLifecycleStage = "draft" | "published" | "unpublished" | "archived";
+
 export type Customer = {
   id: string;
   full_name: string;
   whatsapp_phone: string;
   email: string | null;
   notes: string;
+  order_date?: string;
+  work_status?: CustomerWorkStatus;
+  ordered_template_slug?: string | null;
+  package_tier?: PlanTier;
+  payment_status?: CustomerPaymentStatus;
   created_at: string;
   updated_at: string;
 };
@@ -90,12 +107,17 @@ export type Invitation = {
   id: string;
   slug: string;
   status: "draft" | "published" | "archived";
+  lifecycle_stage?: InvitationLifecycleStage;
+  slug_locked?: boolean;
   customer_id?: string | null;
   is_legacy_protected?: boolean;
+  migrated_from_legacy_at?: string | null;
   plan_tier?: PlanTier;
   published_at?: string | null;
   expires_at?: string | null;
   current_revision?: number;
+  working_draft?: Record<string, any> | null;
+  working_draft_updated_at?: string | null;
   archived_at?: string | null;
   bride_name: string;
   bride_short_name: string;

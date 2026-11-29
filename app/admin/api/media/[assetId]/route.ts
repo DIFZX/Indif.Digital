@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
-import { isLegacyProtectedSlug } from "@/lib/invitation-rules";
+import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { deleteMediaObjectFromBucket } from "@/lib/media/r2";
 import { findMediaAssetReferences } from "@/lib/media/validation";
 
@@ -54,7 +54,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Undangan pemilik media tidak ditemukan." }, { status: 404, headers: NO_STORE });
   }
 
-  if (invitation.is_legacy_protected || isLegacyProtectedSlug(invitation.slug)) {
+  if (isInvitationRecordLocked(invitation)) {
     return NextResponse.json(
       { error: "Media undangan production lama terkunci permanen dan tidak boleh dihapus." },
       { status: 403, headers: NO_STORE },

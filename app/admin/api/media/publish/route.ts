@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
-import { isLegacyProtectedSlug } from "@/lib/invitation-rules";
+import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { DEFAULT_R2_BUCKET_NAME } from "@/lib/media/config";
 import { deleteMediaObjectFromBucket, promotePrivateAssetToPublic } from "@/lib/media/r2";
 import { MEDIA_LIMITS, type ManagedMediaKind } from "@/lib/media/validation";
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   if (invErr || !invitation) {
     return NextResponse.json({ error: "Undangan target tidak ditemukan." }, { status: 404, headers: NO_STORE });
   }
-  if (invitation.is_legacy_protected || isLegacyProtectedSlug(invitation.slug)) {
+  if (isInvitationRecordLocked(invitation)) {
     return NextResponse.json({ error: "Undangan production lama terkunci permanen." }, { status: 403, headers: NO_STORE });
   }
 
@@ -104,7 +104,10 @@ export async function POST(request: Request) {
         kind,
         expectedContentType: draft.content_type,
         maxBytes: MEDIA_LIMITS[kind].maxBytes,
+        expectedSha256: draft.sha256,
+        expectedBytes: draft.size_bytes,
         allowTestPrefix: true,
+        allowConvertedPutriAl: invitation.slug === "putri-dan-al" && !invitation.is_legacy_protected,
       });
     } catch (err) {
       return NextResponse.json(
