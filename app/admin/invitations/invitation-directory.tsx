@@ -422,8 +422,80 @@ export function InvitationDirectory({
                         )}
                         {isLegacy && (
                           <span className={styles.cellSub} style={{ marginTop: 0 }}>
-                            Read-Only
+                            {item.slug === "putri-dan-al" ? "Siap Konversi Dinamis" : "Read-Only Permanen"}
                           </span>
+                        )}
+                        {isLegacy && item.slug === "putri-dan-al" && (
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            disabled={busyId === item.id}
+                            onClick={async () => {
+                              setBusyId(item.id);
+                              setFeedback(null);
+                              try {
+                                const res = await fetch("/admin/api/invitations/migrate-putri-dan-al", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    action: "simulate_convert",
+                                    confirmSlug: "putri-dan-al",
+                                    useR2SandboxUpload: true,
+                                  }),
+                                });
+                                const data = await res.json();
+                                if (!res.ok) throw new Error(data.error ?? "Konversi Putri & AL gagal.");
+                                setFeedback({
+                                  type: "success",
+                                  text: "Putri & AL berhasil dikonversi ke mode dinamis (Revisi #1 baseline lokal tersimpan). Klik Edit untuk membuka Visual Editor.",
+                                });
+                                router.refresh();
+                              } catch (err) {
+                                setFeedback({
+                                  type: "error",
+                                  text: err instanceof Error ? err.message : "Konversi gagal.",
+                                });
+                              } finally {
+                                setBusyId(null);
+                              }
+                            }}
+                          >
+                            <span>{busyId === item.id ? "Mengonversi..." : "Konversi Dinamis (Sandbox)"}</span>
+                          </button>
+                        )}
+                        {!isLegacy && item.slug === "putri-dan-al" && (
+                          <button
+                            type="button"
+                            className={styles.ghostBtn}
+                            disabled={busyId === item.id}
+                            onClick={async () => {
+                              setBusyId(item.id);
+                              setFeedback(null);
+                              try {
+                                const res = await fetch("/admin/api/invitations/migrate-putri-dan-al", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ action: "rollback_legacy" }),
+                                });
+                                const data = await res.json();
+                                if (!res.ok) throw new Error(data.error ?? "Rollback ke legacy gagal.");
+                                setFeedback({
+                                  type: "success",
+                                  text: "Putri & AL dikembalikan ke mode Legacy Read-Only dengan media lokal asli (Revisi #1).",
+                                });
+                                router.refresh();
+                              } catch (err) {
+                                setFeedback({
+                                  type: "error",
+                                  text: err instanceof Error ? err.message : "Rollback gagal.",
+                                });
+                              } finally {
+                                setBusyId(null);
+                              }
+                            }}
+                          >
+                            <span>Rollback Legacy</span>
+                          </button>
                         )}
                       </div>
                     </td>
