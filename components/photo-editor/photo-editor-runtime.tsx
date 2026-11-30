@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -65,6 +66,39 @@ type SavedInlineStyle = {
   willChange: string;
 };
 
+type RectBox = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+};
+
+type OverlayViewSnapshot = {
+  selRect: RectBox | null;
+  selLabel: string;
+  selSupportsModeB: boolean;
+  selEntry: Required<PhotoTransformEntry> | null;
+  hovRect: RectBox | null;
+  hovLabel: string;
+  portalTarget: HTMLElement | null;
+  viewportW: number;
+  viewportH: number;
+};
+
+const EMPTY_OVERLAY_VIEW: OverlayViewSnapshot = {
+  selRect: null,
+  selLabel: "",
+  selSupportsModeB: false,
+  selEntry: null,
+  hovRect: null,
+  hovLabel: "",
+  portalTarget: null,
+  viewportW: 390,
+  viewportH: 640,
+};
+
 const STATIC_DECOR_PATTERNS = [
   "/media/blue-garden-v2/web/",
   "/media/majestic-minang/web/",
@@ -100,8 +134,23 @@ const STATIC_DECOR_PATTERNS = [
   ".svg",
 ];
 
+const subscribeNoop = () => () => {};
+const getClientMounted = () => true;
+const getServerMounted = () => false;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function toRectBox(domRect: DOMRect): RectBox {
+  return {
+    left: domRect.left,
+    top: domRect.top,
+    right: domRect.right,
+    bottom: domRect.bottom,
+    width: domRect.width,
+    height: domRect.height,
+  };
 }
 
 function unwrapRawImgSrc(img: HTMLImageElement): string {
@@ -127,12 +176,10 @@ function isExcludedDecorativeImg(img: HTMLImageElement): boolean {
     if (rawSrc.includes(pat)) return true;
   }
 
-  // Exclude decorative aria-hidden layers unless explicitly tagged as an editable photo slot
   if (img.getAttribute("aria-hidden") === "true" && !img.dataset.photoSlot) {
     return true;
   }
 
-  // Exclude guest Lightbox full-screen zoom views
   const lightboxAncestor = img.closest(
     '[class*="lightbox" i], [aria-label*="Lightbox" i], [aria-label*="Perbesar" i]',
   );
@@ -239,7 +286,7 @@ function discoverEditablePhotoTargets(
     if (!slotId) {
       const inGallery = Boolean(
         img.closest(
-          '#galeri, #gallery, [data-testid^="editorial-gallery-"], .gallery-grid, [class*="gallery" i]',
+          '#galeri, #gallery, [data-testid^="editorial-gallery-"], .gallery-grid, [class*="gallery" i], [class*="episodes" i]',
         ),
       );
       const inSalam = Boolean(img.closest('[data-slide-id="salam"], [class*="salam" i]'));
@@ -248,7 +295,7 @@ function discoverEditablePhotoTargets(
       );
       const inCouple = Boolean(
         img.closest(
-          '#mempelai, [data-slide-id="couple"], [id*="couple" i], [class*="couple" i], [class*="people" i]',
+          '#mempelai, #pemeran, [data-slide-id="couple"], [id*="couple" i], [class*="couple" i], [class*="people" i], [class*="cast" i], .person-card',
         ),
       );
       const inClosing = Boolean(
@@ -266,22 +313,13 @@ function discoverEditablePhotoTargets(
         ),
       );
 
-      if (inGallery) {
-        const token = extractCanonicalAssetToken(unwrapRawImgSrc(img)) || `item-${galleryDisplayCounter}`;
-        const occ = galleryOccurrenceCounts.get(token) ?? 0;
-        galleryOccurrenceCounts.set(token, occ + 1);
-        slotId = buildStableGallerySlotId(unwrapRawImgSrc(img), occ);
-        galleryDisplayIndex = galleryDisplayCounter;
-        galleryDisplayCounter += 1;
-      } else if (inSalam) {
-        slotId = `salam_${Math.min(2, salamCounter)}`;
-        salamCounter += 1;
-      } else if (inCouple) {
+      if (inCouple) {
         const roleEl = img.closest<HTMLElement>("[data-role]");
         const explicitRole = roleEl?.getAttribute("data-role");
-        if (explicitRole === "bride") {
+        const personCardCls = (img.closest(".person-card")?.className || "").toLowerCase();
+        if (explicitRole === "bride" || personCardCls.includes("bride-card")) {
           slotId = "bride_photo";
-        } else if (explicitRole === "groom") {
+        } else if (explicitRole === "groom" || personCardCls.includes("groom-card")) {
           slotId = "groom_photo";
         } else {
           const altLower = (img.getAttribute("alt") || "").toLowerCase();
@@ -298,8 +336,18 @@ function discoverEditablePhotoTargets(
           }
           couplePersonCounter += 1;
         }
+      } else if (inSalam) {
+        slotId = `salam_${Math.min(2, salamCounter)}`;
+        salamCounter += 1;
       } else if (inStory) {
         slotId = "story_image";
+      } else if (inGallery) {
+        const token = extractCanonicalAssetToken(unwrapRawImgSrc(img)) || `item-${galleryDisplayCounter}`;
+        const occ = galleryOccurrenceCounts.get(token) ?? 0;
+        galleryOccurrenceCounts.set(token, occ + 1);
+        slotId = buildStableGallerySlotId(unwrapRawImgSrc(img), occ);
+        galleryDisplayIndex = galleryDisplayCounter;
+        galleryDisplayCounter += 1;
       } else if (inSaveDate) {
         slotId = "save_date";
       } else if (inMedallionOrProfile && spec.supportedNamedSlots.includes("profile")) {
@@ -309,7 +357,6 @@ function discoverEditablePhotoTargets(
       } else if (inClosing) {
         slotId = "closing_photo";
       } else {
-        // Fallback by canonical token match against primary invitation fields
         const imgToken = extractCanonicalAssetToken(unwrapRawImgSrc(img));
         const coverToken = extractCanonicalAssetToken(
           String(overrides.cover_photo_path ?? invitation.cover_path ?? ""),
@@ -501,6 +548,8 @@ type ActiveGesture =
     };
 
 export function PhotoEditorRuntime({ invitation, editorBridge, children }: RuntimeProps) {
+  const portalMounted = useSyncExternalStore(subscribeNoop, getClientMounted, getServerMounted);
+
   const rootRef = useRef<HTMLDivElement>(null);
   const origStylesRef = useRef<WeakMap<HTMLElement, SavedInlineStyle>>(new WeakMap());
   const targetsRef = useRef<DiscoveredPhotoTarget[]>([]);
@@ -514,32 +563,22 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
     [invitation.template.slug, invitation.theme_overrides],
   );
 
-  const [transforms, setTransforms] = useState<PhotoTransformsMap>(initialTransforms);
   const transformsRef = useRef<PhotoTransformsMap>(initialTransforms);
+  const selectedSlotRef = useRef<string | null>(null);
+  const hoveredSlotRef = useRef<string | null>(null);
 
   const [interactiveMode, setInteractiveMode] = useState<"edit" | "preview">("edit");
   const [editingMode, setEditingMode] = useState<"photo" | "frame">("photo");
   const [cropModeActive, setCropModeActive] = useState(false);
   const [showFocalPin, setShowFocalPin] = useState(true);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
-  const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
-  const [boxTick, setBoxTick] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [portalMounted, setPortalMounted] = useState(false);
+  const [overlayView, setOverlayView] = useState<OverlayViewSnapshot>(EMPTY_OVERLAY_VIEW);
 
   const gestureRef = useRef<ActiveGesture | null>(null);
   const touchPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const liveDraftEntryRef = useRef<PhotoTransformEntry | null>(null);
   const rafMoveIdRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    setPortalMounted(true);
-  }, []);
-
-  useEffect(() => {
-    setTransforms(initialTransforms);
-    transformsRef.current = initialTransforms;
-  }, [initialTransforms]);
 
   const postToParent = useCallback(
     (msg: PreviewToParentMessage) => {
@@ -567,6 +606,42 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
     return Array.from(bySlot.values());
   }, []);
 
+  const refreshOverlayView = useCallback(() => {
+    if (!editorBridge || typeof window === "undefined") return;
+    const selId = selectedSlotRef.current;
+    const hovId = hoveredSlotRef.current;
+    const targets = targetsRef.current;
+
+    const selTarget = selId
+      ? (targets.find((t) => t.slotId === selId && t.visible) ??
+          targets.find((t) => t.slotId === selId) ??
+          null)
+      : null;
+    const hovTarget =
+      hovId && hovId !== selId
+        ? (targets.find((t) => t.slotId === hovId && t.visible) ?? null)
+        : null;
+
+    const openDialog =
+      selTarget?.clipFrameEl.closest<HTMLElement>("dialog[open]") ??
+      hovTarget?.clipFrameEl.closest<HTMLElement>("dialog[open]") ??
+      null;
+
+    setOverlayView({
+      selRect:
+        selTarget && selTarget.visible ? toRectBox(selTarget.clipFrameEl.getBoundingClientRect()) : null,
+      selLabel: selTarget?.label ?? "",
+      selSupportsModeB: Boolean(selTarget?.supportsModeB),
+      selEntry: selId ? getCompleteEntry(transformsRef.current[selId]) : null,
+      hovRect:
+        hovTarget && hovTarget.visible ? toRectBox(hovTarget.clipFrameEl.getBoundingClientRect()) : null,
+      hovLabel: hovTarget?.label ?? "",
+      portalTarget: openDialog ?? document.body,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+    });
+  }, [editorBridge]);
+
   const syncDomTransforms = useCallback(
     (activeMap: PhotoTransformsMap) => {
       const rootEl = rootRef.current;
@@ -574,18 +649,17 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       const discovered = discoverEditablePhotoTargets(rootEl, invitation, spec);
       targetsRef.current = discovered;
 
-      const seenSlots = new Set(Object.keys(activeMap));
       for (const target of discovered) {
         applyPhotoTransformToDomTarget(target, activeMap[target.slotId], origStylesRef.current);
-        seenSlots.delete(target.slotId);
       }
     },
     [invitation, spec],
   );
 
   useLayoutEffect(() => {
-    syncDomTransforms(transforms);
-  }, [syncDomTransforms, transforms]);
+    transformsRef.current = initialTransforms;
+    syncDomTransforms(initialTransforms);
+  }, [initialTransforms, syncDomTransforms]);
 
   // Observe lazy-mounted slides (`majestic-minang-slide`) or opened dialogs (`adventure-wedding-pixel`)
   useEffect(() => {
@@ -605,13 +679,13 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
           detectedSlots: buildDetectedSummary(targetsRef.current),
         });
       }
-      setBoxTick((n) => n + 1);
+      refreshOverlayView();
     };
 
     const observer = new MutationObserver(() => {
       if (!scheduled) {
         scheduled = true;
-        window.requestAnimationFrame(refresh);
+        window.setTimeout(refresh, 0);
       }
     });
 
@@ -622,19 +696,27 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       attributeFilter: ["data-inview", "aria-hidden", "hidden", "open", "src"],
     });
 
+    let readyTimer: number | undefined;
     if (editorBridge) {
-      postToParent({
-        channel: PHOTO_EDITOR_CHANNEL,
-        type: "ready",
-        invitationId: editorBridge.invitationId,
-        sessionToken: editorBridge.sessionToken,
-        templateSlug: spec.slug,
-        detectedSlots: buildDetectedSummary(targetsRef.current),
-      });
+      readyTimer = window.setTimeout(() => {
+        syncDomTransforms(transformsRef.current);
+        postToParent({
+          channel: PHOTO_EDITOR_CHANNEL,
+          type: "ready",
+          invitationId: editorBridge.invitationId,
+          sessionToken: editorBridge.sessionToken,
+          templateSlug: spec.slug,
+          detectedSlots: buildDetectedSummary(targetsRef.current),
+        });
+        refreshOverlayView();
+      }, 0);
     }
 
-    return () => observer.disconnect();
-  }, [buildDetectedSummary, editorBridge, postToParent, spec.slug, syncDomTransforms]);
+    return () => {
+      observer.disconnect();
+      if (readyTimer !== undefined) window.clearTimeout(readyTimer);
+    };
+  }, [buildDetectedSummary, editorBridge, postToParent, refreshOverlayView, spec.slug, syncDomTransforms]);
 
   // Keep selection box aligned on scroll, resize, and CSS entrance animations
   useEffect(() => {
@@ -645,7 +727,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       raf = window.requestAnimationFrame(() => {
         raf = 0;
         syncDomTransforms(transformsRef.current);
-        setBoxTick((n) => n + 1);
+        refreshOverlayView();
       });
     };
     window.addEventListener("scroll", onViewportChange, true);
@@ -654,16 +736,17 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
     let trackRaf = 0;
     let lastSig = "";
     const trackSelectedRect = () => {
-      if (selectedSlotId) {
+      const selId = selectedSlotRef.current;
+      if (selId) {
         const current =
-          targetsRef.current.find((t) => t.slotId === selectedSlotId && t.visible) ??
-          targetsRef.current.find((t) => t.slotId === selectedSlotId);
+          targetsRef.current.find((t) => t.slotId === selId && t.visible) ??
+          targetsRef.current.find((t) => t.slotId === selId);
         if (current?.clipFrameEl.isConnected) {
           const r = current.clipFrameEl.getBoundingClientRect();
           const sig = `${Math.round(r.left)}:${Math.round(r.top)}:${Math.round(r.width)}:${Math.round(r.height)}`;
           if (sig !== lastSig) {
             lastSig = sig;
-            setBoxTick((n) => n + 1);
+            refreshOverlayView();
           }
         }
       }
@@ -679,26 +762,31 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       if (raf) window.cancelAnimationFrame(raf);
       if (trackRaf) window.cancelAnimationFrame(trackRaf);
     };
-  }, [editorBridge, interactiveMode, selectedSlotId, syncDomTransforms]);
+  }, [editorBridge, interactiveMode, refreshOverlayView, selectedSlotId, syncDomTransforms]);
 
   const navigateToSlotInPreview = useCallback(
     (slotId: string) => {
       const rootEl = rootRef.current;
       if (!rootEl) return;
 
-      // Special handling for Adventure Wedding Pixel modal panels
       if (spec.slug === "adventure-wedding-pixel") {
         if (slotId === "bride_photo" || slotId === "groom_photo") {
-          const btn = rootEl.querySelector<HTMLButtonElement>('button[aria-label*="Mempelai" i], button[aria-label*="Pasangan" i], nav button:first-of-type');
+          const btn = rootEl.querySelector<HTMLButtonElement>(
+            'button[aria-label*="Mempelai" i], button[aria-label*="Pasangan" i], nav button:first-of-type',
+          );
           const coupleNavImg = rootEl.querySelector<HTMLImageElement>('img[src*="nav-couple"]');
           (coupleNavImg?.closest("button") ?? btn)?.click();
         } else if (slotId.startsWith("gallery::")) {
           const galNavImg = rootEl.querySelector<HTMLImageElement>('img[src*="nav-gallery"]');
           galNavImg?.closest("button")?.click();
         }
+        window.setTimeout(() => {
+          syncDomTransforms(transformsRef.current);
+          refreshOverlayView();
+        }, 140);
+        return;
       }
 
-      // Refresh discovery and check if target belongs to a slide in Majestic Minang Slide
       const latest = discoverEditablePhotoTargets(rootEl, invitation, spec);
       targetsRef.current = latest;
       const match =
@@ -711,12 +799,11 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
           navButtons[match.slideIndex].click();
           window.setTimeout(() => {
             syncDomTransforms(transformsRef.current);
-            setBoxTick((n) => n + 1);
+            refreshOverlayView();
           }, 120);
           return;
         }
       } else if (!match && slotId.startsWith("gallery::") && spec.slideNavigationSupported) {
-        // Gallery slides in Majestic Minang Slide mount lazily until visited (slides 9, 10, 11)
         const navButtons = Array.from(rootEl.querySelectorAll<HTMLButtonElement>("nav button"));
         for (const gSlideIdx of [9, 10, 11]) {
           navButtons[gSlideIdx]?.click();
@@ -729,7 +816,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
             navButtons[mountedMatch.slideIndex]?.click();
           }
           syncDomTransforms(transformsRef.current);
-          setBoxTick((n) => n + 1);
+          refreshOverlayView();
         }, 140);
         return;
       }
@@ -740,15 +827,17 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
             document.body.style.overflow = "";
           }
           match.clipFrameEl.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
-          setBoxTick((n) => n + 1);
+          syncDomTransforms(transformsRef.current);
+          refreshOverlayView();
         };
         scrollTargetIntoCenter();
         window.setTimeout(scrollTargetIntoCenter, 180);
         window.setTimeout(scrollTargetIntoCenter, 480);
+      } else {
+        refreshOverlayView();
       }
-      setBoxTick((n) => n + 1);
     },
-    [invitation, spec, syncDomTransforms],
+    [invitation, refreshOverlayView, spec, syncDomTransforms],
   );
 
   // Strict postMessage listener from authenticated parent Admin Editor
@@ -771,14 +860,18 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       }
 
       if (msg.type === "sync-state") {
+        if (msg.interactiveMode !== "edit") {
+          hoveredSlotRef.current = null;
+        }
+        selectedSlotRef.current = msg.selectedSlotId;
+        transformsRef.current = msg.transforms;
         setInteractiveMode(msg.interactiveMode);
         setEditingMode(msg.editingMode);
         setSelectedSlotId(msg.selectedSlotId);
-        transformsRef.current = msg.transforms;
-        setTransforms(msg.transforms);
         syncDomTransforms(msg.transforms);
-        setBoxTick((n) => n + 1);
+        refreshOverlayView();
       } else if (msg.type === "focus-slot") {
+        selectedSlotRef.current = msg.slotId;
         setSelectedSlotId(msg.slotId);
         navigateToSlotInPreview(msg.slotId);
       }
@@ -786,14 +879,11 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
 
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [editorBridge, navigateToSlotInPreview, syncDomTransforms]);
+  }, [editorBridge, navigateToSlotInPreview, refreshOverlayView, syncDomTransforms]);
 
   // Direct click/hover selection on photos inside Live Preview when in Edit mode
   useEffect(() => {
-    if (!editorBridge || interactiveMode !== "edit") {
-      setHoveredSlotId(null);
-      return;
-    }
+    if (!editorBridge || interactiveMode !== "edit") return;
     const rootEl = rootRef.current;
     if (!rootEl) return;
 
@@ -819,13 +909,16 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       const targetNode = e.target as HTMLElement | null;
       if (targetNode?.closest("[data-photo-editor-overlay]")) return;
       const hit = findHitTarget(e.clientX, e.clientY);
-      setHoveredSlotId(hit ? hit.slotId : null);
+      const nextHov = hit ? hit.slotId : null;
+      if (hoveredSlotRef.current !== nextHov) {
+        hoveredSlotRef.current = nextHov;
+        refreshOverlayView();
+      }
     };
 
     const onClickCapture = (e: MouseEvent) => {
       const targetNode = e.target as HTMLElement | null;
       if (targetNode?.closest("[data-photo-editor-overlay]")) return;
-      // Allow clicking "Buka Undangan", navigation buttons, RSVP inputs, etc.
       if (
         targetNode?.closest(
           'nav, input, textarea, select, a[href], [class*="openBtn" i], [class*="goldCtaBtn" i], [class*="musicBtn" i], [class*="scrollCue" i]',
@@ -838,6 +931,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       if (hit) {
         e.preventDefault();
         e.stopPropagation();
+        selectedSlotRef.current = hit.slotId;
         setSelectedSlotId(hit.slotId);
         postToParent({
           channel: PHOTO_EDITOR_CHANNEL,
@@ -846,8 +940,9 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
           sessionToken: editorBridge.sessionToken,
           slotId: hit.slotId,
         });
-        setBoxTick((n) => n + 1);
-      } else if (selectedSlotId) {
+        refreshOverlayView();
+      } else if (selectedSlotRef.current) {
+        selectedSlotRef.current = null;
         setSelectedSlotId(null);
         postToParent({
           channel: PHOTO_EDITOR_CHANNEL,
@@ -856,6 +951,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
           sessionToken: editorBridge.sessionToken,
           slotId: null,
         });
+        refreshOverlayView();
       }
     };
 
@@ -865,7 +961,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
       rootEl.removeEventListener("pointermove", onPointerMovePassive);
       rootEl.removeEventListener("click", onClickCapture, true);
     };
-  }, [editorBridge, interactiveMode, postToParent, selectedSlotId]);
+  }, [editorBridge, interactiveMode, postToParent, refreshOverlayView]);
 
   const applyAndEmitEntry = useCallback(
     (slotId: string, rawNext: PhotoTransformEntry, commit: boolean) => {
@@ -886,11 +982,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         }
       }
 
-      if (commit) {
-        setTransforms(nextMap);
-      } else {
-        setBoxTick((n) => n + 1);
-      }
+      refreshOverlayView();
 
       if (editorBridge) {
         postToParent({
@@ -904,7 +996,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         });
       }
     },
-    [editorBridge, postToParent],
+    [editorBridge, postToParent, refreshOverlayView],
   );
 
   // Keyboard shortcuts inside preview iframe (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`, Arrow nudge, `+`/`-`, `0`, `Escape`)
@@ -941,7 +1033,8 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         return;
       }
 
-      if (!selectedSlotId) return;
+      const activeSlot = selectedSlotRef.current;
+      if (!activeSlot) return;
 
       if (e.key === "Escape") {
         e.preventDefault();
@@ -949,6 +1042,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         if (cropModeActive) {
           setCropModeActive(false);
         } else {
+          selectedSlotRef.current = null;
           setSelectedSlotId(null);
           postToParent({
             channel: PHOTO_EDITOR_CHANNEL,
@@ -957,6 +1051,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
             sessionToken: editorBridge.sessionToken,
             slotId: null,
           });
+          refreshOverlayView();
         }
         return;
       }
@@ -974,7 +1069,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         return;
       }
 
-      const curr = getCompleteEntry(transformsRef.current[selectedSlotId]);
+      const curr = getCompleteEntry(transformsRef.current[activeSlot]);
       const step = e.shiftKey ? 5 : 1;
 
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
@@ -984,7 +1079,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
         if (editingMode === "frame") {
           applyAndEmitEntry(
-            selectedSlotId,
+            activeSlot,
             {
               ...curr,
               frameOffsetX: clamp(curr.frameOffsetX + dx, -20, 20),
@@ -994,7 +1089,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
           );
         } else {
           applyAndEmitEntry(
-            selectedSlotId,
+            activeSlot,
             {
               ...curr,
               x: clamp(curr.x + dx, -100, 100),
@@ -1007,7 +1102,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         e.preventDefault();
         e.stopPropagation();
         applyAndEmitEntry(
-          selectedSlotId,
+          activeSlot,
           { ...curr, scale: clamp(curr.scale + 0.08, 0.2, 4) },
           true,
         );
@@ -1015,7 +1110,7 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         e.preventDefault();
         e.stopPropagation();
         applyAndEmitEntry(
-          selectedSlotId,
+          activeSlot,
           { ...curr, scale: clamp(curr.scale - 0.08, 0.2, 4) },
           true,
         );
@@ -1024,40 +1119,35 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [applyAndEmitEntry, cropModeActive, editingMode, editorBridge, interactiveMode, postToParent, selectedSlotId]);
-
-  const activeTarget = useMemo(() => {
-    void boxTick;
-    if (!selectedSlotId) return null;
-    return (
-      targetsRef.current.find((t) => t.slotId === selectedSlotId && t.visible) ??
-      targetsRef.current.find((t) => t.slotId === selectedSlotId) ??
-      null
-    );
-  }, [boxTick, selectedSlotId]);
-
-  const hoveredTarget = useMemo(() => {
-    void boxTick;
-    if (!hoveredSlotId || hoveredSlotId === selectedSlotId) return null;
-    return targetsRef.current.find((t) => t.slotId === hoveredSlotId && t.visible) ?? null;
-  }, [boxTick, hoveredSlotId, selectedSlotId]);
+  }, [applyAndEmitEntry, cropModeActive, editingMode, editorBridge, interactiveMode, postToParent, refreshOverlayView]);
 
   const effectiveEditingMode =
-    editingMode === "frame" && activeTarget?.supportsModeB ? "frame" : "photo";
+    editingMode === "frame" && overlayView.selSupportsModeB ? "frame" : "photo";
 
-  const startGesture = (
-    e: React.PointerEvent<HTMLElement>,
-    build: (rect: DOMRect, curr: Required<PhotoTransformEntry>) => ActiveGesture,
-  ) => {
-    if (!activeTarget || !selectedSlotId) return;
+  const handleGestureStart = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const activeSlot = selectedSlotRef.current;
+    if (!activeSlot) return;
+    const target =
+      targetsRef.current.find((t) => t.slotId === activeSlot && t.visible) ??
+      targetsRef.current.find((t) => t.slotId === activeSlot);
+    if (!target) return;
+
+    const ds = e.currentTarget.dataset;
+    const kind = ds.gestureKind || "pan";
+    const modeAttr = (ds.gestureMode || "photo") as "photo" | "frame" | "crop";
+
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
 
     touchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const rect = activeTarget.clipFrameEl.getBoundingClientRect();
-    const curr = getCompleteEntry(transformsRef.current[selectedSlotId]);
+    const rect = target.clipFrameEl.getBoundingClientRect();
+    const curr = getCompleteEntry(transformsRef.current[activeSlot]);
     liveDraftEntryRef.current = curr;
+    const rw = Math.max(24, rect.width);
+    const rh = Math.max(24, rect.height);
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
 
     if (touchPointersRef.current.size === 2) {
       const pts = Array.from(touchPointersRef.current.values());
@@ -1067,557 +1157,547 @@ export function PhotoEditorRuntime({ invitation, editorBridge, children }: Runti
         startDist: dist,
         startMidX: (pts[0].x + pts[1].x) / 2,
         startMidY: (pts[0].y + pts[1].y) / 2,
-        rectWidth: Math.max(24, rect.width),
-        rectHeight: Math.max(24, rect.height),
+        rectWidth: rw,
+        rectHeight: rh,
+        startEntry: curr,
+      };
+    } else if (kind === "pan") {
+      gestureRef.current = {
+        kind: "pan",
+        pointerId: e.pointerId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        rectWidth: rw,
+        rectHeight: rh,
+        startEntry: curr,
+        mode: modeAttr === "frame" ? "frame" : "photo",
+      };
+    } else if (kind === "corner") {
+      const corner = (ds.gestureCorner || "se") as "nw" | "ne" | "sw" | "se";
+      gestureRef.current = {
+        kind: "corner",
+        pointerId: e.pointerId,
+        corner,
+        centerX: cx,
+        centerY: cy,
+        startDist: Math.max(12, Math.hypot(e.clientX - cx, e.clientY - cy)),
+        rectWidth: rw,
+        rectHeight: rh,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startEntry: curr,
+        mode: modeAttr,
+      };
+    } else if (kind === "crop-edge") {
+      const edge = (ds.gestureEdge || "n") as "n" | "e" | "s" | "w";
+      gestureRef.current = {
+        kind: "crop-edge",
+        pointerId: e.pointerId,
+        edge,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        rectWidth: rw,
+        rectHeight: rh,
+        startEntry: curr,
+      };
+    } else if (kind === "rotate") {
+      gestureRef.current = {
+        kind: "rotate",
+        pointerId: e.pointerId,
+        centerX: cx,
+        centerY: cy,
+        startAngleRad: Math.atan2(e.clientY - cy, e.clientX - cx),
+        startRotation: curr.rotation,
         startEntry: curr,
       };
     } else {
-      gestureRef.current = build(rect, curr);
+      gestureRef.current = {
+        kind: "focal",
+        pointerId: e.pointerId,
+        rectLeft: rect.left,
+        rectTop: rect.top,
+        rectWidth: rw,
+        rectHeight: rh,
+        startEntry: curr,
+      };
     }
     setIsDragging(true);
-  };
+  }, []);
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    if (!gesture || !selectedSlotId) return;
-    e.preventDefault();
-    e.stopPropagation();
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      const gesture = gestureRef.current;
+      const activeSlot = selectedSlotRef.current;
+      if (!gesture || !activeSlot) return;
+      e.preventDefault();
+      e.stopPropagation();
 
-    if (touchPointersRef.current.has(e.pointerId)) {
-      touchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    }
-
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-    const shiftKey = e.shiftKey;
-
-    if (rafMoveIdRef.current !== null) {
-      window.cancelAnimationFrame(rafMoveIdRef.current);
-    }
-
-    rafMoveIdRef.current = window.requestAnimationFrame(() => {
-      rafMoveIdRef.current = null;
-      const g = gestureRef.current;
-      if (!g || !selectedSlotId) return;
-
-      if (g.kind === "pinch" && touchPointersRef.current.size >= 2) {
-        const pts = Array.from(touchPointersRef.current.values());
-        const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
-        const midX = (pts[0].x + pts[1].x) / 2;
-        const midY = (pts[0].y + pts[1].y) / 2;
-        const ratio = dist / g.startDist;
-        const dxPct = ((midX - g.startMidX) / g.rectWidth) * 100;
-        const dyPct = ((midY - g.startMidY) / g.rectHeight) * 100;
-        applyAndEmitEntry(
-          selectedSlotId,
-          {
-            ...g.startEntry,
-            scale: clamp(g.startEntry.scale * ratio, 0.2, 4),
-            x: clamp(g.startEntry.x + dxPct, -100, 100),
-            y: clamp(g.startEntry.y + dyPct, -100, 100),
-          },
-          false,
-        );
-        return;
+      if (touchPointersRef.current.has(e.pointerId)) {
+        touchPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
 
-      if (g.kind === "pan" && g.pointerId === e.pointerId) {
-        const dxPct = ((clientX - g.startClientX) / g.rectWidth) * 100;
-        const dyPct = ((clientY - g.startClientY) / g.rectHeight) * 100;
-        if (g.mode === "frame") {
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      const shiftKey = e.shiftKey;
+      const pointerId = e.pointerId;
+
+      if (rafMoveIdRef.current !== null) {
+        window.cancelAnimationFrame(rafMoveIdRef.current);
+      }
+
+      rafMoveIdRef.current = window.requestAnimationFrame(() => {
+        rafMoveIdRef.current = null;
+        const g = gestureRef.current;
+        const slotNow = selectedSlotRef.current;
+        if (!g || !slotNow) return;
+
+        if (g.kind === "pinch" && touchPointersRef.current.size >= 2) {
+          const pts = Array.from(touchPointersRef.current.values());
+          const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const ratio = dist / g.startDist;
+          const dxPct = ((midX - g.startMidX) / g.rectWidth) * 100;
+          const dyPct = ((midY - g.startMidY) / g.rectHeight) * 100;
           applyAndEmitEntry(
-            selectedSlotId,
+            slotNow,
             {
               ...g.startEntry,
-              frameOffsetX: clamp(g.startEntry.frameOffsetX + dxPct, -20, 20),
-              frameOffsetY: clamp(g.startEntry.frameOffsetY + dyPct, -20, 20),
-            },
-            false,
-          );
-        } else {
-          applyAndEmitEntry(
-            selectedSlotId,
-            {
-              ...g.startEntry,
+              scale: clamp(g.startEntry.scale * ratio, 0.2, 4),
               x: clamp(g.startEntry.x + dxPct, -100, 100),
               y: clamp(g.startEntry.y + dyPct, -100, 100),
             },
             false,
           );
+          return;
         }
-      } else if (g.kind === "corner" && g.pointerId === e.pointerId) {
-        if (g.mode === "crop") {
+
+        if (g.kind === "pan" && g.pointerId === pointerId) {
           const dxPct = ((clientX - g.startClientX) / g.rectWidth) * 100;
           const dyPct = ((clientY - g.startClientY) / g.rectHeight) * 100;
-          const nextCrop = { ...g.startEntry.crop };
-          if (g.corner.includes("n")) {
-            nextCrop.top = clamp(g.startEntry.crop.top + dyPct, 0, Math.min(45, 78 - nextCrop.bottom));
-          }
-          if (g.corner.includes("s")) {
-            nextCrop.bottom = clamp(g.startEntry.crop.bottom - dyPct, 0, Math.min(45, 78 - nextCrop.top));
-          }
-          if (g.corner.includes("w")) {
-            nextCrop.left = clamp(g.startEntry.crop.left + dxPct, 0, Math.min(45, 78 - nextCrop.right));
-          }
-          if (g.corner.includes("e")) {
-            nextCrop.right = clamp(g.startEntry.crop.right - dxPct, 0, Math.min(45, 78 - nextCrop.left));
-          }
-          applyAndEmitEntry(selectedSlotId, { ...g.startEntry, crop: nextCrop }, false);
-        } else {
-          const distNow = Math.max(8, Math.hypot(clientX - g.centerX, clientY - g.centerY));
-          const ratio = distNow / Math.max(12, g.startDist);
           if (g.mode === "frame") {
             applyAndEmitEntry(
-              selectedSlotId,
-              { ...g.startEntry, frameScale: clamp(g.startEntry.frameScale * ratio, 0.75, 1.25) },
+              slotNow,
+              {
+                ...g.startEntry,
+                frameOffsetX: clamp(g.startEntry.frameOffsetX + dxPct, -20, 20),
+                frameOffsetY: clamp(g.startEntry.frameOffsetY + dyPct, -20, 20),
+              },
               false,
             );
           } else {
             applyAndEmitEntry(
-              selectedSlotId,
-              { ...g.startEntry, scale: clamp(g.startEntry.scale * ratio, 0.2, 4) },
+              slotNow,
+              {
+                ...g.startEntry,
+                x: clamp(g.startEntry.x + dxPct, -100, 100),
+                y: clamp(g.startEntry.y + dyPct, -100, 100),
+              },
               false,
             );
           }
-        }
-      } else if (g.kind === "crop-edge" && g.pointerId === e.pointerId) {
-        const dxPct = ((clientX - g.startClientX) / g.rectWidth) * 100;
-        const dyPct = ((clientY - g.startClientY) / g.rectHeight) * 100;
-        const nextCrop = { ...g.startEntry.crop };
-        if (g.edge === "n") {
-          nextCrop.top = clamp(g.startEntry.crop.top + dyPct, 0, Math.min(45, 78 - nextCrop.bottom));
-        } else if (g.edge === "s") {
-          nextCrop.bottom = clamp(g.startEntry.crop.bottom - dyPct, 0, Math.min(45, 78 - nextCrop.top));
-        } else if (g.edge === "w") {
-          nextCrop.left = clamp(g.startEntry.crop.left + dxPct, 0, Math.min(45, 78 - nextCrop.right));
-        } else if (g.edge === "e") {
-          nextCrop.right = clamp(g.startEntry.crop.right - dxPct, 0, Math.min(45, 78 - nextCrop.left));
-        }
-        applyAndEmitEntry(selectedSlotId, { ...g.startEntry, crop: nextCrop }, false);
-      } else if (g.kind === "rotate" && g.pointerId === e.pointerId) {
-        const angleNow = Math.atan2(clientY - g.centerY, clientX - g.centerX);
-        const deltaDeg = ((angleNow - g.startAngleRad) * 180) / Math.PI;
-        let nextRot = g.startRotation + deltaDeg;
-        while (nextRot > 180) nextRot -= 360;
-        while (nextRot < -180) nextRot += 360;
-        if (shiftKey) {
-          nextRot = Math.round(nextRot / 15) * 15;
-        } else {
-          for (const snapAngle of [-180, -90, 0, 90, 180]) {
-            if (Math.abs(nextRot - snapAngle) <= 2.2) {
-              nextRot = snapAngle;
-              break;
+        } else if (g.kind === "corner" && g.pointerId === pointerId) {
+          if (g.mode === "crop") {
+            const dxPct = ((clientX - g.startClientX) / g.rectWidth) * 100;
+            const dyPct = ((clientY - g.startClientY) / g.rectHeight) * 100;
+            const nextCrop = { ...g.startEntry.crop };
+            if (g.corner.includes("n")) {
+              nextCrop.top = clamp(g.startEntry.crop.top + dyPct, 0, Math.min(45, 78 - nextCrop.bottom));
+            }
+            if (g.corner.includes("s")) {
+              nextCrop.bottom = clamp(g.startEntry.crop.bottom - dyPct, 0, Math.min(45, 78 - nextCrop.top));
+            }
+            if (g.corner.includes("w")) {
+              nextCrop.left = clamp(g.startEntry.crop.left + dxPct, 0, Math.min(45, 78 - nextCrop.right));
+            }
+            if (g.corner.includes("e")) {
+              nextCrop.right = clamp(g.startEntry.crop.right - dxPct, 0, Math.min(45, 78 - nextCrop.left));
+            }
+            applyAndEmitEntry(slotNow, { ...g.startEntry, crop: nextCrop }, false);
+          } else {
+            const distNow = Math.max(8, Math.hypot(clientX - g.centerX, clientY - g.centerY));
+            const ratio = distNow / Math.max(12, g.startDist);
+            if (g.mode === "frame") {
+              applyAndEmitEntry(
+                slotNow,
+                { ...g.startEntry, frameScale: clamp(g.startEntry.frameScale * ratio, 0.75, 1.25) },
+                false,
+              );
+            } else {
+              applyAndEmitEntry(
+                slotNow,
+                { ...g.startEntry, scale: clamp(g.startEntry.scale * ratio, 0.2, 4) },
+                false,
+              );
             }
           }
-        }
-        applyAndEmitEntry(
-          selectedSlotId,
-          { ...g.startEntry, rotation: clamp(nextRot, -180, 180) },
-          false,
-        );
-      } else if (g.kind === "focal" && g.pointerId === e.pointerId) {
-        const fx = clamp(((clientX - g.rectLeft) / g.rectWidth) * 100, 0, 100);
-        const fy = clamp(((clientY - g.rectTop) / g.rectHeight) * 100, 0, 100);
-        applyAndEmitEntry(selectedSlotId, { ...g.startEntry, focalX: fx, focalY: fy }, false);
-      }
-    });
-  };
-
-  const endGesture = (e: React.PointerEvent<HTMLElement>) => {
-    touchPointersRef.current.delete(e.pointerId);
-    if (!gestureRef.current || !selectedSlotId) return;
-    if (touchPointersRef.current.size > 0 && gestureRef.current.kind === "pinch") return;
-
-    if (rafMoveIdRef.current !== null) {
-      window.cancelAnimationFrame(rafMoveIdRef.current);
-      rafMoveIdRef.current = null;
-    }
-
-    const finalEntry =
-      liveDraftEntryRef.current ?? getCompleteEntry(transformsRef.current[selectedSlotId]);
-    gestureRef.current = null;
-    setIsDragging(false);
-    applyAndEmitEntry(selectedSlotId, finalEntry, true);
-  };
-
-  const renderInteractiveOverlay = () => {
-    if (!portalMounted || !editorBridge || interactiveMode !== "edit") return null;
-
-    const selRect =
-      activeTarget && activeTarget.visible
-        ? activeTarget.clipFrameEl.getBoundingClientRect()
-        : null;
-    const hovRect =
-      hoveredTarget && hoveredTarget.visible
-        ? hoveredTarget.clipFrameEl.getBoundingClientRect()
-        : null;
-
-    const activeEntry = selectedSlotId
-      ? getCompleteEntry(transformsRef.current[selectedSlotId])
-      : null;
-
-    const openDialogAncestor =
-      activeTarget?.clipFrameEl.closest<HTMLElement>("dialog[open]") ??
-      hoveredTarget?.clipFrameEl.closest<HTMLElement>("dialog[open]") ??
-      null;
-
-    const toolbarWidth = 368;
-    const toolbarLeft = selRect
-      ? clamp(selRect.left + selRect.width / 2 - toolbarWidth / 2, 8, Math.max(8, window.innerWidth - toolbarWidth - 8))
-      : 8;
-    const toolbarTop = selRect
-      ? selRect.bottom + 96 <= window.innerHeight
-        ? selRect.bottom + 14
-        : selRect.top >= 112
-          ? selRect.top - 96
-          : 8
-      : 8;
-
-    return createPortal(
-      <div
-        className={styles.overlayLayer}
-        data-photo-editor-overlay="true"
-        data-testid="photo-editor-overlay"
-      >
-        {hovRect && hoveredTarget && (
-          <div
-            className={styles.hoverOutline}
-            style={{
-              left: `${hovRect.left}px`,
-              top: `${hovRect.top}px`,
-              width: `${hovRect.width}px`,
-              height: `${hovRect.height}px`,
-            }}
-          >
-            <span className={styles.hoverBadge}>Klik untuk edit · {hoveredTarget.label}</span>
-          </div>
-        )}
-
-        {selRect && activeTarget && activeEntry && selectedSlotId && (
-          <>
-            <div
-              className={`${styles.selectionBox} ${isDragging ? styles.selectionBoxDragging : ""} ${
-                cropModeActive ? styles.selectionBoxCrop : ""
-              } ${effectiveEditingMode === "frame" ? styles.selectionBoxFrame : ""}`}
-              style={{
-                left: `${selRect.left}px`,
-                top: `${selRect.top}px`,
-                width: `${selRect.width}px`,
-                height: `${selRect.height}px`,
-              }}
-              data-testid="photo-selection-box"
-              data-selected-slot={selectedSlotId}
-              onPointerDown={(e) =>
-                startGesture(e, (rect, curr) => ({
-                  kind: "pan",
-                  pointerId: e.pointerId,
-                  startClientX: e.clientX,
-                  startClientY: e.clientY,
-                  rectWidth: Math.max(24, rect.width),
-                  rectHeight: Math.max(24, rect.height),
-                  startEntry: curr,
-                  mode: effectiveEditingMode,
-                }))
+        } else if (g.kind === "crop-edge" && g.pointerId === pointerId) {
+          const dxPct = ((clientX - g.startClientX) / g.rectWidth) * 100;
+          const dyPct = ((clientY - g.startClientY) / g.rectHeight) * 100;
+          const nextCrop = { ...g.startEntry.crop };
+          if (g.edge === "n") {
+            nextCrop.top = clamp(g.startEntry.crop.top + dyPct, 0, Math.min(45, 78 - nextCrop.bottom));
+          } else if (g.edge === "s") {
+            nextCrop.bottom = clamp(g.startEntry.crop.bottom - dyPct, 0, Math.min(45, 78 - nextCrop.top));
+          } else if (g.edge === "w") {
+            nextCrop.left = clamp(g.startEntry.crop.left + dxPct, 0, Math.min(45, 78 - nextCrop.right));
+          } else if (g.edge === "e") {
+            nextCrop.right = clamp(g.startEntry.crop.right - dxPct, 0, Math.min(45, 78 - nextCrop.left));
+          }
+          applyAndEmitEntry(slotNow, { ...g.startEntry, crop: nextCrop }, false);
+        } else if (g.kind === "rotate" && g.pointerId === pointerId) {
+          const angleNow = Math.atan2(clientY - g.centerY, clientX - g.centerX);
+          const deltaDeg = ((angleNow - g.startAngleRad) * 180) / Math.PI;
+          let nextRot = g.startRotation + deltaDeg;
+          while (nextRot > 180) nextRot -= 360;
+          while (nextRot < -180) nextRot += 360;
+          if (shiftKey) {
+            nextRot = Math.round(nextRot / 15) * 15;
+          } else {
+            for (const snapAngle of [-180, -90, 0, 90, 180]) {
+              if (Math.abs(nextRot - snapAngle) <= 2.2) {
+                nextRot = snapAngle;
+                break;
               }
-              onPointerMove={handlePointerMove}
-              onPointerUp={endGesture}
-              onPointerCancel={endGesture}
-              onWheel={(e) => {
-                if (!e.ctrlKey && !e.altKey) return;
-                e.preventDefault();
-                e.stopPropagation();
-                const delta = e.deltaY < 0 ? 0.08 : -0.08;
-                const curr = getCompleteEntry(transformsRef.current[selectedSlotId]);
-                applyAndEmitEntry(
-                  selectedSlotId,
-                  { ...curr, scale: clamp(curr.scale + delta, 0.2, 4) },
-                  true,
-                );
-              }}
-            >
-              {(cropModeActive ||
-                activeEntry.crop.top > 0 ||
-                activeEntry.crop.right > 0 ||
-                activeEntry.crop.bottom > 0 ||
-                activeEntry.crop.left > 0) && (
-                <>
-                  <div className={styles.cropGrid} />
-                  <div
-                    className={styles.cropShadeTop}
-                    style={{ left: 0, right: 0, top: 0, height: `${activeEntry.crop.top}%` }}
-                  />
-                  <div
-                    className={styles.cropShadeBottom}
-                    style={{ left: 0, right: 0, bottom: 0, height: `${activeEntry.crop.bottom}%` }}
-                  />
-                  <div
-                    className={styles.cropShadeLeft}
-                    style={{
-                      left: 0,
-                      top: `${activeEntry.crop.top}%`,
-                      bottom: `${activeEntry.crop.bottom}%`,
-                      width: `${activeEntry.crop.left}%`,
-                    }}
-                  />
-                  <div
-                    className={styles.cropShadeRight}
-                    style={{
-                      right: 0,
-                      top: `${activeEntry.crop.top}%`,
-                      bottom: `${activeEntry.crop.bottom}%`,
-                      width: `${activeEntry.crop.right}%`,
-                    }}
-                  />
-                </>
-              )}
+            }
+          }
+          applyAndEmitEntry(
+            slotNow,
+            { ...g.startEntry, rotation: clamp(nextRot, -180, 180) },
+            false,
+          );
+        } else if (g.kind === "focal" && g.pointerId === pointerId) {
+          const fx = clamp(((clientX - g.rectLeft) / g.rectWidth) * 100, 0, 100);
+          const fy = clamp(((clientY - g.rectTop) / g.rectHeight) * 100, 0, 100);
+          applyAndEmitEntry(slotNow, { ...g.startEntry, focalX: fx, focalY: fy }, false);
+        }
+      });
+    },
+    [applyAndEmitEntry],
+  );
 
-              {/* 4 Corner Handles (Scale in Photo/Frame mode, or 2-axis Crop when Crop mode is active) */}
-              {(["nw", "ne", "sw", "se"] as const).map((corner) => (
-                <button
-                  key={corner}
-                  type="button"
-                  aria-label={`Ubah ukuran sudut ${corner.toUpperCase()}`}
-                  data-testid={`photo-handle-${corner}`}
-                  className={`${styles.handle} ${
-                    corner === "nw"
-                      ? styles.handleNw
-                      : corner === "ne"
-                        ? styles.handleNe
-                        : corner === "sw"
-                          ? styles.handleSw
-                          : styles.handleSe
-                  }`}
-                  onPointerDown={(e) =>
-                    startGesture(e, (rect, curr) => {
-                      const cx = rect.left + rect.width / 2;
-                      const cy = rect.top + rect.height / 2;
-                      return {
-                        kind: "corner",
-                        pointerId: e.pointerId,
-                        corner,
-                        centerX: cx,
-                        centerY: cy,
-                        startDist: Math.max(12, Math.hypot(e.clientX - cx, e.clientY - cy)),
-                        rectWidth: Math.max(24, rect.width),
-                        rectHeight: Math.max(24, rect.height),
-                        startClientX: e.clientX,
-                        startClientY: e.clientY,
-                        startEntry: curr,
-                        mode: cropModeActive ? "crop" : effectiveEditingMode,
-                      };
-                    })
-                  }
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={endGesture}
-                  onPointerCancel={endGesture}
-                />
-              ))}
+  const endGesture = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      touchPointersRef.current.delete(e.pointerId);
+      const activeSlot = selectedSlotRef.current;
+      if (!gestureRef.current || !activeSlot) return;
+      if (touchPointersRef.current.size > 0 && gestureRef.current.kind === "pinch") return;
 
-              {/* 4 Edge Handles (Direct Non-Destructive Crop) */}
-              {effectiveEditingMode === "photo" &&
-                (["n", "e", "s", "w"] as const).map((edge) => (
-                  <button
-                    key={edge}
-                    type="button"
-                    aria-label={`Crop tepi ${edge.toUpperCase()}`}
-                    data-testid={`photo-crop-edge-${edge}`}
-                    className={`${styles.edgeHandle} ${
-                      edge === "n"
-                        ? styles.edgeN
-                        : edge === "e"
-                          ? styles.edgeE
-                          : edge === "s"
-                            ? styles.edgeS
-                            : styles.edgeW
-                    }`}
-                    onPointerDown={(e) =>
-                      startGesture(e, (rect, curr) => ({
-                        kind: "crop-edge",
-                        pointerId: e.pointerId,
-                        edge,
-                        startClientX: e.clientX,
-                        startClientY: e.clientY,
-                        rectWidth: Math.max(24, rect.width),
-                        rectHeight: Math.max(24, rect.height),
-                        startEntry: curr,
-                      }))
-                    }
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={endGesture}
-                    onPointerCancel={endGesture}
-                  />
-                ))}
+      if (rafMoveIdRef.current !== null) {
+        window.cancelAnimationFrame(rafMoveIdRef.current);
+        rafMoveIdRef.current = null;
+      }
 
-              {/* Top Stem Rotation Handle */}
-              {effectiveEditingMode === "photo" && (
-                <>
-                  <span className={styles.rotateStem} aria-hidden="true" />
-                  <button
-                    type="button"
-                    aria-label="Putar foto"
-                    data-testid="photo-handle-rotate"
-                    className={styles.rotateHandle}
-                    onPointerDown={(e) =>
-                      startGesture(e, (rect, curr) => {
-                        const cx = rect.left + rect.width / 2;
-                        const cy = rect.top + rect.height / 2;
-                        return {
-                          kind: "rotate",
-                          pointerId: e.pointerId,
-                          centerX: cx,
-                          centerY: cy,
-                          startAngleRad: Math.atan2(e.clientY - cy, e.clientX - cx),
-                          startRotation: curr.rotation,
-                          startEntry: curr,
-                        };
-                      })
-                    }
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={endGesture}
-                    onPointerCancel={endGesture}
-                  >
-                    ↻
-                  </button>
-                </>
-              )}
+      const finalEntry =
+        liveDraftEntryRef.current ?? getCompleteEntry(transformsRef.current[activeSlot]);
+      gestureRef.current = null;
+      setIsDragging(false);
+      applyAndEmitEntry(activeSlot, finalEntry, true);
+    },
+    [applyAndEmitEntry],
+  );
 
-              {/* Draggable Focal Point Pin */}
-              {effectiveEditingMode === "photo" && showFocalPin && (
-                <button
-                  type="button"
-                  aria-label="Geser titik fokus wajah"
-                  data-testid="photo-handle-focal"
-                  className={styles.focalPin}
-                  style={{
-                    left: `${activeEntry.focalX}%`,
-                    top: `${activeEntry.focalY}%`,
-                  }}
-                  onPointerDown={(e) =>
-                    startGesture(e, (rect, curr) => ({
-                      kind: "focal",
-                      pointerId: e.pointerId,
-                      rectLeft: rect.left,
-                      rectTop: rect.top,
-                      rectWidth: Math.max(24, rect.width),
-                      rectHeight: Math.max(24, rect.height),
-                      startEntry: curr,
-                    }))
-                  }
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={endGesture}
-                  onPointerCancel={endGesture}
-                />
-              )}
-            </div>
+  const { selRect, selLabel, selEntry, hovRect, hovLabel, portalTarget, viewportW, viewportH } =
+    overlayView;
+  const activePortalTarget =
+    portalTarget ?? (portalMounted && typeof document !== "undefined" ? document.body : null);
 
-            {/* Contextual Floating Photo Toolbar right on the Live Preview */}
-            <div
-              className={styles.floatingToolbar}
-              style={{ left: `${toolbarLeft}px`, top: `${toolbarTop}px` }}
-              role="toolbar"
-              aria-label={`Kontrol cepat ${activeTarget.label}`}
-              data-testid="photo-floating-toolbar"
-            >
-              <span className={styles.slotChip} title={activeTarget.label}>
-                {activeTarget.label}
-              </span>
-              <button
-                type="button"
-                className={styles.toolBtn}
-                aria-label="Perkecil zoom"
-                onClick={() =>
-                  applyAndEmitEntry(
-                    selectedSlotId,
-                    { ...activeEntry, scale: clamp(activeEntry.scale - 0.1, 0.2, 4) },
-                    true,
-                  )
-                }
-              >
-                −
-              </button>
-              <span className={styles.toolReadout}>{Math.round(activeEntry.scale * 100)}%</span>
-              <button
-                type="button"
-                className={styles.toolBtn}
-                aria-label="Perbesar zoom"
-                onClick={() =>
-                  applyAndEmitEntry(
-                    selectedSlotId,
-                    { ...activeEntry, scale: clamp(activeEntry.scale + 0.1, 0.2, 4) },
-                    true,
-                  )
-                }
-              >
-                +
-              </button>
-              <button
-                type="button"
-                className={`${styles.toolBtn} ${activeEntry.fit === "cover" ? styles.toolBtnActive : ""}`}
-                onClick={() =>
-                  applyAndEmitEntry(
-                    selectedSlotId,
-                    { ...activeEntry, fit: activeEntry.fit === "cover" ? "contain" : "cover" },
-                    true,
-                  )
-                }
-              >
-                {activeEntry.fit === "cover" ? "Fill" : "Fit"}
-              </button>
-              <button
-                type="button"
-                className={styles.toolBtn}
-                aria-label="Putar 90 derajat"
-                onClick={() => {
-                  let nextRot = activeEntry.rotation + 90;
-                  if (nextRot > 180) nextRot -= 360;
-                  applyAndEmitEntry(selectedSlotId, { ...activeEntry, rotation: nextRot }, true);
-                }}
-              >
-                ↻ 90°
-              </button>
-              <button
-                type="button"
-                className={`${styles.toolBtn} ${cropModeActive ? styles.toolBtnActive : ""}`}
-                aria-pressed={cropModeActive}
-                onClick={() => setCropModeActive((v) => !v)}
-              >
-                Crop
-              </button>
-              <button
-                type="button"
-                className={`${styles.toolBtn} ${showFocalPin ? styles.toolBtnActive : ""}`}
-                aria-pressed={showFocalPin}
-                onClick={() => setShowFocalPin((v) => !v)}
-              >
-                Fokus
-              </button>
-              <button
-                type="button"
-                className={styles.toolBtn}
-                onClick={() =>
-                  postToParent({
-                    channel: PHOTO_EDITOR_CHANNEL,
-                    type: "shortcut",
-                    invitationId: editorBridge.invitationId,
-                    sessionToken: editorBridge.sessionToken,
-                    action: "reset",
-                  })
-                }
-              >
-                Reset
-              </button>
-            </div>
-          </>
-        )}
-      </div>,
-      openDialogAncestor ?? document.body,
-    );
-  };
+  const toolbarWidth = 368;
+  const toolbarLeft = selRect
+    ? clamp(selRect.left + selRect.width / 2 - toolbarWidth / 2, 8, Math.max(8, viewportW - toolbarWidth - 8))
+    : 8;
+  const toolbarTop = selRect
+    ? selRect.bottom + 96 <= viewportH
+      ? selRect.bottom + 14
+      : selRect.top >= 112
+        ? selRect.top - 96
+        : 8
+    : 8;
 
   return (
     <div ref={rootRef} className={styles.runtimeContents}>
       {children}
-      {renderInteractiveOverlay()}
+      {portalMounted &&
+        editorBridge &&
+        interactiveMode === "edit" &&
+        activePortalTarget &&
+        createPortal(
+          <div
+            className={styles.overlayLayer}
+            data-photo-editor-overlay="true"
+            data-testid="photo-editor-overlay"
+          >
+            {hovRect && hovLabel && (
+              <div
+                className={styles.hoverOutline}
+                style={{
+                  left: `${hovRect.left}px`,
+                  top: `${hovRect.top}px`,
+                  width: `${hovRect.width}px`,
+                  height: `${hovRect.height}px`,
+                }}
+              >
+                <span className={styles.hoverBadge}>Klik untuk edit · {hovLabel}</span>
+              </div>
+            )}
+
+            {selRect && selEntry && selectedSlotId && (
+              <>
+                <div
+                  className={`${styles.selectionBox} ${isDragging ? styles.selectionBoxDragging : ""} ${
+                    cropModeActive ? styles.selectionBoxCrop : ""
+                  } ${effectiveEditingMode === "frame" ? styles.selectionBoxFrame : ""}`}
+                  style={{
+                    left: `${selRect.left}px`,
+                    top: `${selRect.top}px`,
+                    width: `${selRect.width}px`,
+                    height: `${selRect.height}px`,
+                  }}
+                  data-testid="photo-selection-box"
+                  data-selected-slot={selectedSlotId}
+                  data-gesture-kind="pan"
+                  data-gesture-mode={effectiveEditingMode}
+                  onPointerDown={handleGestureStart}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={endGesture}
+                  onPointerCancel={endGesture}
+                  onWheel={(e) => {
+                    if (!e.ctrlKey && !e.altKey) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+                    applyAndEmitEntry(
+                      selectedSlotId,
+                      { ...selEntry, scale: clamp(selEntry.scale + delta, 0.2, 4) },
+                      true,
+                    );
+                  }}
+                >
+                  {(cropModeActive ||
+                    selEntry.crop.top > 0 ||
+                    selEntry.crop.right > 0 ||
+                    selEntry.crop.bottom > 0 ||
+                    selEntry.crop.left > 0) && (
+                    <>
+                      <div className={styles.cropGrid} />
+                      <div
+                        className={styles.cropShadeTop}
+                        style={{ left: 0, right: 0, top: 0, height: `${selEntry.crop.top}%` }}
+                      />
+                      <div
+                        className={styles.cropShadeBottom}
+                        style={{ left: 0, right: 0, bottom: 0, height: `${selEntry.crop.bottom}%` }}
+                      />
+                      <div
+                        className={styles.cropShadeLeft}
+                        style={{
+                          left: 0,
+                          top: `${selEntry.crop.top}%`,
+                          bottom: `${selEntry.crop.bottom}%`,
+                          width: `${selEntry.crop.left}%`,
+                        }}
+                      />
+                      <div
+                        className={styles.cropShadeRight}
+                        style={{
+                          right: 0,
+                          top: `${selEntry.crop.top}%`,
+                          bottom: `${selEntry.crop.bottom}%`,
+                          width: `${selEntry.crop.right}%`,
+                        }}
+                      />
+                    </>
+                  )}
+
+                  {(["nw", "ne", "sw", "se"] as const).map((corner) => (
+                    <button
+                      key={corner}
+                      type="button"
+                      aria-label={`Ubah ukuran sudut ${corner.toUpperCase()}`}
+                      data-testid={`photo-handle-${corner}`}
+                      className={`${styles.handle} ${
+                        corner === "nw"
+                          ? styles.handleNw
+                          : corner === "ne"
+                            ? styles.handleNe
+                            : corner === "sw"
+                              ? styles.handleSw
+                              : styles.handleSe
+                      }`}
+                      data-gesture-kind="corner"
+                      data-gesture-corner={corner}
+                      data-gesture-mode={cropModeActive ? "crop" : effectiveEditingMode}
+                      onPointerDown={handleGestureStart}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={endGesture}
+                      onPointerCancel={endGesture}
+                    />
+                  ))}
+
+                  {effectiveEditingMode === "photo" &&
+                    (["n", "e", "s", "w"] as const).map((edge) => (
+                      <button
+                        key={edge}
+                        type="button"
+                        aria-label={`Crop tepi ${edge.toUpperCase()}`}
+                        data-testid={`photo-crop-edge-${edge}`}
+                        className={`${styles.edgeHandle} ${
+                          edge === "n"
+                            ? styles.edgeN
+                            : edge === "e"
+                              ? styles.edgeE
+                              : edge === "s"
+                                ? styles.edgeS
+                                : styles.edgeW
+                        }`}
+                        data-gesture-kind="crop-edge"
+                        data-gesture-edge={edge}
+                        onPointerDown={handleGestureStart}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={endGesture}
+                        onPointerCancel={endGesture}
+                      />
+                    ))}
+
+                  {effectiveEditingMode === "photo" && (
+                    <>
+                      <span className={styles.rotateStem} aria-hidden="true" />
+                      <button
+                        type="button"
+                        aria-label="Putar foto"
+                        data-testid="photo-handle-rotate"
+                        className={styles.rotateHandle}
+                        data-gesture-kind="rotate"
+                        onPointerDown={handleGestureStart}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={endGesture}
+                        onPointerCancel={endGesture}
+                      >
+                        ↻
+                      </button>
+                    </>
+                  )}
+
+                  {effectiveEditingMode === "photo" && showFocalPin && (
+                    <button
+                      type="button"
+                      aria-label="Geser titik fokus wajah"
+                      data-testid="photo-handle-focal"
+                      className={styles.focalPin}
+                      style={{
+                        left: `${selEntry.focalX}%`,
+                        top: `${selEntry.focalY}%`,
+                      }}
+                      data-gesture-kind="focal"
+                      onPointerDown={handleGestureStart}
+                      onPointerMove={handlePointerMove}
+                      onPointerUp={endGesture}
+                      onPointerCancel={endGesture}
+                    />
+                  )}
+                </div>
+
+                <div
+                  className={styles.floatingToolbar}
+                  style={{ left: `${toolbarLeft}px`, top: `${toolbarTop}px` }}
+                  role="toolbar"
+                  aria-label={`Kontrol cepat ${selLabel}`}
+                  data-testid="photo-floating-toolbar"
+                >
+                  <span className={styles.slotChip} title={selLabel}>
+                    {selLabel}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.toolBtn}
+                    aria-label="Perkecil zoom"
+                    onClick={() =>
+                      applyAndEmitEntry(
+                        selectedSlotId,
+                        { ...selEntry, scale: clamp(selEntry.scale - 0.1, 0.2, 4) },
+                        true,
+                      )
+                    }
+                  >
+                    −
+                  </button>
+                  <span className={styles.toolReadout}>{Math.round(selEntry.scale * 100)}%</span>
+                  <button
+                    type="button"
+                    className={styles.toolBtn}
+                    aria-label="Perbesar zoom"
+                    onClick={() =>
+                      applyAndEmitEntry(
+                        selectedSlotId,
+                        { ...selEntry, scale: clamp(selEntry.scale + 0.1, 0.2, 4) },
+                        true,
+                      )
+                    }
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.toolBtn} ${selEntry.fit === "cover" ? styles.toolBtnActive : ""}`}
+                    onClick={() =>
+                      applyAndEmitEntry(
+                        selectedSlotId,
+                        { ...selEntry, fit: selEntry.fit === "cover" ? "contain" : "cover" },
+                        true,
+                      )
+                    }
+                  >
+                    {selEntry.fit === "cover" ? "Fill" : "Fit"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.toolBtn}
+                    aria-label="Putar 90 derajat"
+                    onClick={() => {
+                      let nextRot = selEntry.rotation + 90;
+                      if (nextRot > 180) nextRot -= 360;
+                      applyAndEmitEntry(selectedSlotId, { ...selEntry, rotation: nextRot }, true);
+                    }}
+                  >
+                    ↻ 90°
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.toolBtn} ${cropModeActive ? styles.toolBtnActive : ""}`}
+                    aria-pressed={cropModeActive}
+                    onClick={() => setCropModeActive((v) => !v)}
+                  >
+                    Crop
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.toolBtn} ${showFocalPin ? styles.toolBtnActive : ""}`}
+                    aria-pressed={showFocalPin}
+                    onClick={() => setShowFocalPin((v) => !v)}
+                  >
+                    Fokus
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.toolBtn}
+                    onClick={() =>
+                      postToParent({
+                        channel: PHOTO_EDITOR_CHANNEL,
+                        type: "shortcut",
+                        invitationId: editorBridge.invitationId,
+                        sessionToken: editorBridge.sessionToken,
+                        action: "reset",
+                      })
+                    }
+                  >
+                    Reset
+                  </button>
+                </div>
+              </>
+            )}
+          </div>,
+          activePortalTarget,
+        )}
     </div>
   );
 }

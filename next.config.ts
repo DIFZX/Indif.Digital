@@ -29,7 +29,7 @@ function buildContentSecurityPolicy(allowSameOriginFraming: boolean) {
     `media-src 'self' blob: https://*.r2.cloudflarestorage.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
     "font-src 'self' data: https://fonts.gstatic.com",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://*.r2.cloudflarestorage.com${mediaOrigin ? ` ${mediaOrigin}` : ""}`,
-    "upgrade-insecure-requests",
+    ...(isDevelopment ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 
