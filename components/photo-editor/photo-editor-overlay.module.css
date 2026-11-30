@@ -1,0 +1,359 @@
+.runtimeContents {
+  display: contents;
+}
+
+.overlayLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483000;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hoverOutline {
+  position: fixed;
+  pointer-events: none;
+  border: 2px dashed #38bdf8;
+  box-shadow: 0 0 0 1px rgba(9, 13, 22, 0.72);
+  border-radius: 4px;
+  transition: opacity 120ms ease;
+}
+
+.hoverBadge {
+  position: absolute;
+  top: -26px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.selectionBox {
+  position: fixed;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  border: 2px solid #38bdf8;
+  box-shadow:
+    0 0 0 1px rgba(9, 13, 22, 0.85),
+    inset 0 0 0 1px rgba(9, 13, 22, 0.45);
+}
+
+.selectionBoxDragging {
+  cursor: grabbing;
+}
+
+.selectionBoxCrop {
+  border-color: #f59e0b;
+}
+
+.selectionBoxFrame {
+  border-color: #a855f7;
+}
+
+.cropGrid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+
+.cropShadeTop,
+.cropShadeRight,
+.cropShadeBottom,
+.cropShadeLeft {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(9, 13, 22, 0.52);
+}
+
+.handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #0284c7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  touch-action: none;
+  padding: 0;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.handle:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+
+.handleNw {
+  top: -7px;
+  left: -7px;
+  cursor: nwse-resize;
+}
+
+.handleNe {
+  top: -7px;
+  right: -7px;
+  cursor: nesw-resize;
+}
+
+.handleSw {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+
+.handleSe {
+  bottom: -7px;
+  right: -7px;
+  cursor: nwse-resize;
+}
+
+.edgeHandle {
+  position: absolute;
+  background: #ffffff;
+  border: 2px solid #d97706;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  touch-action: none;
+  padding: 0;
+}
+
+.edgeHandle::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+
+.edgeHandle:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+
+.edgeN {
+  top: -5px;
+  left: 50%;
+  width: 24px;
+  height: 8px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.edgeS {
+  bottom: -5px;
+  left: 50%;
+  width: 24px;
+  height: 8px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.edgeE {
+  right: -5px;
+  top: 50%;
+  width: 8px;
+  height: 24px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.edgeW {
+  left: -5px;
+  top: 50%;
+  width: 8px;
+  height: 24px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.rotateStem {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  width: 2px;
+  height: 20px;
+  transform: translateX(-50%);
+  background: #38bdf8;
+  pointer-events: none;
+}
+
+.rotateHandle {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  padding: 0;
+}
+
+.rotateHandle::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+
+.rotateHandle:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+
+.focalPin {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 999px;
+  border: 2px solid #facc15;
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.focalPin::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #facc15;
+}
+
+.focalPin::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+
+.focalPin:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.floatingToolbar {
+  position: fixed;
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 16px);
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.slotChip {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dd3fc;
+  padding: 2px 6px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolBtn {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.toolBtn:hover:not(:disabled) {
+  background: #334155;
+}
+
+.toolBtn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
+}
+
+.toolBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toolBtnActive {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+
+.toolReadout {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
+  padding: 0 4px;
+  min-width: 40px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .toolBtn {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 4px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoverOutline {
+    transition: none;
+  }
+}

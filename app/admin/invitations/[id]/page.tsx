@@ -5,6 +5,7 @@ import { BRAND } from "@/lib/brand";
 import { requireOwner } from "@/lib/admin-auth";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { createPrivatePreviewSignedGetUrl } from "@/lib/media/r2";
+import { mintPhotoEditorSessionToken } from "@/lib/photo-editor-session";
 import type { InvitationMediaAsset } from "@/lib/types";
 import { AdminIcon } from "../../admin-icons";
 import { AdminShell } from "../../admin-shell";
@@ -173,6 +174,11 @@ export default async function AdminInvitationEditorPage({
     greetings: greetRes.data ?? [],
     viewCount: viewRes.count ?? 0,
     initialTab: query.tab ?? "couple",
+    photoEditorSessionToken: mintPhotoEditorSessionToken({
+      invitationId: id,
+      ownerId: profile.id,
+      expiresInSeconds: 7200,
+    }).sessionToken,
   };
 
   return (

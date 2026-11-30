@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { InvitationView } from "@/components/invitation-view";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { resolveInvitationDraftMediaForPreview } from "@/lib/media/preview-resolver";
+import { verifyPhotoEditorSessionToken } from "@/lib/photo-editor-session";
 import { createClient } from "@/lib/supabase/server";
 import type { Greeting, Invitation } from "@/lib/types";
 
@@ -23,6 +25,8 @@ type PageProps = {
     mode?: string | string[];
     revision?: string | string[];
     token?: string | string[];
+    photoEdit?: string | string[];
+    peToken?: string | string[];
   }>;
 };
 
@@ -132,6 +136,20 @@ export default async function AdminInvitationPrivatePreviewPage({
   const guestName = firstParam(query.to).trim().slice(0, 80) || "Tamu Undangan";
   const initiallyOpened = firstParam(query.opened) === "1";
 
+  // Interactive Photo Editor overlay is ONLY authorized when:
+  // 1) Server-authenticated Owner session (`ownerAuth.status === "ok"`, never token-only preview or Sales)
+  // 2) Invitation is NOT one of the 5 protected legacy production invitations
+  // 3) Viewing working draft (`mode !== "published"` and not a historical revision snapshot)
+  // 4) Cryptographic server-minted `peToken` matches `(id, ownerId)` and has not expired
+  const rawPeToken = firstParam(query.peToken).trim();
+  const canMountInteractivePhotoEditor =
+    ownerAuth.status === "ok" &&
+    !isInvitationRecordLocked(row) &&
+    firstParam(query.photoEdit) === "1" &&
+    mode !== "published" &&
+    !Number.isFinite(revNum) &&
+    verifyPhotoEditorSessionToken(rawPeToken, id, ownerAuth.admin.profile.id);
+
   // Note: <InvitationViewTracker /> is intentionally NEVER mounted here so private
   // previews never increment production visitor statistics.
   return (
@@ -140,6 +158,11 @@ export default async function AdminInvitationPrivatePreviewPage({
       greetings={(greetingRows ?? []) as Greeting[]}
       guestName={guestName}
       initiallyOpened={initiallyOpened}
+      photoEditorBridge={
+        canMountInteractivePhotoEditor
+          ? { invitationId: id, sessionToken: rawPeToken }
+          : undefined
+      }
     />
   );
 }

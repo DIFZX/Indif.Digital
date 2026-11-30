@@ -562,3 +562,218 @@
     position: static;
   }
 }
+
+/* Phase 4.1 Canva-like Visual Photo Studio */
+.editorSplitFullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #0d120f;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.editorSplitFullscreen .previewRight {
+  position: static;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.editorSplitFullscreen .previewStage {
+  min-height: calc(100vh - 210px);
+}
+
+.editorSplitFullscreen .previewFrame {
+  height: calc(100vh - 236px);
+}
+
+.fullscreenLeftDock {
+  overflow-y: auto;
+  padding-right: 4px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.photoStudioCard {
+  padding: 12px;
+  border-radius: 11px;
+  background: #1e2821;
+  border: 1px solid #304136;
+  color: #f2f7f3;
+  display: grid;
+  gap: 10px;
+}
+
+.photoStudioHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.photoStudioTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.photoSlotPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 84px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.photoSlotPill {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #35473b;
+  background: #151d18;
+  color: #d6e3da;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.photoSlotPill:hover {
+  border-color: #5ea377;
+  color: #ffffff;
+}
+
+.photoSlotPill[data-selected="true"] {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+
+.photoSlotDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #38bdf8;
+}
+
+.photoModeRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.photoModeBtn {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #35473b;
+  background: #151d18;
+  color: #cfe0d4;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photoModeBtn[data-active="true"] {
+  background: #f0f9ff;
+  border-color: #38bdf8;
+  color: #0c4a6e;
+}
+
+.photoModeBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.photoSliderGrid {
+  display: grid;
+  gap: 8px;
+}
+
+.photoSliderRow {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #d8e5dc;
+}
+
+.photoSliderRow input[type="range"] {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.photoSliderVal {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.photoQuickRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.photoQuickBtn {
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #384a3e;
+  background: #151d18;
+  color: #e2ede5;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photoQuickBtn:hover:not(:disabled) {
+  background: #28362d;
+  color: #ffffff;
+}
+
+.photoQuickBtn[data-active="true"] {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+
+.photoQuickBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.photoHintNote {
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(14, 116, 144, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #e0f2fe;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 1024px) {
+  .editorSplitFullscreen {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .editorSplitFullscreen .previewFrame {
+    height: 620px;
+  }
+}

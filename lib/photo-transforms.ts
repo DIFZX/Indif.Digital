@@ -105,6 +105,18 @@ export function extractCanonicalAssetToken(rawUriOrUrl: string): string {
 
   let candidate = trimmed;
 
+  if (candidate.includes("/_next/image")) {
+    try {
+      const parsed = new URL(candidate, "http://localhost");
+      const innerUrl = parsed.searchParams.get("url");
+      if (innerUrl) {
+        return extractCanonicalAssetToken(innerUrl);
+      }
+    } catch {
+      // Keep raw string fallback
+    }
+  }
+
   if (candidate.includes("/api/admin/draft-media")) {
     try {
       const parsed = new URL(candidate, "http://localhost");

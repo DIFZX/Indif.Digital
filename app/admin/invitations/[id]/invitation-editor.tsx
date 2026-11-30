@@ -17,6 +17,23 @@ import {
   listTemplateCapabilities,
   resolveEffectiveTemplateCapabilities,
 } from "@/lib/template-capabilities";
+import {
+  buildStableGallerySlotIdsForList,
+  isIdentityPhotoTransform,
+  normalizePhotoTransformEntry,
+  readPhotoTransformsFromOverrides,
+  type PhotoTransformEntry,
+  type PhotoTransformsMap,
+} from "@/lib/photo-transforms";
+import {
+  doesSlotSupportModeB,
+  formatPhotoSlotLabel,
+  PHOTO_EDITOR_CHANNEL,
+  previewToParentMessageSchema,
+  resolveTemplatePhotoEditorSpec,
+  type DetectedPhotoSlotSummary,
+  type ParentToPreviewMessage,
+} from "@/lib/photo-editor-registry";
 import type {
   GiftAccount,
   GiftInfo,
@@ -28,6 +45,7 @@ import type {
 import { AdminIcon } from "../../admin-icons";
 import styles from "../../workspace.module.css";
 import { EditorGalleryManager, EditorSingleMediaSlot } from "./editor-media-slot";
+import { PhotoEditorInspectorPanel } from "./photo-editor-panel";
 import ed from "./editor.module.css";
 
 export type EditorInitialData = {
@@ -65,6 +83,7 @@ export type EditorInitialData = {
   }>;
   viewCount: number;
   initialTab: string;
+  photoEditorSessionToken?: string;
 };
 
 type EditorTabKey =
@@ -220,7 +239,6 @@ function computeSnapshotDiffLabels(
     ["opening_text", "Teks Pembuka"],
     ["quote_text", "Kutipan"],
     ["closing_text", "Teks Penutup"],
-    ["theme_overrides", "Pengaturan Template"],
   ];
 
   const diffs: string[] = [];
@@ -229,6 +247,26 @@ function computeSnapshotDiffLabels(
       diffs.push(label);
     }
   }
+
+  const revTransforms = revSnap.theme_overrides?.photo_transforms ?? {};
+  const liveTransforms = liveInv.theme_overrides?.photo_transforms ?? {};
+  if (JSON.stringify(revTransforms) !== JSON.stringify(liveTransforms)) {
+    diffs.push("Transformasi Visual Foto");
+  }
+
+  const stripPhotoTransforms = (ov: unknown) => {
+    if (!ov || typeof ov !== "object") return {};
+    const copy = { ...(ov as Record<string, unknown>) };
+    delete copy.photo_transforms;
+    return copy;
+  };
+  if (
+    JSON.stringify(stripPhotoTransforms(revSnap.theme_overrides)) !==
+    JSON.stringify(stripPhotoTransforms(liveInv.theme_overrides))
+  ) {
+    diffs.push("Pengaturan Template");
+  }
+
   return diffs;
 }
 
@@ -280,6 +318,21 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
   const [previewMode, setPreviewMode] = useState<"draft" | "published">("draft");
   const [previewRevision, setPreviewRevision] = useState<number | null>(null);
   const [previewNonce, setPreviewNonce] = useState(1);
+
+  // Phase 4.1 Canva-like Visual Photo Editor State
+  const previewIframeRef = useRef<HTMLIFrameElement>(null);
+  const [interactiveMode, setInteractiveMode] = useState<"edit" | "preview">("edit");
+  const [photoEditingMode, setPhotoEditingMode] = useState<"photo" | "frame">("photo");
+  const [selectedPhotoSlotId, setSelectedPhotoSlotId] = useState<string | null>(null);
+  const [detectedPreviewSlots, setDetectedPreviewSlots] = useState<DetectedPhotoSlotSummary[]>([]);
+  const [fullscreenPhotoStudio, setFullscreenPhotoStudio] = useState(false);
+  const [undoStack, setUndoStack] = useState<PhotoTransformsMap[]>([]);
+  const [redoStack, setRedoStack] = useState<PhotoTransformsMap[]>([]);
+  const [revisionConflictBlocked, setRevisionConflictBlocked] = useState(false);
+
+  const onlyPhotoTransformsDirtyRef = useRef(false);
+  const preGestureSnapshotRef = useRef<PhotoTransformsMap | null>(null);
+  const pendingFocusSlotRef = useRef<string | null>(null);
 
   // Modals & Confirmations
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -338,12 +391,323 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
     [activeTemplateRow.slug, form.theme_overrides],
   );
 
+  const photoEditorSpec = useMemo(
+    () => resolveTemplatePhotoEditorSpec(activeTemplateRow.slug, form.theme_overrides),
+    [activeTemplateRow.slug, form.theme_overrides],
+  );
+
+  const photoTransforms = useMemo(
+    () => readPhotoTransformsFromOverrides(form.theme_overrides),
+    [form.theme_overrides],
+  );
+
+  const availablePhotoSlots = useMemo<DetectedPhotoSlotSummary[]>(() => {
+    const byId = new Map<string, DetectedPhotoSlotSummary>();
+    for (const named of photoEditorSpec.supportedNamedSlots) {
+      byId.set(named, {
+        slotId: named,
+        label: formatPhotoSlotLabel(named),
+        supportsModeB: doesSlotSupportModeB(photoEditorSpec, named),
+        visible: false,
+      });
+    }
+    if (photoEditorSpec.supportsGalleryItems) {
+      const effectiveGalleryList: string[] = [];
+      const gs = form.theme_overrides?.gallery_sets;
+      if (gs && typeof gs === "object" && !Array.isArray(gs)) {
+        for (const key of ["set1", "set2", "set3"]) {
+          const arr = (gs as Record<string, unknown>)[key];
+          if (Array.isArray(arr)) {
+            for (const item of arr) {
+              if (typeof item === "string" && item.trim()) effectiveGalleryList.push(item.trim());
+            }
+          }
+        }
+      }
+      const listToUse = effectiveGalleryList.length > 0 ? effectiveGalleryList : form.gallery_paths;
+      const gallerySlotIds = buildStableGallerySlotIdsForList(listToUse);
+      gallerySlotIds.forEach((slotId, idx) => {
+        byId.set(slotId, {
+          slotId,
+          label: formatPhotoSlotLabel(slotId, idx),
+          supportsModeB: false,
+          visible: false,
+        });
+      });
+    }
+    for (const detected of detectedPreviewSlots) {
+      byId.set(detected.slotId, detected);
+    }
+    return Array.from(byId.values());
+  }, [detectedPreviewSlots, form.gallery_paths, form.theme_overrides, photoEditorSpec]);
+
+  const sendMessageToPreview = useCallback(
+    (msg: ParentToPreviewMessage) => {
+      const win = previewIframeRef.current?.contentWindow;
+      if (!win || typeof window === "undefined") return;
+      win.postMessage(msg, window.location.origin);
+    },
+    [],
+  );
+
+  const applyPhotoTransformsState = useCallback(
+    (nextTransforms: PhotoTransformsMap, options?: { pushHistoryFrom?: PhotoTransformsMap }) => {
+      if (revisionConflictBlocked) return;
+      if (options?.pushHistoryFrom) {
+        const prevSnap = options.pushHistoryFrom;
+        if (JSON.stringify(prevSnap) !== JSON.stringify(nextTransforms)) {
+          setUndoStack((stack) => [...stack.slice(-39), prevSnap]);
+          setRedoStack([]);
+        }
+      }
+      setForm((prev) => {
+        const nextOverrides = { ...prev.theme_overrides };
+        if (Object.keys(nextTransforms).length === 0) {
+          delete nextOverrides.photo_transforms;
+        } else {
+          nextOverrides.photo_transforms = nextTransforms;
+        }
+        return {
+          ...prev,
+          theme_overrides: nextOverrides,
+        };
+      });
+      setDirty((wasDirty) => {
+        if (!wasDirty) {
+          onlyPhotoTransformsDirtyRef.current = true;
+        }
+        return true;
+      });
+    },
+    [revisionConflictBlocked],
+  );
+
+  const handleUndoPhotoTransform = useCallback(() => {
+    if (revisionConflictBlocked) return;
+    setUndoStack((prevUndo) => {
+      if (prevUndo.length === 0) return prevUndo;
+      const target = prevUndo[prevUndo.length - 1];
+      setRedoStack((prevRedo) => [...prevRedo.slice(-39), photoTransforms]);
+      applyPhotoTransformsState(target);
+      return prevUndo.slice(0, -1);
+    });
+  }, [applyPhotoTransformsState, photoTransforms, revisionConflictBlocked]);
+
+  const handleRedoPhotoTransform = useCallback(() => {
+    if (revisionConflictBlocked) return;
+    setRedoStack((prevRedo) => {
+      if (prevRedo.length === 0) return prevRedo;
+      const target = prevRedo[prevRedo.length - 1];
+      setUndoStack((prevUndo) => [...prevUndo.slice(-39), photoTransforms]);
+      applyPhotoTransformsState(target);
+      return prevRedo.slice(0, -1);
+    });
+  }, [applyPhotoTransformsState, photoTransforms, revisionConflictBlocked]);
+
+  const handleResetSlotTransform = useCallback(
+    (slotId: string) => {
+      if (!photoTransforms[slotId]) return;
+      const next = { ...photoTransforms };
+      delete next[slotId];
+      applyPhotoTransformsState(next, { pushHistoryFrom: photoTransforms });
+    },
+    [applyPhotoTransformsState, photoTransforms],
+  );
+
+  const handleResetAllPhotoTransforms = useCallback(() => {
+    if (Object.keys(photoTransforms).length === 0) return;
+    applyPhotoTransformsState({}, { pushHistoryFrom: photoTransforms });
+  }, [applyPhotoTransformsState, photoTransforms]);
+
+  const handleUpdateSlotEntry = useCallback(
+    (slotId: string, rawEntry: PhotoTransformEntry) => {
+      const normalized = normalizePhotoTransformEntry(rawEntry);
+      const next = { ...photoTransforms };
+      if (isIdentityPhotoTransform(normalized)) {
+        delete next[slotId];
+      } else {
+        next[slotId] = normalized;
+      }
+      applyPhotoTransformsState(next, { pushHistoryFrom: photoTransforms });
+    },
+    [applyPhotoTransformsState, photoTransforms],
+  );
+
+  const handleSelectAndFocusPhotoSlot = useCallback(
+    (slotId: string) => {
+      setSelectedPhotoSlotId(slotId);
+      const token = initialData.photoEditorSessionToken;
+      if (!token) return;
+
+      // Auto-open or show cover if slot requires interior vs cover
+      if (!previewOpened && slotId !== "cover") {
+        pendingFocusSlotRef.current = slotId;
+        setPreviewOpened(true);
+        return;
+      }
+      const coverDetectedVisible = detectedPreviewSlots.some(
+        (s) => s.slotId === "cover" && s.visible,
+      );
+      if (previewOpened && slotId === "cover" && !coverDetectedVisible) {
+        pendingFocusSlotRef.current = slotId;
+        setPreviewOpened(false);
+        return;
+      }
+
+      sendMessageToPreview({
+        channel: PHOTO_EDITOR_CHANNEL,
+        type: "focus-slot",
+        invitationId: inv.id,
+        sessionToken: token,
+        slotId,
+      });
+    },
+    [detectedPreviewSlots, initialData.photoEditorSessionToken, inv.id, previewOpened, sendMessageToPreview],
+  );
+
+  // Sync Photo Editor state to iframe whenever state changes
+  useEffect(() => {
+    const token = initialData.photoEditorSessionToken;
+    if (!token || previewRevision !== null || previewMode !== "draft") return;
+    sendMessageToPreview({
+      channel: PHOTO_EDITOR_CHANNEL,
+      type: "sync-state",
+      invitationId: inv.id,
+      sessionToken: token,
+      interactiveMode,
+      editingMode: photoEditingMode,
+      selectedSlotId: selectedPhotoSlotId,
+      transforms: photoTransforms,
+    });
+  }, [
+    initialData.photoEditorSessionToken,
+    interactiveMode,
+    inv.id,
+    photoEditingMode,
+    photoTransforms,
+    previewMode,
+    previewRevision,
+    selectedPhotoSlotId,
+    sendMessageToPreview,
+  ]);
+
+  // Listen to verified postMessage events from Live Preview iframe
+  useEffect(() => {
+    const token = initialData.photoEditorSessionToken;
+    if (!token) return;
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== previewIframeRef.current?.contentWindow) return;
+      if (!event.data || typeof event.data !== "object") return;
+      if ((event.data as { channel?: unknown }).channel !== PHOTO_EDITOR_CHANNEL) return;
+
+      const parsed = previewToParentMessageSchema.safeParse(event.data);
+      if (!parsed.success) return;
+      const msg = parsed.data;
+      if (msg.invitationId !== inv.id || msg.sessionToken !== token) return;
+
+      if (msg.type === "ready" || msg.type === "slots-updated") {
+        setDetectedPreviewSlots(msg.detectedSlots);
+        if (msg.type === "ready") {
+          sendMessageToPreview({
+            channel: PHOTO_EDITOR_CHANNEL,
+            type: "sync-state",
+            invitationId: inv.id,
+            sessionToken: token,
+            interactiveMode,
+            editingMode: photoEditingMode,
+            selectedSlotId: pendingFocusSlotRef.current ?? selectedPhotoSlotId,
+            transforms: photoTransforms,
+          });
+          if (pendingFocusSlotRef.current) {
+            const focusTarget = pendingFocusSlotRef.current;
+            pendingFocusSlotRef.current = null;
+            window.setTimeout(() => {
+              sendMessageToPreview({
+                channel: PHOTO_EDITOR_CHANNEL,
+                type: "focus-slot",
+                invitationId: inv.id,
+                sessionToken: token,
+                slotId: focusTarget,
+              });
+            }, 90);
+          }
+        }
+      } else if (msg.type === "select-slot") {
+        setSelectedPhotoSlotId(msg.slotId);
+      } else if (msg.type === "live-transform") {
+        if (!preGestureSnapshotRef.current) {
+          preGestureSnapshotRef.current = photoTransforms;
+        }
+        const normalized = normalizePhotoTransformEntry(msg.entry);
+        const next = { ...photoTransforms };
+        if (isIdentityPhotoTransform(normalized)) {
+          delete next[msg.slotId];
+        } else {
+          next[msg.slotId] = normalized;
+        }
+        if (msg.commit) {
+          const originSnap = preGestureSnapshotRef.current ?? photoTransforms;
+          preGestureSnapshotRef.current = null;
+          applyPhotoTransformsState(next, { pushHistoryFrom: originSnap });
+        } else {
+          applyPhotoTransformsState(next);
+        }
+      } else if (msg.type === "shortcut") {
+        if (msg.action === "undo") handleUndoPhotoTransform();
+        else if (msg.action === "redo") handleRedoPhotoTransform();
+        else if (msg.action === "reset" && selectedPhotoSlotId) {
+          handleResetSlotTransform(selectedPhotoSlotId);
+        }
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [
+    applyPhotoTransformsState,
+    handleRedoPhotoTransform,
+    handleResetSlotTransform,
+    handleUndoPhotoTransform,
+    initialData.photoEditorSessionToken,
+    interactiveMode,
+    inv.id,
+    photoEditingMode,
+    photoTransforms,
+    selectedPhotoSlotId,
+    sendMessageToPreview,
+  ]);
+
+  // Parent-window Undo/Redo keyboard shortcuts (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Y`)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedoPhotoTransform();
+        else handleUndoPhotoTransform();
+      } else if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedoPhotoTransform();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleRedoPhotoTransform, handleUndoPhotoTransform]);
+
   function updateForm<K extends keyof FormState>(key: K, value: FormState[K]) {
+    onlyPhotoTransformsDirtyRef.current = false;
     setForm((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
   }
 
   function updateOverride(key: string, value: unknown) {
+    if (key !== "photo_transforms") {
+      onlyPhotoTransformsDirtyRef.current = false;
+    }
     setForm((prev) => ({
       ...prev,
       theme_overrides: {
@@ -414,6 +778,8 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
 
   const performSaveDraft = useCallback(
     async (isAutosave: boolean) => {
+      if (revisionConflictBlocked) return;
+      const keepIframeMounted = onlyPhotoTransformsDirtyRef.current;
       setSavingDraft(true);
       if (!isAutosave) setBanner(null);
 
@@ -429,14 +795,28 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
         });
         const data = await res.json();
         if (!res.ok) {
+          if (res.status === 409) {
+            setRevisionConflictBlocked(true);
+            setUndoStack([]);
+            setRedoStack([]);
+            setBanner({
+              type: "error",
+              text:
+                data.error ??
+                "Konflik versi antar-Owner terdeteksi. Muat ulang halaman agar tidak menimpa revisi terbaru.",
+            });
+          }
           throw new Error(data.error ?? "Gagal menyimpan draft.");
         }
 
+        onlyPhotoTransformsDirtyRef.current = false;
         setDirty(false);
         setHasWorkingDraft(Boolean(data.savedToWorkingDraft));
         setPreviewRevision(null);
         setPreviewMode("draft");
-        setPreviewNonce((n) => n + 1);
+        if (!keepIframeMounted) {
+          setPreviewNonce((n) => n + 1);
+        }
         const timeStr = new Date().toLocaleTimeString("id-ID", {
           hour: "2-digit",
           minute: "2-digit",
@@ -466,12 +846,12 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
         setSavingDraft(false);
       }
     },
-    [currentRevision, inv.id, serializePatch],
+    [currentRevision, inv.id, revisionConflictBlocked, serializePatch],
   );
 
   // Safe debounced autosave (3.5s after idle)
   useEffect(() => {
-    if (!dirty || savingDraft || publishing) return;
+    if (!dirty || savingDraft || publishing || revisionConflictBlocked) return;
     if (!form.bride_name.trim() || !form.groom_name.trim() || !form.event_date || !form.cover_path) {
       return;
     }
@@ -479,7 +859,7 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
       void performSaveDraft(true);
     }, 3500);
     return () => window.clearTimeout(timer);
-  }, [dirty, savingDraft, publishing, form, performSaveDraft]);
+  }, [dirty, savingDraft, publishing, revisionConflictBlocked, form, performSaveDraft]);
 
   async function handleConfirmPublish() {
     setPublishing(true);
@@ -627,10 +1007,22 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
       params.set("revision", String(previewRevision));
     } else {
       params.set("mode", previewMode);
+      if (previewMode === "draft" && initialData.photoEditorSessionToken) {
+        params.set("photoEdit", "1");
+        params.set("peToken", initialData.photoEditorSessionToken);
+      }
     }
     params.set("_v", String(previewNonce));
     return `/admin/invitations/${inv.id}/preview?${params.toString()}`;
-  }, [inv.id, previewGuestName, previewOpened, previewMode, previewRevision, previewNonce]);
+  }, [
+    initialData.photoEditorSessionToken,
+    inv.id,
+    previewGuestName,
+    previewMode,
+    previewNonce,
+    previewOpened,
+    previewRevision,
+  ]);
 
   const originBase =
     typeof window !== "undefined" && window.location.hostname === "localhost"
@@ -814,8 +1206,34 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
       </div>
 
       {/* Main Split-Screen Workspace */}
-      <div className={ed.editorSplit}>
-        <div className={ed.editorLeft} data-mobile-hidden={mobilePane !== "editor"}>
+      <div className={fullscreenPhotoStudio ? ed.editorSplitFullscreen : ed.editorSplit}>
+        <div
+          className={fullscreenPhotoStudio ? ed.fullscreenLeftDock : ed.editorLeft}
+          data-mobile-hidden={mobilePane !== "editor" && !fullscreenPhotoStudio}
+        >
+          {fullscreenPhotoStudio && initialData.photoEditorSessionToken && (
+            <PhotoEditorInspectorPanel
+              spec={photoEditorSpec}
+              interactiveMode={interactiveMode}
+              editingMode={photoEditingMode}
+              selectedSlotId={selectedPhotoSlotId}
+              availableSlots={availablePhotoSlots}
+              transforms={photoTransforms}
+              undoCount={undoStack.length}
+              redoCount={redoStack.length}
+              dirty={dirty}
+              savingDraft={savingDraft}
+              onChangeInteractiveMode={setInteractiveMode}
+              onChangeEditingMode={setPhotoEditingMode}
+              onSelectAndFocusSlot={handleSelectAndFocusPhotoSlot}
+              onUpdateSlotEntry={handleUpdateSlotEntry}
+              onResetSlot={handleResetSlotTransform}
+              onResetAllSlots={handleResetAllPhotoTransforms}
+              onUndo={handleUndoPhotoTransform}
+              onRedo={handleRedoPhotoTransform}
+              onSaveDraftNow={() => void performSaveDraft(false)}
+            />
+          )}
           {/* Editor Section Navigation */}
           <div className={ed.sectionTabs} role="tablist" aria-label="Bagian editor undangan">
             {[
@@ -2364,6 +2782,16 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
               </button>
             </div>
 
+            <button
+              type="button"
+              className={ed.previewToggleBtn}
+              data-active={fullscreenPhotoStudio}
+              onClick={() => setFullscreenPhotoStudio((v) => !v)}
+              data-testid="photo-btn-fullscreen"
+            >
+              {fullscreenPhotoStudio ? "Keluar Layar Penuh" : "Studio Penuh"}
+            </button>
+
             {isPublished && (
               <div className={ed.previewGroup} role="group" aria-label="Sumber data preview">
                 <button
@@ -2429,8 +2857,36 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
             </div>
           )}
 
+          {!fullscreenPhotoStudio &&
+            previewRevision === null &&
+            previewMode === "draft" &&
+            initialData.photoEditorSessionToken && (
+              <PhotoEditorInspectorPanel
+                spec={photoEditorSpec}
+                interactiveMode={interactiveMode}
+                editingMode={photoEditingMode}
+                selectedSlotId={selectedPhotoSlotId}
+                availableSlots={availablePhotoSlots}
+                transforms={photoTransforms}
+                undoCount={undoStack.length}
+                redoCount={redoStack.length}
+                dirty={dirty}
+                savingDraft={savingDraft}
+                onChangeInteractiveMode={setInteractiveMode}
+                onChangeEditingMode={setPhotoEditingMode}
+                onSelectAndFocusSlot={handleSelectAndFocusPhotoSlot}
+                onUpdateSlotEntry={handleUpdateSlotEntry}
+                onResetSlot={handleResetSlotTransform}
+                onResetAllSlots={handleResetAllPhotoTransforms}
+                onUndo={handleUndoPhotoTransform}
+                onRedo={handleRedoPhotoTransform}
+                onSaveDraftNow={() => void performSaveDraft(false)}
+              />
+            )}
+
           <div className={ed.previewStage}>
             <iframe
+              ref={previewIframeRef}
               key={previewSrc}
               src={previewSrc}
               title={`Live Preview ${form.bride_short_name} & ${form.groom_short_name}`}

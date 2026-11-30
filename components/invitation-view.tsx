@@ -24,9 +24,15 @@ import { JadePavilionInvitationView } from "@/components/templates/jade-pavilion
 import { MajesticMinangInvitationView } from "@/components/templates/majestic-minang/majestic-minang-invitation";
 import { MajesticMinangSlideInvitationView } from "@/components/templates/majestic-minang-slide/majestic-minang-slide-invitation";
 import { BlueGardenV2InvitationView } from "@/components/templates/blue-garden-v2/blue-garden-v2-invitation";
+import {
+  PhotoEditorRuntime,
+  type PhotoEditorBridgeConfig,
+} from "@/components/photo-editor/photo-editor-runtime";
 import { BRAND } from "@/lib/brand";
 import { formatCoupleNames, getInvitationEvents } from "@/lib/invitation-display";
+import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { resolveMediaUrl } from "@/lib/media";
+import { readPhotoTransformsFromOverrides } from "@/lib/photo-transforms";
 import type { Greeting, Invitation } from "@/lib/types";
 
 type InvitationViewProps = {
@@ -34,6 +40,7 @@ type InvitationViewProps = {
   greetings: Greeting[];
   guestName: string | null;
   initiallyOpened?: boolean;
+  photoEditorBridge?: PhotoEditorBridgeConfig;
 };
 
 const BRIDE_FLOWER_PATH = "/media/elegant/decor/flower-bride-right-v1.webp";
@@ -346,7 +353,7 @@ function GreenyInvitationView({ invitation, greetings, guestName, initiallyOpene
   );
 }
 
-export function InvitationView(props: InvitationViewProps) {
+function renderSelectedInvitationTemplate(props: InvitationViewProps) {
   if (props.invitation.template.slug === "adventure-wedding-pixel") {
     return <AdventureWeddingPixelInvitation {...props} />;
   }
@@ -419,4 +426,29 @@ export function InvitationView(props: InvitationViewProps) {
   }
 
   return <GreenyInvitationView {...props} />;
+}
+
+export function InvitationView(props: InvitationViewProps) {
+  const renderedTemplate = renderSelectedInvitationTemplate(props);
+
+  // Absolute zero-interference guard: locked production invitations and pages without
+  // photo transforms or an authenticated Owner bridge return the exact unmodified JSX.
+  if (isInvitationRecordLocked(props.invitation)) {
+    return renderedTemplate;
+  }
+
+  const transforms = readPhotoTransformsFromOverrides(props.invitation.theme_overrides);
+  const hasTransforms = Object.keys(transforms).length > 0;
+  if (!hasTransforms && !props.photoEditorBridge) {
+    return renderedTemplate;
+  }
+
+  return (
+    <PhotoEditorRuntime
+      invitation={props.invitation}
+      editorBridge={props.photoEditorBridge}
+    >
+      {renderedTemplate}
+    </PhotoEditorRuntime>
+  );
 }
