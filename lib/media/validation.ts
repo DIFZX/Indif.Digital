@@ -259,9 +259,21 @@ export function extractMediaUrisFromRecord(record: Record<string, unknown> | nul
       "opening_video_webm",
       "opening_poster_path",
       "save_date_photo",
+      "og_image_path",
+      "closing_photo_path",
     ]) {
       const val = (overrides as Record<string, unknown>)[key];
       if (typeof val === "string" && val.trim()) uris.add(val.trim());
+    }
+    const gallerySets = (overrides as Record<string, unknown>).gallery_sets;
+    if (gallerySets && typeof gallerySets === "object" && !Array.isArray(gallerySets)) {
+      for (const setItems of Object.values(gallerySets as Record<string, unknown>)) {
+        if (Array.isArray(setItems)) {
+          for (const item of setItems) {
+            if (typeof item === "string" && item.trim()) uris.add(item.trim());
+          }
+        }
+      }
     }
   }
 

@@ -684,7 +684,7 @@ export const CUSTOM_TEMPLATE_VARIANT_CAPABILITIES: Record<string, TemplateCapabi
       bridePhoto: true,
       groomPhoto: true,
       storyImage: false,
-      gallery: { enabled: true, recommendedMin: 5, recommendedMax: 22 },
+      gallery: { enabled: true, recommendedMin: 5, recommendedMax: 20 },
       music: { enabled: true, defaultPath: "/media/majestic-minang/minang-baralek-gadang.mp3" },
       openingVideo: {
         supported: true,
@@ -719,7 +719,7 @@ export const CUSTOM_TEMPLATE_VARIANT_CAPABILITIES: Record<string, TemplateCapabi
       storyAsEpisodes: false,
     },
     overrideFields: [
-      { key: "monogram_initials", label: "Inisial Monogram (2 Huruf)", kind: "text", placeholder: "TI" },
+      { key: "monogram_initials", label: "Inisial Monogram (2 Huruf)", kind: "text", placeholder: "DF" },
       { key: "cover_date_summary", label: "Ringkasan Tanggal Cover", kind: "text", placeholder: "25 - 26 Desember 2026" },
       { key: "robots_noindex", label: "Sembunyikan dari Mesin Pencari (noindex)", kind: "boolean" },
       ...INSTAGRAM_FIELDS,
@@ -749,10 +749,13 @@ export function resolveEffectiveTemplateCapabilities(
   templateSlug: string,
   themeOverrides?: Record<string, unknown> | null,
 ): TemplateCapability {
-  const variant =
+  const rawVariant =
     typeof themeOverrides?.template_variant === "string"
-      ? themeOverrides.template_variant.trim()
-      : "";
+      ? themeOverrides.template_variant
+      : typeof themeOverrides?.custom_template_variant === "string"
+        ? themeOverrides.custom_template_variant
+        : "";
+  const variant = rawVariant.trim();
   if (variant && CUSTOM_TEMPLATE_VARIANT_CAPABILITIES[variant]) {
     return CUSTOM_TEMPLATE_VARIANT_CAPABILITIES[variant];
   }
@@ -766,8 +769,11 @@ export function listTemplateCapabilities(options?: { includeCustomVariants?: boo
     : base;
 }
 
-export function getSupportedMediaSlots(slug: string): MediaSlotId[] {
-  const cap = getTemplateCapabilities(slug);
+export function getSupportedMediaSlots(
+  slug: string,
+  themeOverrides?: Record<string, unknown> | null,
+): MediaSlotId[] {
+  const cap = resolveEffectiveTemplateCapabilities(slug, themeOverrides);
   const slots: MediaSlotId[] = [];
   if (cap.mediaSlots.cover) slots.push("cover");
   if (cap.mediaSlots.profile) slots.push("profile");

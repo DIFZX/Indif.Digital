@@ -2,7 +2,11 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
-import { saveDynamicInvitationDraft } from "@/lib/invitation-cms-service";
+import {
+  deleteDynamicInvitationDraft,
+  saveDynamicInvitationDraft,
+} from "@/lib/invitation-cms-service";
+import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -87,18 +91,66 @@ export async function GET(
     );
   }
 
+  const locked = isInvitationRecordLocked(invRes.data);
+
   return NextResponse.json(
     {
       invitation: invRes.data,
+      isLocked: locked,
       revisions: revRes.data ?? [],
       mediaAssets: mediaRes.data ?? [],
-      dashboardAccess: accessRes.data ?? null,
+      dashboardAccess: locked ? null : (accessRes.data ?? null),
       rsvps: rsvpRes.data ?? [],
       greetings: greetRes.data ?? [],
       viewCount: viewRes.count ?? 0,
     },
     { status: 200, headers: NO_STORE_HEADERS },
   );
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return NextResponse.json(
+      { error: "Permintaan lintas situs ditolak." },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const auth = await getOwnerAdmin();
+  if (auth.status === "unauthenticated") {
+    return NextResponse.json(
+      { error: "Autentikasi admin diperlukan." },
+      { status: 401, headers: NO_STORE_HEADERS },
+    );
+  }
+  if (auth.status === "forbidden") {
+    return NextResponse.json(
+      { error: "Akses ditolak. Endpoint ini khusus role Owner." },
+      { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const { id } = await context.params;
+  const { supabase, profile } = auth.admin;
+  const result = await deleteDynamicInvitationDraft(
+    supabase,
+    { id: profile.id, username: profile.username, role: profile.role },
+    id,
+  );
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.error, code: result.code },
+      { status: result.status, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  revalidatePath("/admin/invitations");
+  revalidatePath("/admin");
+  return NextResponse.json(result.data, { status: 200, headers: NO_STORE_HEADERS });
 }
 
 export async function PATCH(

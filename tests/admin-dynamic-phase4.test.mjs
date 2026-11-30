@@ -453,6 +453,7 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
     "@/lib/template-capabilities": {},
   });
   const caps = await loadTs("lib/template-capabilities.ts", {});
+  const photoTransforms = await loadTs("lib/photo-transforms.ts", {});
   const service = await loadTs("lib/invitation-cms-service.ts", {
     "@/lib/admin-audit": { recordAdminAudit: async () => true },
     "@/lib/invitation-rules": rules,
@@ -466,6 +467,7 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
       },
     },
     "@/lib/media/validation": validation,
+    "@/lib/photo-transforms": photoTransforms,
     "@/lib/template-capabilities": caps,
   });
 

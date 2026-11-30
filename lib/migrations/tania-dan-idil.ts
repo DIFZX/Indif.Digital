@@ -15,28 +15,38 @@ export type TaniaIdilPublicR2AssetSpec = {
   contentType: string;
   kind: ManagedMediaKind;
   slot: MediaSlotId;
+  activeInPublishedInvitation: boolean;
 };
 
-/**
- * Production record baseline for Tania & Idil (deployed in production commit `63935e6`).
- * Preserves existing Invitation ID, slug, RSVP/greetings, private dashboard token, and
- * all 29 permanent public Cloudflare R2 assets so future Dynamic CMS & Visual Photo Editor
- * sync attaches to the existing row without creating duplicates.
- */
+// Final locked production baseline for Tania & Idil (`checkpoint/tania-idil-production-final`, commit `9c0e59a`).
 export const TANIA_DAN_IDIL_PRODUCTION_BASELINE = {
-  syncedFromCommit: "63935e6",
-  syncedAt: "2026-11-29",
+  syncedFromCommit: "9c0e59a",
+  syncedAt: "2026-11-30",
+  goldenCheckpointTag: "checkpoint/tania-idil-production-final",
   invitationId: TANIA_DAN_IDIL_ID,
   slug: TANIA_DAN_IDIL_SLUG,
   baseTemplateId: TANIA_DAN_IDIL_BASE_TEMPLATE_ID,
   baseTemplateSlug: "majestic-minang",
   templateVariant: TANIA_DAN_IDIL_TEMPLATE_VARIANT,
+  permanentlyLocked: true,
   publicCatalogListed: false,
+  slideCount: 13,
   publicR2Prefix: "clients/tania-dan-idil/",
-  totalR2Assets: 29,
-  totalR2Bytes: 10028424,
-  brideName: "Titania Lovena A.Md",
+  activeR2Assets: 28,
+  activeR2Bytes: 9724420,
+  historicalR2Assets: 2,
+  historicalR2Bytes: 377668,
+  physicalR2Objects: 30,
+  physicalR2Bytes: 10102088,
+  totalR2Assets: 28,
+  totalR2Bytes: 9724420,
+  brideName: "Titania Lovena A.Md.I.K",
   groomName: "Idil Fitri, SP",
+  ogImageR2Uri: "r2://clients/tania-dan-idil/photos/og-share-img8249-a12da955dc67.jpg",
+  eventCardUniformWidthPx: 308,
+  slideTransitionDurationMs: 2800,
+  elementRevealDurationMs: 3000,
+  gallerySetCounts: [5, 7, 8] as const,
 } as const;
 
 export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpec[] = [
@@ -48,6 +58,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "audio/mpeg",
     kind: "audio",
     slot: "music",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/video/opening-majestic-minang-b8383d84bf64.mp4",
@@ -57,6 +68,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "video/mp4",
     kind: "video",
     slot: "opening_video",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/opening-couple-fac334ebef76.webp",
@@ -66,6 +78,17 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "cover",
+    activeInPublishedInvitation: true,
+  },
+  {
+    publicKey: "clients/tania-dan-idil/photos/og-share-img8249-a12da955dc67.jpg",
+    r2Uri: "r2://clients/tania-dan-idil/photos/og-share-img8249-a12da955dc67.jpg",
+    bytes: 73664,
+    sha256: "a12da955dc67404276003c4d9c493ac985b7c66661c8f1b4c50a5d3e7ce28ecc",
+    contentType: "image/jpeg",
+    kind: "photos",
+    slot: "cover",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/bride-tania-a52348d71081.webp",
@@ -75,6 +98,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "bride_photo",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/groom-idil-b9f1b41e2b08.webp",
@@ -84,6 +108,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "groom_photo",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/logo-bni-7659fd997f29.webp",
@@ -93,6 +118,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/logo-bca-3aac990594be.webp",
@@ -102,7 +128,9 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
+  // Gallery Set 1 (Slide 10 / 13) - 5 photos
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp",
     r2Uri: "r2://clients/tania-dan-idil/photos/memories-s1-01-img5982-7e25288a1e4a.webp",
@@ -111,6 +139,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s1-02-img5983-371a260e9544.webp",
@@ -120,6 +149,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s1-03-img6162-287ce9404868.webp",
@@ -129,6 +159,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s1-04-img8353-50154120258a.webp",
@@ -138,6 +169,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s1-05-img8376-2a14064fdc00.webp",
@@ -147,6 +179,18 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
+  },
+  // Gallery Set 2 (Slide 11 / 13) - 7 photos in exact customer 1-7 sequence
+  {
+    publicKey: "clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp",
+    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp",
+    bytes: 35644,
+    sha256: "dc3e6797b688bb8145651e101890818f156718e3a91405441d657a93d8479c31",
+    contentType: "image/webp",
+    kind: "photos",
+    slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s2-01-img6372-de87a1493ef2.webp",
@@ -156,6 +200,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s2-02-img6378-3920e46ed658.webp",
@@ -165,24 +210,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
-  },
-  {
-    publicKey: "clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp",
-    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp",
-    bytes: 88534,
-    sha256: "58e70247deab65ce1cca0f6fe24ea2fecc9789d550c98fdd876dc7f863cda7fe",
-    contentType: "image/webp",
-    kind: "photos",
-    slot: "gallery",
-  },
-  {
-    publicKey: "clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp",
-    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp",
-    bytes: 35644,
-    sha256: "dc3e6797b688bb8145651e101890818f156718e3a91405441d657a93d8479c31",
-    contentType: "image/webp",
-    kind: "photos",
-    slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s2-05-img7682-9a0bba5b837b.webp",
@@ -192,15 +220,17 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
-    publicKey: "clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp",
-    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp",
-    bytes: 31082,
-    sha256: "dd0084cf5950608b78fe64cb18715c3bdc5d33a3f4d224c9fff52fbd419fc4da",
+    publicKey: "clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp",
+    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp",
+    bytes: 88534,
+    sha256: "58e70247deab65ce1cca0f6fe24ea2fecc9789d550c98fdd876dc7f863cda7fe",
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s2-07-img7828-0e02130ca2b7.webp",
@@ -210,16 +240,19 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
-    publicKey: "clients/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp",
-    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp",
-    bytes: 300908,
-    sha256: "7fd66a44d9b448375bf311e20bee10b1408040ddaf09011c8c8add3dc3572146",
+    publicKey: "clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp",
+    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp",
+    bytes: 31082,
+    sha256: "dd0084cf5950608b78fe64cb18715c3bdc5d33a3f4d224c9fff52fbd419fc4da",
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
+  // Gallery Set 3 (Slide 12 / 13) - 8 photos
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-01-img7913-17f28b84b12f.webp",
     r2Uri: "r2://clients/tania-dan-idil/photos/memories-s3-01-img7913-17f28b84b12f.webp",
@@ -228,6 +261,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-02-img7919-9b5d4b6288e2.webp",
@@ -237,6 +271,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-03-img7939-fb83838110fa.webp",
@@ -246,6 +281,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-04-img7947-d3aeb7760d5a.webp",
@@ -255,6 +291,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-05-img8008-91356da92ac7.webp",
@@ -264,6 +301,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-06-img8051-b4d812138d33.webp",
@@ -273,6 +311,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-07-img8076-0c1443a9d5f0.webp",
@@ -282,15 +321,7 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
-  },
-  {
-    publicKey: "clients/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp",
-    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp",
-    bytes: 76760,
-    sha256: "a9d41992308be7a6d190998a1f295d5e8a9896875929d6a1aaf3f68969f677c6",
-    contentType: "image/webp",
-    kind: "photos",
-    slot: "gallery",
+    activeInPublishedInvitation: true,
   },
   {
     publicKey: "clients/tania-dan-idil/photos/memories-s3-09-img8130-42b6644f8a95.webp",
@@ -300,24 +331,47 @@ export const TANIA_DAN_IDIL_PUBLIC_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpe
     contentType: "image/webp",
     kind: "photos",
     slot: "gallery",
+    activeInPublishedInvitation: true,
   },
 ] as const;
 
-/**
- * Photo slot focal-point schema prepared for future Fase 4.1 Canva-like Visual Photo Editor.
- */
-export const TANIA_DAN_IDIL_PHOTO_EDITOR_SLOTS = [
-  { id: "cover", overridePathKey: "cover_photo_path", focalKey: "cover_photo_position", aspect: "16:9" },
-  { id: "bride_photo", overridePathKey: "bride_photo_path", focalKey: "bride_photo_position", aspect: "3:4" },
-  { id: "groom_photo", overridePathKey: "groom_photo_path", focalKey: "groom_photo_position", aspect: "3:4" },
-  { id: "salam_triptych", overridePathKey: "salam_photo_paths", focalKey: "salam_photo_positions", count: 3 },
-  { id: "gallery_sets", overridePathKey: "gallery_sets", count: 22, fixedSlides: [5, 8, 9] },
+// Retained in R2 from initial release (`63935e6`) for rollback safety; never delete automatically.
+export const TANIA_DAN_IDIL_HISTORICAL_R2_ASSETS: readonly TaniaIdilPublicR2AssetSpec[] = [
+  {
+    publicKey: "clients/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp",
+    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s2-08-img7864-7fd66a44d9b4.webp",
+    bytes: 300908,
+    sha256: "7fd66a44d9b448375bf311e20bee10b1408040ddaf09011c8c8add3dc3572146",
+    contentType: "image/webp",
+    kind: "photos",
+    slot: "gallery",
+    activeInPublishedInvitation: false,
+  },
+  {
+    publicKey: "clients/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp",
+    r2Uri: "r2://clients/tania-dan-idil/photos/memories-s3-08-img8089-a9d41992308b.webp",
+    bytes: 76760,
+    sha256: "a9d41992308be7a6d190998a1f295d5e8a9896875929d6a1aaf3f68969f677c6",
+    contentType: "image/webp",
+    kind: "photos",
+    slot: "gallery",
+    activeInPublishedInvitation: false,
+  },
 ] as const;
 
-/**
- * Looks up Tania & Idil's existing production record by canonical ID or slug so future
- * Dynamic CMS adoption links to the existing record and never creates duplicate rows.
- */
+export const TANIA_DAN_IDIL_ALL_PHYSICAL_R2_OBJECTS: readonly TaniaIdilPublicR2AssetSpec[] = [
+  ...TANIA_DAN_IDIL_PUBLIC_R2_ASSETS,
+  ...TANIA_DAN_IDIL_HISTORICAL_R2_ASSETS,
+] as const;
+
+export const TANIA_DAN_IDIL_PHOTO_EDITOR_SLOTS = [
+  { id: "cover", overridePathKey: "cover_photo_path", focalKey: "cover_photo_position", aspect: "16:9" },
+  { id: "salam_oval", overridePathKey: "salam_photo_paths", focalKey: "salam_photo_positions", count: 1, maxCount: 3 },
+  { id: "bride_photo", overridePathKey: "bride_photo_path", focalKey: "bride_photo_position", aspect: "3:4" },
+  { id: "groom_photo", overridePathKey: "groom_photo_path", focalKey: "groom_photo_position", aspect: "3:4" },
+  { id: "gallery_sets", overridePathKey: "gallery_sets", count: 20, fixedSlides: [9, 10, 11], totalSlides: 13 },
+] as const;
+
 export async function findExistingTaniaDanIdilRecord(supabase: SupabaseClient): Promise<{
   id: string;
   slug: string;

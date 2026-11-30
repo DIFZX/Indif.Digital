@@ -2,16 +2,24 @@ import type { Invitation, PlanTier } from "@/lib/types";
 import type { TemplateStatus } from "@/lib/template-status";
 
 /**
- * Tiga pelanggan legacy yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
+ * Empat pelanggan production yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
  */
 export const PERMANENT_LEGACY_SLUGS = [
   "nisa-dan-catur",
   "james-dan-dina",
   "sari-dan-andi",
+  "tania-dan-idil",
+] as const;
+
+export const PERMANENT_LEGACY_IDS = [
+  "591fca51-a182-450c-8289-72597b6beef6",
+  "6d663f04-bd2d-4007-a8b1-2332953d924b",
+  "47690024-518a-4314-b509-c04b2b13e200",
+  "a3096757-c977-4815-8f1a-e1414e31bea2",
 ] as const;
 
 /**
- * Seluruh slug undangan legacy awal (termasuk putri-dan-al yang tetap terkunci
+ * Seluruh 5 slug undangan production terproteksi (termasuk putri-dan-al yang tetap terkunci
  * sampai konversi eksplisit dijalankan oleh Owner).
  */
 export const LEGACY_PROTECTED_SLUGS = [
@@ -19,6 +27,7 @@ export const LEGACY_PROTECTED_SLUGS = [
   "james-dan-dina",
   "sari-dan-andi",
   "putri-dan-al",
+  "tania-dan-idil",
 ] as const;
 
 export const SYSTEM_RESERVED_SLUGS = [
@@ -63,6 +72,7 @@ export const CATALOG_DEMO_SLUGS = [
 ] as const;
 
 const PERMANENT_LEGACY_SET = new Set<string>(PERMANENT_LEGACY_SLUGS);
+const PERMANENT_LEGACY_ID_SET = new Set<string>(PERMANENT_LEGACY_IDS);
 const LEGACY_SET = new Set<string>(LEGACY_PROTECTED_SLUGS);
 const SYSTEM_RESERVED_SET = new Set<string>(SYSTEM_RESERVED_SLUGS);
 const CATALOG_DEMO_SET = new Set<string>(CATALOG_DEMO_SLUGS);
@@ -76,13 +86,16 @@ export function isPermanentLegacySlug(slug: string): boolean {
 
 /**
  * Menentukan apakah suatu record undangan terkunci dari pengeditan dashboard:
- * - Tiga klien legacy permanen (`sari-dan-andi`, `james-dan-dina`, `nisa-dan-catur`) SELALU terkunci.
+ * - Empat klien production permanen (`sari-dan-andi`, `james-dan-dina`, `nisa-dan-catur`, `tania-dan-idil`) SELALU terkunci.
  * - `putri-dan-al` terkunci selama `is_legacy_protected !== false` (sebelum konversi eksplisit Owner).
  */
 export function isInvitationRecordLocked(invitation: {
+  id?: string | null;
   slug: string;
   is_legacy_protected?: boolean | null;
 }): boolean {
+  const normalizedId = typeof invitation.id === "string" ? invitation.id.trim().toLowerCase() : "";
+  if (normalizedId && PERMANENT_LEGACY_ID_SET.has(normalizedId)) return true;
   const normalized = invitation.slug.trim().toLowerCase();
   if (PERMANENT_LEGACY_SET.has(normalized)) return true;
   if (invitation.is_legacy_protected === false) return false;

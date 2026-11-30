@@ -14,8 +14,8 @@ import {
   SHARE_MESSAGE_FIELDS,
 } from "@/lib/invitation-share-message";
 import {
-  getTemplateCapabilities,
   listTemplateCapabilities,
+  resolveEffectiveTemplateCapabilities,
 } from "@/lib/template-capabilities";
 import type {
   GiftAccount,
@@ -334,8 +334,8 @@ export function InvitationEditor({ initialData }: { initialData: EditorInitialDa
   );
 
   const capability = useMemo(
-    () => getTemplateCapabilities(activeTemplateRow.slug),
-    [activeTemplateRow.slug],
+    () => resolveEffectiveTemplateCapabilities(activeTemplateRow.slug, form.theme_overrides),
+    [activeTemplateRow.slug, form.theme_overrides],
   );
 
   function updateForm<K extends keyof FormState>(key: K, value: FormState[K]) {

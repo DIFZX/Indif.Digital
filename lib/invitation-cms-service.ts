@@ -23,6 +23,11 @@ import {
   type ManagedMediaKind,
 } from "@/lib/media/validation";
 import {
+  rewritePhotoTransformsOnPublish,
+  validatePhotoTransformsPayload,
+  type PhotoTransformsMap,
+} from "@/lib/photo-transforms";
+import {
   getTemplateCapabilities,
   REGISTERED_TEMPLATE_SLUGS,
 } from "@/lib/template-capabilities";
@@ -172,11 +177,72 @@ function sanitizeThemeOverrides(
     "opening_video_webm",
     "opening_poster_path",
     "save_date_photo",
+    "og_image_path",
+    "closing_photo_path",
   ]);
 
   for (const [key, rawVal] of Object.entries(rawOverrides)) {
     if (!/^[a-z0-9_]{1,64}$/i.test(key)) continue;
     if (rawVal === null || rawVal === undefined) continue;
+
+    if (key === "photo_transforms") {
+      const checked = validatePhotoTransformsPayload(rawVal);
+      if (!checked.valid) {
+        return { valid: false, reason: checked.reason };
+      }
+      if (Object.keys(checked.transforms).length > 0) {
+        out.photo_transforms = checked.transforms;
+      }
+      continue;
+    }
+
+    if (key === "gallery_sets") {
+      if (typeof rawVal !== "object" || Array.isArray(rawVal)) {
+        return { valid: false, reason: 'Field "gallery_sets" wajib berupa objek daftar foto.' };
+      }
+      const cleanSets: Record<string, string[]> = {};
+      for (const [setKey, setList] of Object.entries(rawVal as Record<string, unknown>)) {
+        if (!/^set[1-5]$/i.test(setKey) || !Array.isArray(setList)) continue;
+        const cleanItems: string[] = [];
+        for (const rawItem of setList.slice(0, 12)) {
+          const item = String(rawItem ?? "").trim();
+          if (!item) continue;
+          const check = validateTenantScopedMediaUri(item, tenantSlug, {
+            allowDraftR2,
+            allowLocalFallback: true,
+          });
+          if (!check.valid) {
+            return { valid: false, reason: check.reason ?? `Path media pada gallery_sets.${setKey} tidak valid.` };
+          }
+          cleanItems.push(item);
+        }
+        cleanSets[setKey] = cleanItems;
+      }
+      out.gallery_sets = cleanSets;
+      continue;
+    }
+
+    if (key === "bank_logos") {
+      if (typeof rawVal !== "object" || Array.isArray(rawVal)) continue;
+      const cleanLogos: Record<string, string> = {};
+      for (const [bankName, logoPath] of Object.entries(rawVal as Record<string, unknown>).slice(0, 8)) {
+        const cleanBank = bankName.trim().slice(0, 60);
+        const cleanLogo = String(logoPath ?? "").trim();
+        if (!cleanBank || !cleanLogo) continue;
+        const check = validateTenantScopedMediaUri(cleanLogo, tenantSlug, {
+          allowDraftR2,
+          allowLocalFallback: true,
+        });
+        if (!check.valid) {
+          return { valid: false, reason: check.reason ?? `Logo bank "${cleanBank}" tidak valid.` };
+        }
+        cleanLogos[cleanBank] = cleanLogo;
+      }
+      if (Object.keys(cleanLogos).length > 0) {
+        out.bank_logos = cleanLogos;
+      }
+      continue;
+    }
 
     if (urlKeys.has(key)) {
       const str = String(rawVal).trim();
@@ -1031,9 +1097,21 @@ export async function publishDynamicInvitation(
     "opening_video_webm",
     "opening_poster_path",
     "save_date_photo",
+    "og_image_path",
+    "closing_photo_path",
   ]) {
     const ov = p.theme_overrides?.[mk];
     if (typeof ov === "string" && ov.startsWith("r2://drafts/")) draftUris.add(ov);
+  }
+  const rawGallerySets = p.theme_overrides?.gallery_sets;
+  if (rawGallerySets && typeof rawGallerySets === "object" && !Array.isArray(rawGallerySets)) {
+    for (const setArr of Object.values(rawGallerySets as Record<string, unknown>)) {
+      if (Array.isArray(setArr)) {
+        for (const item of setArr) {
+          if (typeof item === "string" && item.startsWith("r2://drafts/")) draftUris.add(item);
+        }
+      }
+    }
   }
 
   const promoteFn = deps?.promoteAsset ?? promotePrivateAssetToPublic;
@@ -1172,10 +1250,27 @@ export async function publishDynamicInvitation(
     "opening_video_webm",
     "opening_poster_path",
     "save_date_photo",
+    "og_image_path",
+    "closing_photo_path",
   ]) {
     if (typeof finalOverrides[mk] === "string") {
       finalOverrides[mk] = rewriteUri(finalOverrides[mk] as string);
     }
+  }
+  if (finalOverrides.gallery_sets && typeof finalOverrides.gallery_sets === "object") {
+    const rewrittenSets: Record<string, string[]> = {};
+    for (const [sk, sv] of Object.entries(finalOverrides.gallery_sets as Record<string, unknown>)) {
+      if (Array.isArray(sv)) {
+        rewrittenSets[sk] = sv.map((item) => rewriteUri(String(item)));
+      }
+    }
+    finalOverrides.gallery_sets = rewrittenSets;
+  }
+  if (finalOverrides.photo_transforms && typeof finalOverrides.photo_transforms === "object") {
+    finalOverrides.photo_transforms = rewritePhotoTransformsOnPublish(
+      finalOverrides.photo_transforms as PhotoTransformsMap,
+      promotedUriMap,
+    );
   }
 
   const finalPatch: SanitizedInvitationPatch = {
@@ -1639,5 +1734,65 @@ export async function scanOrCleanupDraftOrphans(
       orphanCandidates,
       deletedKeys,
     },
+  };
+}
+
+export async function deleteDynamicInvitationDraft(
+  supabase: SupabaseClient,
+  actor: CmsOwnerActor,
+  invitationId: string,
+): Promise<CmsServiceResult<{ id: string; slug: string; deleted: true }>> {
+  if (actor.role !== "owner") {
+    return { ok: false, status: 403, error: "Hanya akun Owner yang dapat menghapus draft undangan." };
+  }
+  if (!UUID_REGEX.test(invitationId)) {
+    return { ok: false, status: 400, error: "ID undangan tidak valid." };
+  }
+
+  const { data: current, error: fetchErr } = await supabase
+    .from("invitations")
+    .select("*")
+    .eq("id", invitationId)
+    .maybeSingle();
+
+  if (fetchErr || !current) {
+    return { ok: false, status: 404, error: "Undangan tidak ditemukan." };
+  }
+  if (isInvitationRecordLocked(current)) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Undangan production lama terproteksi dan tidak dapat dihapus lewat dashboard.",
+      code: "LEGACY_LOCKED",
+    };
+  }
+  if (current.is_published || Number(current.current_revision ?? 0) > 0) {
+    return {
+      ok: false,
+      status: 409,
+      error:
+        "Undangan yang sudah pernah dipublikasikan tidak dapat dihapus permanen. Gunakan fitur Arsipkan agar histori dan media tetap aman.",
+      code: "PUBLISHED_CANNOT_DELETE",
+    };
+  }
+
+  const { error: delErr } = await supabase.from("invitations").delete().eq("id", invitationId);
+  if (delErr) {
+    return { ok: false, status: 500, error: delErr.message };
+  }
+
+  await recordAdminAudit(supabase, {
+    actorId: actor.id,
+    actorRole: actor.role,
+    action: "delete_draft_invitation",
+    entityType: "invitation",
+    entityId: invitationId,
+    metadata: { username: actor.username, slug: current.slug },
+  });
+
+  return {
+    ok: true,
+    status: 200,
+    data: { id: current.id, slug: current.slug, deleted: true },
   };
 }
