@@ -585,7 +585,9 @@ export function MajesticMinangSlideClient({
                 <button
                   key={`${photo.src}-${pIdx}`}
                   type="button"
-                  className={`${styles.fixedTile} ${tileMotion.dirClass} ${getFixedTileSpanClass(setIdx, pIdx)}`}
+                  className={`${styles.fixedTile} ${tileMotion.dirClass} ${getFixedTileSpanClass(setIdx, pIdx)} ${
+                    photo.fit === "contain" ? styles.tileDarkStudio : ""
+                  }`}
                   style={{ "--tile-delay": `${tileMotion.delayMs}ms` } as CSSProperties}
                   onClick={() => setLightboxIndex(photo.globalIndex)}
                   aria-label={`Lihat foto galeri ${photo.globalIndex + 1}`}
@@ -598,7 +600,12 @@ export function MajesticMinangSlideClient({
                       unoptimized={isRemoteUrl(photo.src)}
                       sizes="(max-width: 959px) 48vw, 240px"
                       className={photo.fit === "contain" ? styles.mosaicImgContain : styles.mosaicImg}
-                      style={{ objectPosition: photo.focalPosition }}
+                      style={{
+                        objectPosition: photo.focalPosition,
+                        ...(photo.zoom
+                          ? { transform: `scale(${photo.zoom})`, transformOrigin: "50% 96%" }
+                          : {}),
+                      }}
                     />
                   )}
                 </button>
@@ -872,7 +879,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 03: QUOTES ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="quotes"
               data-slide-index={2}
               data-inview={activeIndex === 2 ? "true" : "false"}
@@ -1018,7 +1025,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 05: AKAD NIKAH ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="akad"
               data-slide-index={4}
               data-inview={activeIndex === 4 ? "true" : "false"}
@@ -1043,7 +1050,7 @@ export function MajesticMinangSlideClient({
                   ))}
                 </div>
 
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d2}`}>
+                <div className={`${styles.royalCard} ${styles.akadRoyalCard} ${styles.animScale} ${styles.d2}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <MinangCrest light />
@@ -1072,7 +1079,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 06: RESEPSI PERNIKAHAN ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceCream}`}
               data-slide-id="resepsi"
               data-slide-index={5}
               data-inview={activeIndex === 5 ? "true" : "false"}
@@ -1117,7 +1124,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 07: MAPS & LOKASI ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="maps"
               data-slide-index={6}
               data-inview={activeIndex === 6 ? "true" : "false"}
@@ -1130,7 +1137,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                <header className={`${styles.slideHeader} ${styles.compactSlideHeader} ${styles.animItem} ${styles.d1}`}>
                   <p className={styles.eyebrowLight}>Petunjuk Lokasi</p>
                   <h2 className={styles.headingLight}>Maps &amp; Lokasi</h2>
                 </header>
@@ -1161,9 +1168,9 @@ export function MajesticMinangSlideClient({
                               target="_blank"
                               rel="noopener noreferrer"
                               className={styles.goldCtaBtn}
-                              style={{ minHeight: 38, padding: "7px 20px", fontSize: "0.7rem" }}
+                              style={{ minHeight: 34, padding: "6px 18px", fontSize: "0.66rem" }}
                             >
-                              <SlideIcon name="mapPin" size={14} />
+                              <SlideIcon name="mapPin" size={13} />
                               <span>Buka Google Maps</span>
                             </a>
                           </div>
@@ -1177,7 +1184,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 08: RSVP FIXED SLIDE (OPENS POP-UP MODAL WITH FORM + SCROLLABLE COMMENTS!) ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceCream}`}
               data-slide-id="rsvp"
               data-slide-index={7}
               data-inview={activeIndex === 7 ? "true" : "false"}
@@ -1223,12 +1230,12 @@ export function MajesticMinangSlideClient({
 
                     <button
                       type="button"
-                      className={`${styles.goldCtaBtn} ${styles.animItem} ${styles.d5}`}
+                      className={`${styles.goldCtaBtn} ${styles.rsvpCtaBtn} ${styles.animItem} ${styles.d5}`}
                       style={{ width: "100%" }}
                       onClick={() => setRsvpModalOpen(true)}
                       data-testid="open-rsvp-modal-btn"
                     >
-                      <SlideIcon name="rsvp" size={16} />
+                      <SlideIcon name="rsvp" size={15} />
                       <span>Kirim Ucapan &amp; RSVP</span>
                     </button>
                   </div>
@@ -1238,7 +1245,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="gift"
               data-slide-index={8}
               data-inview={activeIndex === 8 ? "true" : "false"}
@@ -1252,7 +1259,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                <header className={`${styles.slideHeader} ${styles.compactSlideHeader} ${styles.animItem} ${styles.d1}`}>
                   <MinangCrest light />
                   <p className={styles.eyebrowLight}>Wedding Gift</p>
                   <h2 className={styles.headingLight}>{config.gift.title}</h2>

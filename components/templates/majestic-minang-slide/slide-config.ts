@@ -61,6 +61,7 @@ export type SlideGalleryPhoto = {
   orientation: "portrait" | "landscape" | "square";
   focalPosition: string;
   fit?: "cover" | "contain";
+  zoom?: number;
   globalIndex: number;
 };
 
@@ -273,6 +274,10 @@ export function parseMajesticMinangSlideConfig(
         if (src) {
           const orient = asString(obj.orientation);
           const rawFit = asString(obj.fit);
+          const rawZoom =
+            typeof obj.zoom === "number" && Number.isFinite(obj.zoom) && obj.zoom > 0.5 && obj.zoom <= 2.5
+              ? obj.zoom
+              : undefined;
           photos.push({
             src,
             alt: asString(obj.alt, `Momen ${coupleNames} - ${setLabel}`),
@@ -281,6 +286,7 @@ export function parseMajesticMinangSlideConfig(
               orient === "landscape" || orient === "square" ? orient : "portrait",
             focalPosition: asString(obj.focalPosition, "50% 24%"),
             fit: rawFit === "contain" ? "contain" : "cover",
+            ...(rawZoom ? { zoom: rawZoom } : {}),
             globalIndex: runningGlobalIndex++,
           });
         }

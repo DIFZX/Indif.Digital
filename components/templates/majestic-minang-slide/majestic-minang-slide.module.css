@@ -384,6 +384,22 @@
   opacity: 0.64;
 }
 
+.snapSlideClearFloral {
+  justify-content: center;
+  padding-top: clamp(42px, 6.2dvh, 56px);
+  padding-bottom: clamp(128px, 21dvh, 178px);
+}
+
+.snapSlideClearFloral .bgFloralBottom {
+  bottom: -24px;
+  width: min(434px, 108%);
+  opacity: 0.72;
+}
+
+.compactSlideHeader {
+  margin-bottom: 6px;
+}
+
 .surfaceOpening {
   background-color: var(--mms-cream);
   background-image: url("/media/majestic-minang/web/01-sky-backdrop.webp");
@@ -1052,15 +1068,15 @@
 .countdownGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  max-width: 378px;
-  margin-bottom: 12px;
+  max-width: 308px;
+  margin-bottom: 9px;
 }
 
 .countdownBox {
-  padding: 8px 4px;
-  border-radius: 13px;
+  padding: 6px 4px;
+  border-radius: 11px;
   background: rgba(40, 10, 17, 0.8);
   border: 1px solid rgba(216, 178, 97, 0.56);
   text-align: center;
@@ -1069,7 +1085,7 @@
 .countdownValue {
   display: block;
   font-family: var(--font-minang-display), Georgia, serif;
-  font-size: 1.42rem;
+  font-size: 1.2rem;
   font-weight: 700;
   line-height: 1;
   color: var(--mms-gold-light);
@@ -1078,12 +1094,58 @@
 
 .countdownLabel {
   display: block;
-  margin-top: 3px;
-  font-size: 0.58rem;
+  margin-top: 2px;
+  font-size: 0.54rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: rgba(252, 245, 237, 0.82);
+}
+
+.akadRoyalCard {
+  max-width: 308px;
+  padding: 14px 16px 14px;
+  border-radius: 18px;
+}
+
+.akadRoyalCard .royalCardInnerLine {
+  inset: 7px;
+  border-radius: 12px;
+}
+
+.akadRoyalCard .eventTitle {
+  margin: 2px 0 6px;
+  font-size: clamp(1.55rem, 6vw, 1.95rem);
+}
+
+.akadRoyalCard .eventDateBadge {
+  margin-bottom: 4px;
+  padding: 3px 12px;
+  font-size: 0.7rem;
+}
+
+.akadRoyalCard .eventTime {
+  font-size: 0.8rem;
+}
+
+.akadRoyalCard .goldDivider {
+  margin: 8px auto;
+}
+
+.akadRoyalCard .venueNameBold {
+  font-size: clamp(0.84rem, 3.3vw, 0.92rem);
+  margin-bottom: 4px;
+}
+
+.akadRoyalCard .venueAddressRegular {
+  font-size: 0.72rem;
+  margin-bottom: 10px;
+}
+
+.akadRoyalCard .goldOutlineBtn {
+  min-height: 32px;
+  padding: 5px 14px;
+  font-size: 0.64rem;
 }
 
 .eventTitle {
@@ -1145,30 +1207,49 @@
 /* ─── SLIDE 07: MAPS (2 LOKASI RINGKAS FIXED 1 SCREEN) ─── */
 .mapsStack {
   width: 100%;
+  max-width: 334px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 6px;
+  align-items: center;
+  gap: 9px;
+  margin-top: 4px;
 }
 
 .mapCard {
-  padding: 18px 18px 16px;
+  max-width: 334px;
+  padding: 13px 16px 12px;
+  border-radius: 18px;
+}
+
+.mapCard .royalCardInnerLine {
+  inset: 7px;
+  border-radius: 12px;
+}
+
+.mapCard .venueNameBold {
+  font-size: clamp(0.84rem, 3.3vw, 0.92rem);
+  margin-bottom: 4px;
+}
+
+.mapCard .venueAddressRegular {
+  font-size: 0.72rem;
+  margin-bottom: 8px;
 }
 
 .mapTag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: rgba(216, 178, 97, 0.16);
   border: 1px solid rgba(246, 224, 168, 0.44);
-  font-size: 0.62rem;
+  font-size: 0.59rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--mms-gold-light);
-  margin-bottom: 10px;
+  margin-bottom: 7px;
 }
 
 .mapScheduleMeta {
@@ -1176,34 +1257,51 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: rgba(34, 8, 14, 0.46);
   border: 1px solid rgba(216, 178, 97, 0.34);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 600;
   color: var(--mms-gold-light);
 }
 
 .mapBtnWrap {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 /* ─── SLIDE 08: RSVP FIXED SLIDE (NO INLINE COMMENTS -> OPENS POP-UP MODAL!) ─── */
 .rsvpSummaryCard {
-  max-width: 374px;
+  max-width: 308px;
+  padding: 16px 16px 15px;
+  border-radius: 18px;
+}
+
+.rsvpSummaryCard .royalCardInnerLine {
+  inset: 7px;
+  border-radius: 12px;
+}
+
+.rsvpSummaryCard .headingLight {
+  font-size: clamp(1.38rem, 5.2vw, 1.72rem);
+}
+
+.rsvpSummaryCard .leadLight {
+  margin-top: 4px;
+  font-size: 0.73rem;
+  line-height: 1.46;
 }
 
 .rsvpStatRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 14px 0 18px;
+  gap: 8px;
+  margin: 10px 0 12px;
 }
 
 .rsvpStatBox {
-  padding: 12px 10px;
-  border-radius: 14px;
+  padding: 8px 8px;
+  border-radius: 12px;
   background: rgba(34, 8, 14, 0.56);
   border: 1px solid rgba(216, 178, 97, 0.44);
 }
@@ -1211,7 +1309,7 @@
 .rsvpStatNum {
   display: block;
   font-family: var(--font-minang-display), Georgia, serif;
-  font-size: 1.7rem;
+  font-size: 1.4rem;
   font-weight: 700;
   line-height: 1;
   color: var(--mms-gold-light);
@@ -1219,22 +1317,28 @@
 
 .rsvpStatLabel {
   display: block;
-  margin-top: 4px;
-  font-size: 0.66rem;
+  margin-top: 3px;
+  font-size: 0.59rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(252, 245, 237, 0.84);
 }
 
 .rsvpLatestPreview {
-  margin: 0 0 16px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
   background: rgba(252, 245, 237, 0.08);
   border: 1px solid rgba(246, 224, 168, 0.24);
-  font-size: 0.76rem;
-  line-height: 1.48;
+  font-size: 0.71rem;
+  line-height: 1.42;
   color: var(--mms-ink-ivory-soft);
+}
+
+.rsvpCtaBtn {
+  min-height: 38px;
+  padding: 8px 18px;
+  font-size: 0.7rem;
 }
 
 /* ─── RSVP POP-UP MODAL (SCROLLABLE FORM + ALL GUEST COMMENTS, MODELED ON SCREENSHOT 3) ─── */
@@ -1675,6 +1779,10 @@
 .tileFullBodyHero {
   grid-column: 1 / span 6;
   grid-row: 2 / span 2;
+  background: #141414;
+}
+
+.tileDarkStudio {
   background: linear-gradient(90deg, #171717 0%, #171717 66%, #111111 100%);
 }
 

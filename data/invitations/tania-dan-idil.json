@@ -118,8 +118,8 @@
         "items": [
           { "src": "r2://clients/tania-dan-idil/photos/memories-s2-01-img6372-de87a1493ef2.webp", "orientation": "portrait", "focalPosition": "50% 28%" },
           { "src": "r2://clients/tania-dan-idil/photos/memories-s2-02-img6378-3920e46ed658.webp", "orientation": "portrait", "focalPosition": "50% 22%" },
-          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp", "orientation": "portrait", "focalPosition": "50% 26%" },
-          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp", "orientation": "portrait", "focalPosition": "50% 100%", "fit": "contain" },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-04-img6400-dc3e6797b688.webp", "orientation": "portrait", "focalPosition": "50% 100%", "fit": "contain", "zoom": 1.18 },
+          { "src": "r2://clients/tania-dan-idil/photos/memories-s2-03-img6380-58e70247deab.webp", "orientation": "portrait", "focalPosition": "50% 34%" },
           { "src": "r2://clients/tania-dan-idil/photos/memories-s2-05-img7682-9a0bba5b837b.webp", "orientation": "portrait", "focalPosition": "50% 34%" },
           { "src": "r2://clients/tania-dan-idil/photos/memories-s2-06-img7729-dd0084cf5950.webp", "orientation": "portrait", "focalPosition": "50% 62%" },
           { "src": "r2://clients/tania-dan-idil/photos/memories-s2-07-img7828-0e02130ca2b7.webp", "orientation": "portrait", "focalPosition": "50% 28%" }
