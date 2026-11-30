@@ -265,4 +265,21 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
    - Aset `PROTECTED_PRODUCTION` (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`) dan `SHARED_PROTECTED` tetap dilindungi secara permanen di `lib/media/manifest.ts`.
 
 ---
+
+## 13. Standar Wajib Thumbnail Open Graph (`og:image`) untuk Link Preview WhatsApp & Instagram
+
+> [!IMPORTANT]
+> Setiap pembuatan **template katalog baru** maupun **undangan pelanggan baru** WAJIB menyertakan thumbnail Open Graph (`og_image_path`) berisi **foto mempelai / foto utama undangan**. Dilarang membiarkan link preview WhatsApp atau Instagram DM menampilkan gambar tirai, ornamen bunga, latar langit/backdrop, atau logo favicon.
+
+1. **Standar Teknis Thumbnail Share (`og:image`)**:
+   - **Format**: WAJIB **JPEG (`.jpg`, `image/jpeg`)**, bukan `.webp` (sering diabaikan oleh crawler WhatsApp) dan bukan gambar transparan (area transparan berubah menjadi hitam di Instagram DM).
+   - **Resolusi & Framing**: Ideal **`1080×1080` px** (rasio `1:1` agar aman di kartu Instagram DM maupun WhatsApp tanpa memotong wajah mempelai).
+   - **Ukuran File**: WAJIB **`< 300 KB`** (target `70–150 KB`, kompresi `mozjpeg` kualitas `80–84`) agar langsung dimuat oleh WhatsApp mobile tanpa timeout.
+   - **Penyimpanan**: Unggah ke Cloudflare R2 pada namespace masing-masing (`r2://clients/<slug>/photos/og-share-<nama>-<hash>.jpg` atau `r2://templates/<slug>/photos/og-share-<nama>-<hash>.jpg`) dengan `Content-Type: image/jpeg` dan verifikasi HTTP `200`.
+2. **Integrasi Metadata (`app/[slug]/page.tsx`)**:
+   - Simpan referensi di `theme_overrides.og_image_path`.
+   - Pastikan `generateMetadata` mengisi `openGraph.title` (`The Wedding of <Nama Pasangan>`), `openGraph.description`, `openGraph.images` (lengkap dengan `url`, `width`, `height`, `type: "image/jpeg"`), serta `twitter.card: "summary_large_image"`.
+   - Fallback gambar dilarang mengambil aset dekorasi/scenery (seperti `curtain`, `backdrop`, atau `floral`).
+
+---
 *Dokumen ini dibuat dan diperbarui untuk menjaga konsistensi kualitas desain InDif Digital.*

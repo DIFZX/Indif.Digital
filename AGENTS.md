@@ -63,4 +63,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - Simpan referensi media baru di database/JSON menggunakan format `r2://clients/<slug>/<photos|audio|video>/<nama-hash>.<ext>` atau `r2://templates/<slug>/...` agar otomatis ter-resolve lewat `lib/media/resolver.ts`.
    - **JANGAN PERNAH** mencampur atau menimpa object key antar pelanggan, **JANGAN** mengekspos secret `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` ke client/Git, dan **JANGAN** mengubah atau memindahkan aset 4 undangan production lama (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`) maupun dependency lokal terproteksinya (`PROTECTED_PRODUCTION` & `SHARED_PROTECTED`).
 
+9. **Wajib Thumbnail Open Graph (`og:image`) Foto Mempelai untuk Link Preview WhatsApp & Instagram (WAJIB)**:
+   - Setiap pembuatan **template baru** maupun **undangan pelanggan baru** WAJIB menyiapkan thumbnail share khusus di `theme_overrides.og_image_path` berisi **foto mempelai / foto utama undangan** agar saat link dikirim ke WhatsApp, Instagram DM, Facebook, atau Telegram langsung tampil foto mempelai (BUKAN tirai, ornamen bunga, latar langit/backdrop, atau logo favicon).
+   - **Standar Teknis Wajib**: Format **`.jpg` (`image/jpeg`)** (bukan `.webp` karena WhatsApp sering mengabaikan WebP, dan bukan PNG/WebP transparan karena Instagram menjadikan area transparan hitam), ukuran **`1080x1080` px** (1:1 aman untuk IG DM & WA tanpa memotong wajah), ukuran file **`< 300 KB`** (target `70-150 KB`), diunggah ke Cloudflare R2 (`r2://clients/<slug>/photos/og-share-<nama>-<hash>.jpg` atau `r2://templates/<slug>/...`).
+   - Pastikan `generateMetadata` di `app/[slug]/page.tsx` mengeluarkan `openGraph.title` (`The Wedding of <Nama Pasangan>`), `openGraph.images` (`url`, `width`, `height`, `type: "image/jpeg"`), serta `twitter.card: "summary_large_image"`, dan tidak pernah jatuh ke aset dekorasi (tirai/backdrop/ornamen).
+
 
