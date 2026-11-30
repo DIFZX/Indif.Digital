@@ -349,9 +349,9 @@
   pointer-events: none;
   transform: scale(0.985);
   transition:
-    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 960ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 900ms;
+    opacity 950ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 1050ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 0s linear 950ms;
   z-index: 1;
 }
 
@@ -361,8 +361,8 @@
   pointer-events: auto;
   transform: scale(1);
   transition:
-    opacity 1150ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1250ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1200ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 1300ms cubic-bezier(0.25, 0.1, 0.25, 1),
     visibility 0s linear 0s;
   z-index: 4;
 }
@@ -427,40 +427,40 @@
   color: var(--mms-ink-dark);
 }
 
-/* ─── SLOW & SILKY CHOREOGRAPHED PAGE-FADE REVEAL ANIMATIONS ON EVERY SLIDE ─── */
+/* ─── ULTRA-SLOW INVITIA-STYLE (3s EASE) CHOREOGRAPHED REVEAL ANIMATIONS ON EVERY SLIDE ─── */
 .animItem {
   opacity: 0;
-  transform: translate3d(0, 26px, 0) scale(0.96);
+  transform: translate3d(0, 42px, 0) scale(0.95);
   transition:
-    opacity 320ms ease 0ms,
-    transform 320ms ease 0ms;
+    opacity 400ms ease 0ms,
+    transform 400ms ease 0ms;
   will-change: opacity, transform;
 }
 
 .animLeft {
   opacity: 0;
-  transform: translate3d(-34px, 0, 0) scale(0.95);
+  transform: translate3d(-52px, 0, 0) scale(0.95);
   transition:
-    opacity 320ms ease 0ms,
-    transform 320ms ease 0ms;
+    opacity 400ms ease 0ms,
+    transform 400ms ease 0ms;
   will-change: opacity, transform;
 }
 
 .animRight {
   opacity: 0;
-  transform: translate3d(34px, 0, 0) scale(0.95);
+  transform: translate3d(52px, 0, 0) scale(0.95);
   transition:
-    opacity 320ms ease 0ms,
-    transform 320ms ease 0ms;
+    opacity 400ms ease 0ms,
+    transform 400ms ease 0ms;
   will-change: opacity, transform;
 }
 
 .animScale {
   opacity: 0;
-  transform: scale(0.88);
+  transform: scale(0.84);
   transition:
-    opacity 320ms ease 0ms,
-    transform 320ms ease 0ms;
+    opacity 400ms ease 0ms,
+    transform 400ms ease 0ms;
   will-change: opacity, transform;
 }
 
@@ -471,16 +471,16 @@
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    opacity 2000ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 320ms),
-    transform 2200ms cubic-bezier(0.16, 1, 0.3, 1) var(--anim-delay, 320ms);
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--anim-delay, 220ms),
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--anim-delay, 220ms);
 }
 
-.d1 { --anim-delay: 320ms; }
-.d2 { --anim-delay: 640ms; }
-.d3 { --anim-delay: 960ms; }
-.d4 { --anim-delay: 1280ms; }
-.d5 { --anim-delay: 1600ms; }
-.d6 { --anim-delay: 1920ms; }
+.d1 { --anim-delay: 220ms; }
+.d2 { --anim-delay: 560ms; }
+.d3 { --anim-delay: 900ms; }
+.d4 { --anim-delay: 1240ms; }
+.d5 { --anim-delay: 1560ms; }
+.d6 { --anim-delay: 1880ms; }
 
 @keyframes gentleFloat {
   0%, 100% { transform: translateY(0); }
@@ -516,8 +516,8 @@
   transform: translateY(24px) scale(0.95);
   pointer-events: none;
   transition:
-    opacity 2200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 2400ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .heroOverlayVisible {
@@ -596,17 +596,26 @@
   animation: gentleCueBounce 2.2s ease-in-out infinite;
 }
 
-/* ─── SCENERY & ORNAMENTS ─── */
+/* ─── SCENERY & ORNAMENTS (ULTRA-SLOW 3s EASE ENTRANCE LIKE INVITIA!) ─── */
 .bgCurtainTop {
   position: absolute;
   top: -10px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, -30px, 0);
   width: min(460px, 112%);
   height: auto;
-  opacity: 0.42;
+  opacity: 0;
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgCurtainTop {
+  transform: translate3d(-50%, 0, 0);
+  opacity: 0.42;
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 80ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 80ms;
 }
 
 .bgWoodlandLeft {
@@ -615,9 +624,19 @@
   top: 12%;
   width: clamp(110px, 30vw, 165px);
   height: auto;
-  opacity: 0.56;
+  opacity: 0;
+  transform: translate3d(-40px, 0, 0);
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgWoodlandLeft {
+  opacity: 0.56;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms;
 }
 
 .bgWoodlandRight {
@@ -626,9 +645,19 @@
   top: 12%;
   width: clamp(110px, 30vw, 165px);
   height: auto;
-  opacity: 0.56;
+  opacity: 0;
+  transform: translate3d(40px, 0, 0);
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgWoodlandRight {
+  opacity: 0.56;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms;
 }
 
 .bgSideLeft {
@@ -637,9 +666,19 @@
   top: 24px;
   width: 96px;
   height: auto;
-  opacity: 0.54;
+  opacity: 0;
+  transform: translate3d(-36px, 0, 0);
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgSideLeft {
+  opacity: 0.54;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms;
 }
 
 .bgSideRight {
@@ -648,45 +687,90 @@
   top: 24px;
   width: 96px;
   height: auto;
-  opacity: 0.54;
+  opacity: 0;
+  transform: translate3d(36px, 0, 0);
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgSideRight {
+  opacity: 0.54;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms;
 }
 
 .bgGoldenTree {
   position: absolute;
   left: 50%;
   top: 10px;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 18px, 0) scale(0.92);
   width: min(310px, 80%);
   height: auto;
-  opacity: 0.17;
+  opacity: 0;
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgGoldenTree {
+  opacity: 0.17;
+  transform: translate3d(-50%, 0, 0) scale(1);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 160ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 160ms;
 }
 
 .bgRumahBottom {
   position: absolute;
   left: 50%;
   bottom: 14px;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 34px, 0);
   width: min(340px, 90%);
   height: auto;
-  opacity: 0.25;
+  opacity: 0;
   pointer-events: none;
   z-index: 1;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgRumahBottom {
+  opacity: 0.25;
+  transform: translate3d(-50%, 0, 0);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 140ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 140ms;
 }
 
 .bgFloralBottom {
   position: absolute;
   left: 50%;
   bottom: -14px;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 40px, 0);
   width: min(460px, 112%);
   height: auto;
-  opacity: 0.68;
+  opacity: 0;
   pointer-events: none;
   z-index: 2;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.snapSlide[data-inview="true"] .bgFloralBottom {
+  opacity: 0.68;
+  transform: translate3d(-50%, 0, 0);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) 100ms,
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) 100ms;
+}
+
+.snapSlideTop[data-inview="true"] .bgFloralBottom {
+  opacity: 0.64;
+}
+
+.snapSlideClearFloral[data-inview="true"] .bgFloralBottom {
+  opacity: 0.72;
 }
 
 .slideInner {
@@ -1745,23 +1829,23 @@
 }
 
 .tileFromLeft {
-  transform: translate3d(-44px, 10px, 0) scale(0.94);
+  transform: translate3d(-56px, 14px, 0) scale(0.92);
 }
 
 .tileFromRight {
-  transform: translate3d(44px, 10px, 0) scale(0.94);
+  transform: translate3d(56px, 14px, 0) scale(0.92);
 }
 
 .tileFromBottom {
-  transform: translate3d(0, 32px, 0) scale(0.94);
+  transform: translate3d(0, 44px, 0) scale(0.92);
 }
 
 .snapSlide[data-inview="true"] .fixedTile {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    opacity 2000ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 320ms),
-    transform 2250ms cubic-bezier(0.16, 1, 0.3, 1) var(--tile-delay, 320ms);
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--tile-delay, 250ms),
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--tile-delay, 250ms);
 }
 
 .snapSlide[data-inview="true"] .fixedTile:hover {
@@ -2051,7 +2135,15 @@
   .animLeft,
   .animRight,
   .animScale,
-  .fixedTile {
+  .fixedTile,
+  .bgCurtainTop,
+  .bgWoodlandLeft,
+  .bgWoodlandRight,
+  .bgSideLeft,
+  .bgSideRight,
+  .bgGoldenTree,
+  .bgRumahBottom,
+  .bgFloralBottom {
     opacity: 1;
     transform: none;
     transition: none;

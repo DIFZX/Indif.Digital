@@ -1093,7 +1093,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                <div className={`${styles.royalCard} ${styles.akadRoyalCard} ${styles.animScale} ${styles.d1}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <MinangCrest light />
@@ -1336,7 +1336,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                <div className={`${styles.royalCard} ${styles.quoteRoyalCard} ${styles.animScale} ${styles.d1}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <div className={`${styles.quoteMonogramWrap} ${styles.animItem} ${styles.d2}`}>
@@ -1344,7 +1344,7 @@ export function MajesticMinangSlideClient({
                         first={config.monogram.first}
                         second={config.monogram.second}
                         tone="gold"
-                        size={62}
+                        size={54}
                       />
                     </div>
                     <p className={`${styles.thanksText} ${styles.animItem} ${styles.d3}`}>
