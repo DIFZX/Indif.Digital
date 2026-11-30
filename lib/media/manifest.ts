@@ -48,6 +48,27 @@ export const PROTECTED_LOCAL_PREFIXES = [
 ] as const;
 
 /**
+ * Locked production customer slugs and Cloudflare R2 prefixes that MUST NEVER
+ * be overwritten, deleted, or modified without explicit owner approval.
+ */
+export const PROTECTED_PRODUCTION_CLIENT_SLUGS = [
+  "nisa-dan-catur",
+  "james-dan-dina",
+  "sari-dan-andi",
+  "putri-dan-al",
+  "tania-dan-idil",
+] as const;
+
+export const PROTECTED_R2_CLIENT_PREFIXES = [
+  "clients/tania-dan-idil/",
+] as const;
+
+export function isProtectedR2Key(r2Key: string): boolean {
+  const normalized = r2Key.replace(/^r2:\/\//, "").replace(/^\/+/, "");
+  return PROTECTED_R2_CLIENT_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
+/**
  * Specific shared fallback files inside otherwise migratable template folders
  * that are referenced by active production client template components (e.g. blue-garden-v2).
  */

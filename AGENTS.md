@@ -39,11 +39,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - `npm run test:cms` (41/41 tes lolos)
    - `npm run build` (retry jika muncul prompt advisory Next.js pada first run)
 
-5. **Perlindungan File Production Client (WAJIB)**:
-   - Folder `public/media/client/`, `public/media/invitations/`, dan `data/invitations/` adalah **file production customer yang sudah fix**.
-   - **JANGAN ubah apapun** di folder client jika tidak ada perintah eksplisit dari pemilik proyek.
-   - Jika memang terpaksa harus mengubah file di folder client, **WAJIB tanya dan minta izin user terlebih dahulu**.
-   - Pastikan pembaruan template demo katalog tidak pernah menimpa data/foto undangan customer.
+5. **Perlindungan File Production Client (WAJIB — TERKUNCI PERMANEN)**:
+   - Folder `public/media/client/`, `public/media/invitations/`, `data/invitations/`, komponen custom khusus pelanggan (`components/templates/majestic-minang-slide/`), aset bersama yang dipakai pelanggan aktif (`/media/majestic-minang/web/`), serta namespace Cloudflare R2 pelanggan production (`clients/tania-dan-idil/*`) adalah **file production customer yang sudah final & terkunci**.
+   - Daftar 5 undangan production customer yang **TERKUNCI PERMANEN**: `nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, dan **`tania-dan-idil`** (`a3096757-c977-4815-8f1a-e1414e31bea2`).
+   - **JANGAN ubah apapun** pada data, komponen, media lokal, media R2, maupun baris database Supabase milik 5 pelanggan di atas jika tidak ada perintah eksplisit dari pemilik proyek.
+   - Jika memang terpaksa harus mengubah file terkait client terkunci, **WAJIB tanya dan minta izin user terlebih dahulu**.
+   - Pastikan pembaruan template demo katalog atau pembuatan client/template baru tidak pernah menimpa atau mengubah undangan customer yang sudah terkunci.
 
 6. **Wajib Optimasi Media Sebelum Commit/Push (Template & Undangan Baru)**:
    - Setiap pembuatan template baru atau undangan pelanggan baru **WAJIB** mengoptimalkan seluruh video, foto, dan audio terlebih dahulu menggunakan `node scripts/optimize-media.mjs --scope <folder-baru>` (`--dry-run` dulu, lalu `--apply` dengan backup eksternal di luar repo).
@@ -61,7 +62,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 8. **Wajib Cloudflare R2 untuk Media Template & Pelanggan Baru (`FUTURE_R2_ONLY`)**:
    - Seluruh foto, musik, dan video untuk **template baru** maupun **pelanggan baru** WAJIB dioptimalkan terlebih dahulu lalu diunggah ke bucket Cloudflare R2 (`indifdigital-media` / `https://assets.indifdigital.my.id`) menggunakan `npm run r2:upload -- --type client|template --slug <slug> --dir <folder> --apply`, bukan dimasukkan ke `public/media/`.
    - Simpan referensi media baru di database/JSON menggunakan format `r2://clients/<slug>/<photos|audio|video>/<nama-hash>.<ext>` atau `r2://templates/<slug>/...` agar otomatis ter-resolve lewat `lib/media/resolver.ts`.
-   - **JANGAN PERNAH** mencampur atau menimpa object key antar pelanggan, **JANGAN** mengekspos secret `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` ke client/Git, dan **JANGAN** mengubah atau memindahkan aset 4 undangan production lama (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`) maupun dependency lokal terproteksinya (`PROTECTED_PRODUCTION` & `SHARED_PROTECTED`).
+   - **JANGAN PERNAH** mencampur atau menimpa object key antar pelanggan, **JANGAN** mengekspos secret `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` ke client/Git, dan **JANGAN** mengubah atau memindahkan aset 5 undangan production terkunci (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, dan `tania-dan-idil` beserta `clients/tania-dan-idil/*`, `components/templates/majestic-minang-slide/*`, & `/media/majestic-minang/web/*`) maupun dependency lokal terproteksinya (`PROTECTED_PRODUCTION` & `SHARED_PROTECTED`).
 
 9. **Wajib Thumbnail Open Graph (`og:image`) Foto Mempelai untuk Link Preview WhatsApp & Instagram (WAJIB)**:
    - Setiap pembuatan **template baru** maupun **undangan pelanggan baru** WAJIB menyiapkan thumbnail share khusus di `theme_overrides.og_image_path` berisi **foto mempelai / foto utama undangan** agar saat link dikirim ke WhatsApp, Instagram DM, Facebook, atau Telegram langsung tampil foto mempelai (BUKAN tirai, ornamen bunga, latar langit/backdrop, atau logo favicon).
