@@ -342,7 +342,11 @@ export function rewritePhotoTransformsOnPublish(
 
   const out: PhotoTransformsMap = {};
   for (const [key, entry] of Object.entries(transforms)) {
-    const nextKey = remappedKeyMap.get(key) ?? key;
+    const hashIdx = key.indexOf("#");
+    const baseKey = hashIdx >= 0 ? key.slice(0, hashIdx) : key;
+    const occSuffix = hashIdx >= 0 ? key.slice(hashIdx) : "";
+    const mappedBase = remappedKeyMap.get(baseKey);
+    const nextKey = mappedBase ? `${mappedBase}${occSuffix}` : key;
     out[nextKey] = entry;
   }
   return out;

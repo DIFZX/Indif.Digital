@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import {
+  consumeAdminActionRateLimit,
+  sanitizeServerErrorMessage,
+  verifySameOriginAdminRequest,
+} from "@/lib/admin-security";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { createPrivateDraftPresignedPutUrl } from "@/lib/media/r2";
 import { isValidMediaSlot, validateTenantMediaSlug, validateUploadMetadata } from "@/lib/media/validation";
@@ -20,8 +25,9 @@ const presignSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403, headers: NO_STORE });
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
+    return NextResponse.json({ error: originCheck.reason }, { status: 403, headers: NO_STORE });
   }
 
   const auth = await getOwnerAdmin();
@@ -30,6 +36,14 @@ export async function POST(request: Request) {
   }
   if (auth.status === "forbidden") {
     return NextResponse.json({ error: "Akses ditolak. Hanya role Owner yang dapat mengunggah media." }, { status: 403, headers: NO_STORE });
+  }
+
+  const rl = consumeAdminActionRateLimit(`media-presign:${auth.admin.profile.id}`, 60, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan upload dalam 1 menit. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
   }
 
   const parsed = presignSchema.safeParse(await request.json().catch(() => null));
@@ -98,7 +112,7 @@ export async function POST(request: Request) {
       { status: 200, headers: NO_STORE },
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Gagal menyiapkan URL upload privat R2.";
+    const message = sanitizeServerErrorMessage(err, "Gagal menyiapkan URL upload privat R2.");
     return NextResponse.json({ error: message }, { status: 500, headers: NO_STORE });
   }
 }

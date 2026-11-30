@@ -3,6 +3,11 @@ import {
   photoTransformEntrySchema,
   type PhotoTransformsMap,
 } from "@/lib/photo-transforms";
+import {
+  getTemplateContract,
+  TEMPLATE_CONTRACTS,
+  type TemplateContract,
+} from "@/lib/template-contract";
 
 export const PHOTO_EDITOR_CHANNEL = "INDIF_PHOTO_EDITOR_V1" as const;
 
@@ -11,7 +16,7 @@ export type PhotoEditorTemplateSupportLevel = "full_mode_a_and_b" | "mode_a_only
 export type TemplatePhotoEditorSpec = {
   slug: string;
   displayName: string;
-  batch: 1 | 2;
+  batch: 1 | 2 | 3;
   supportLevel: PhotoEditorTemplateSupportLevel;
   supportedNamedSlots: readonly string[];
   supportsGalleryItems: boolean;
@@ -21,226 +26,40 @@ export type TemplatePhotoEditorSpec = {
   slideNavigationSupported?: boolean;
 };
 
+function derivePhotoEditorSpec(contract: TemplateContract): TemplatePhotoEditorSpec {
+  return {
+    slug: contract.slug,
+    displayName: contract.name,
+    batch: contract.batch,
+    supportLevel:
+      contract.photoEditor.modeBAllowedSlots.length > 0 ? "full_mode_a_and_b" : "mode_a_only",
+    supportedNamedSlots: contract.photoSlots.namedSlots,
+    supportsGalleryItems: contract.photoSlots.gallery.enabled,
+    modeBAllowedSlots: contract.photoEditor.modeBAllowedSlots,
+    excludedElementsNote: contract.photoEditor.excludedDecorativeElements,
+    modeBLimitationReason: contract.photoEditor.frameEditingRestrictions,
+    slideNavigationSupported: contract.photoEditor.slideNavigationSupported,
+  };
+}
+
 /**
- * Exhaustive Phase 4.1 compatibility matrix across all 17 public catalog templates
- * plus the custom `majestic-minang-slide` variant (18 total templates/variants).
+ * Single-source-of-truth Phase 4.1 + Phase 5 Photo Editor matrix derived directly
+ * from `TEMPLATE_CONTRACTS` (17 public catalog templates + private custom variants).
  */
-export const TEMPLATE_PHOTO_EDITOR_MATRIX: Record<string, TemplatePhotoEditorSpec> = {
-  "blue-garden-v2": {
-    slug: "blue-garden-v2",
-    displayName: "Blue Garden V2",
-    batch: 1,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["cover", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Awan langit, wisteria gantung, burung biru, paviliun, koi pond, dan bingkai porselen emas dikecualikan.",
-    modeBLimitationReason: "Grid galeri multi-kolom dikunci pada Mode A agar susunan kartu porselen tetap rapi.",
-  },
-  "majestic-minang-slide": {
-    slug: "majestic-minang-slide",
-    displayName: "Majestic Minang (Slide Edition)",
-    batch: 1,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "salam_0", "bride_photo", "groom_photo"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["salam_0"],
-    excludedElementsNote: "Tirai pelaminan, Rumah Gadang, pohon emas, monogram, logo bank, dan bunga sudut dikecualikan.",
-    modeBLimitationReason: "Potret mempelai kanan-kiri dan mosaik galeri 13 slide (5+7+8) dikunci pada Mode A agar tidak menabrak monogram tengah maupun kisi mosaik.",
-    slideNavigationSupported: true,
-  },
-  "greeny-flowers": {
-    slug: "greeny-flowers",
-    displayName: "Greeny Flowers",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Bunga sudut cat air, siluet burung terbang, wave SVG, dan latar hutan dikecualikan.",
-    modeBLimitationReason: "Foto hero latar penuh dan grid galeri dikunci pada Mode A agar tepi layar tidak berlubang.",
-  },
-  "pink-vibes": {
-    slug: "pink-vibes",
-    displayName: "Pink Vibes",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Ornamen bunga cat air merah muda dan divider dekoratif dikecualikan.",
-    modeBLimitationReason: "Latar sampul penuh dan grid galeri dibatasi pada Mode A demi menjaga struktur kartu.",
-  },
-  "blue-garden": {
-    slug: "blue-garden",
-    displayName: "Blue Garden",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Bunga biru cat air dan aksen sudut dekoratif dikecualikan.",
-    modeBLimitationReason: "Latar hero penuh dan kisi galeri dikunci pada Mode A.",
-  },
-  netflix: {
-    slug: "netflix",
-    displayName: "Netflix Luxury Stream",
-    batch: 2,
-    supportLevel: "mode_a_only",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: [],
-    excludedElementsNote: "Logo badge streaming, ikon kontrol UI, dan gradien vignette sinematik dikecualikan.",
-    modeBLimitationReason: "Seluruh slot menggunakan kartu poster rasio tetap dan billboard sinematik sehingga dibatasi pada Mode A.",
-  },
-  "mustard-black": {
-    slug: "mustard-black",
-    displayName: "Mustard Black Editorial",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Garis editorial emas-mustard dan ikon dekoratif dikecualikan.",
-    modeBLimitationReason: "Hero sampul penuh dan grid galeri editorial dibatasi pada Mode A.",
-  },
-  "java-vibes": {
-    slug: "java-vibes",
-    displayName: "Java Vibes",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Gunungan wayang, motif kawung/batik, dan ornamen keraton dikecualikan.",
-    modeBLimitationReason: "Sampul latar penuh dan grid galeri dikunci pada Mode A.",
-  },
-  "sunda-vibes": {
-    slug: "sunda-vibes",
-    displayName: "Sunda Vibes",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Ornamen mega mendung, siger/melati dekoratif, dan pola latar dikecualikan.",
-    modeBLimitationReason: "Sampul latar penuh dan kisi galeri dikunci pada Mode A.",
-  },
-  "royal-maroon": {
-    slug: "royal-maroon",
-    displayName: "Royal Maroon",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Crest emas kerajaan, ornamen sudut, dan tekstur beludru dikecualikan.",
-    modeBLimitationReason: "Hero penuh dan grid galeri dikunci pada Mode A.",
-  },
-  "blush-rose": {
-    slug: "blush-rose",
-    displayName: "Blush Rose",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Mawar cat air dan garis lengkung emas dikecualikan.",
-    modeBLimitationReason: "Hero sampul dan grid galeri dikunci pada Mode A.",
-  },
-  "champagne-ivory": {
-    slug: "champagne-ivory",
-    displayName: "Champagne Ivory",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Aksen garis sampanye dan crest tipografi dikecualikan.",
-    modeBLimitationReason: "Hero penuh dan grid galeri dikunci pada Mode A.",
-  },
-  "dusty-rose": {
-    slug: "dusty-rose",
-    displayName: "Dusty Rose",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Ornamen botani dusty rose dan divider halus dikecualikan.",
-    modeBLimitationReason: "Hero penuh dan grid galeri dikunci pada Mode A.",
-  },
-  "sage-botanical": {
-    slug: "sage-botanical",
-    displayName: "Sage Botanical",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Daun eucalyptus cat air dan sulur botani dikecualikan.",
-    modeBLimitationReason: "Hero penuh dan grid galeri dikunci pada Mode A.",
-  },
-  "terracotta-warmth": {
-    slug: "terracotta-warmth",
-    displayName: "Terracotta Warmth",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Aksen lengkung terakota dan daun kering dekoratif dikecualikan.",
-    modeBLimitationReason: "Hero penuh dan grid galeri dikunci pada Mode A.",
-  },
-  "adventure-wedding-pixel": {
-    slug: "adventure-wedding-pixel",
-    displayName: "Adventure Wedding Pixel",
-    batch: 2,
-    supportLevel: "mode_a_only",
-    supportedNamedSlots: ["cover", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: [],
-    excludedElementsNote: "Seluruh kanvas dunia game pixel 2D, sprite karakter berjalan, hewan, dan tilemap dikecualikan sepenuhnya.",
-    modeBLimitationReason: "Foto pasangan dan galeri tampil di dalam kartu panel dialog pixel sehingga dikunci pada Mode A agar kotak dialog retro tidak pecah.",
-  },
-  "jade-pavilion": {
-    slug: "jade-pavilion",
-    displayName: "Jade Pavilion",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Simbol Shuangxi, lentera giok, awan oriental, dan bingkai kisi dikecualikan.",
-    modeBLimitationReason: "Hero sampul dan grid galeri dikunci pada Mode A.",
-  },
-  "majestic-minang": {
-    slug: "majestic-minang",
-    displayName: "Majestic Minang",
-    batch: 2,
-    supportLevel: "full_mode_a_and_b",
-    supportedNamedSlots: ["cover", "profile", "bride_photo", "groom_photo", "story_image"],
-    supportsGalleryItems: true,
-    modeBAllowedSlots: ["profile", "bride_photo", "groom_photo", "story_image"],
-    excludedElementsNote: "Atap gonjong Rumah Gadang, ukiran songket emas, dan bunga sudut dikecualikan.",
-    modeBLimitationReason: "Hero penuh dan grid galeri dikunci pada Mode A.",
-  },
-};
+export const TEMPLATE_PHOTO_EDITOR_MATRIX: Record<string, TemplatePhotoEditorSpec> =
+  Object.fromEntries(
+    Object.values(TEMPLATE_CONTRACTS).map((contract) => [
+      contract.slug,
+      derivePhotoEditorSpec(contract),
+    ]),
+  );
 
 export function resolveTemplatePhotoEditorSpec(
   templateSlug: string,
   themeOverrides?: Record<string, unknown> | null,
 ): TemplatePhotoEditorSpec {
-  const variant =
-    typeof themeOverrides?.template_variant === "string"
-      ? themeOverrides.template_variant.trim()
-      : typeof themeOverrides?.custom_template_variant === "string"
-        ? themeOverrides.custom_template_variant.trim()
-        : "";
-  if (variant && TEMPLATE_PHOTO_EDITOR_MATRIX[variant]) {
-    return TEMPLATE_PHOTO_EDITOR_MATRIX[variant];
-  }
-  return TEMPLATE_PHOTO_EDITOR_MATRIX[templateSlug] ?? TEMPLATE_PHOTO_EDITOR_MATRIX["greeny-flowers"];
+  const contract = getTemplateContract(templateSlug, themeOverrides);
+  return TEMPLATE_PHOTO_EDITOR_MATRIX[contract.slug] ?? derivePhotoEditorSpec(contract);
 }
 
 export function doesSlotSupportModeB(spec: TemplatePhotoEditorSpec, slotId: string): boolean {

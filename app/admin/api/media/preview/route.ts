@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import { sanitizeServerErrorMessage, verifySameOriginAdminRequest } from "@/lib/admin-security";
 import { DEFAULT_R2_BUCKET_NAME, DEFAULT_R2_PRIVATE_BUCKET_NAME } from "@/lib/media/config";
 import { createPrivatePreviewSignedGetUrl, getPublicUrlForKey } from "@/lib/media/r2";
 
@@ -15,8 +16,9 @@ const previewSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403, headers: NO_STORE });
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
+    return NextResponse.json({ error: originCheck.reason }, { status: 403, headers: NO_STORE });
   }
 
   const auth = await getOwnerAdmin();
@@ -100,7 +102,7 @@ export async function POST(request: Request) {
       { status: 200, headers: NO_STORE },
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Gagal membuat signed preview URL.";
+    const message = sanitizeServerErrorMessage(err, "Gagal membuat signed preview URL.");
     return NextResponse.json({ error: message }, { status: 403, headers: NO_STORE });
   }
 }

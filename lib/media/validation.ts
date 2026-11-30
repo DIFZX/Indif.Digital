@@ -261,9 +261,22 @@ export function extractMediaUrisFromRecord(record: Record<string, unknown> | nul
       "save_date_photo",
       "og_image_path",
       "closing_photo_path",
+      "cover_photo_path",
     ]) {
       const val = (overrides as Record<string, unknown>)[key];
       if (typeof val === "string" && val.trim()) uris.add(val.trim());
+    }
+    const salamPhotos = (overrides as Record<string, unknown>).salam_photo_paths;
+    if (Array.isArray(salamPhotos)) {
+      for (const item of salamPhotos) {
+        if (typeof item === "string" && item.trim()) uris.add(item.trim());
+      }
+    }
+    const bankLogos = (overrides as Record<string, unknown>).bank_logos;
+    if (bankLogos && typeof bankLogos === "object" && !Array.isArray(bankLogos)) {
+      for (const item of Object.values(bankLogos as Record<string, unknown>)) {
+        if (typeof item === "string" && item.trim()) uris.add(item.trim());
+      }
     }
     const gallerySets = (overrides as Record<string, unknown>).gallery_sets;
     if (gallerySets && typeof gallerySets === "object" && !Array.isArray(gallerySets)) {

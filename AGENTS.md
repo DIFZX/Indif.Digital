@@ -35,8 +35,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - 3D Coverflow: Bodi smartphone tunggal transparan tanpa border ganda (*no double mockup*), navigasi menggunakan titik/bola putih di bawah (*dots navigation* tanpa tombol panah bulat kanan-kiri).
 
 4. **Validasi & Verifikasi Sebelum Selesai**:
+   - `npm run template:validate` (seluruh kontrak template & proteksi pelanggan lolos)
    - `npm run typecheck` (0 error)
-   - `npm run test:cms` (41/41 tes lolos)
+   - `npm run lint` (0 error)
+   - `npm run test:cms` (41/41 tes lolos) serta regression test Fase 1 sampai Fase 5 (`test:media`, `test:phase1`..`test:phase5`)
    - `npm run build` (retry jika muncul prompt advisory Next.js pada first run)
 
 5. **Perlindungan File Production Client (WAJIB — TERKUNCI PERMANEN)**:
@@ -68,5 +70,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - Setiap pembuatan **template baru** maupun **undangan pelanggan baru** WAJIB menyiapkan thumbnail share khusus di `theme_overrides.og_image_path` berisi **foto mempelai / foto utama undangan** agar saat link dikirim ke WhatsApp, Instagram DM, Facebook, atau Telegram langsung tampil foto mempelai (BUKAN tirai, ornamen bunga, latar langit/backdrop, atau logo favicon).
    - **Standar Teknis Wajib**: Format **`.jpg` (`image/jpeg`)** (bukan `.webp` karena WhatsApp sering mengabaikan WebP, dan bukan PNG/WebP transparan karena Instagram menjadikan area transparan hitam), ukuran **`1080x1080` px** (1:1 aman untuk IG DM & WA tanpa memotong wajah), ukuran file **`< 300 KB`** (target `70-150 KB`), diunggah ke Cloudflare R2 (`r2://clients/<slug>/photos/og-share-<nama>-<hash>.jpg` atau `r2://templates/<slug>/...`).
    - Pastikan `generateMetadata` di `app/[slug]/page.tsx` mengeluarkan `openGraph.title` (`The Wedding of <Nama Pasangan>`), `openGraph.images` (`url`, `width`, `height`, `type: "image/jpeg"`), serta `twitter.card: "summary_large_image"`, dan tidak pernah jatuh ke aset dekorasi (tirai/backdrop/ornamen).
+
+10. **Wajib Standar Kontrak & Integrasi Template Baru (`docs/TEMPLATE_DEVELOPMENT_GUIDE.md`)**:
+   - Setiap pembuatan **template katalog baru** maupun **custom private variant pelanggan** WAJIB membaca [TEMPLATE_DEVELOPMENT_GUIDE.md](file:///d:/Projek%20Coding/Undangan-Digital/docs/TEMPLATE_DEVELOPMENT_GUIDE.md) dan menggunakan arsitektur registry terpusat (`lib/template-contract.ts`, `lib/template-capabilities.ts`, `lib/photo-editor-registry.ts`, dan `components/invitation-view.tsx`).
+   - Gunakan `npm run template:create` untuk membuat kerangka template/variant yang kompatibel dengan Dynamic Invitation CMS, Adaptive Editor, Canva-like Visual Photo Editor (Mode A wajib, Mode B hanya pada slot aman), identitas galeri stabil (`canonical_asset_token`), `data-photo-slot`, `data-photo-exclude="true"` pada seluruh ornamen dekoratif, Cloudflare R2, RSVP, Wedding Gift, Google Maps, Open Graph JPEG, personalisasi tamu, dan masa aktif.
+   - Custom private variant (`visibility: "custom_private"`, `publicCatalogListed: false`) tidak boleh dimasukkan ke katalog publik dan tidak boleh mengubah template dasar maupun pelanggan lain.
+   - Sebelum menyatakan template baru siap, WAJIB lulus `npm run template:validate` (0 error) dan seluruh regression test. Template yang belum lulus kontrak dilarang dirilis ke production.
+
 
 

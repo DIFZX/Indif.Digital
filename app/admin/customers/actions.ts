@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
-import { REGISTERED_TEMPLATE_SLUGS } from "@/lib/template-capabilities";
+import { ALL_CONTRACT_SLUGS } from "@/lib/template-contract";
 
 export type CustomerActionState = {
   success?: boolean;
@@ -39,7 +39,7 @@ const customerPayloadSchema = z.object({
     .string()
     .trim()
     .optional()
-    .refine((val) => !val || REGISTERED_TEMPLATE_SLUGS.includes(val), "Template pilihan tidak terdaftar."),
+    .refine((val) => !val || ALL_CONTRACT_SLUGS.includes(val), "Template pilihan tidak terdaftar."),
   packageTier: z
     .enum(["3_months", "6_months", "12_months", "lifetime", "custom"])
     .optional()

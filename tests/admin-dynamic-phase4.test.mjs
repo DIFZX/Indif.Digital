@@ -453,9 +453,20 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
     "@/lib/template-capabilities": {},
   });
   const caps = await loadTs("lib/template-capabilities.ts", {});
+  const contract = await loadTs("lib/template-contract.ts", {
+    "@/lib/catalog-settings": { TEMPLATE_CATEGORY_IDS: ["spesial", "animasi", "minimalis", "interactive"] },
+    "@/lib/template-capabilities": caps,
+  });
+  const security = await loadTs("lib/admin-security.ts", {
+    "server-only": {},
+    "@/lib/supabase/admin-cookie-options": { adminCookieOptions: {} },
+    "next/headers": { cookies: async () => ({}), headers: async () => new Headers() },
+    "@supabase/supabase-js": { createClient: () => ({}) },
+  });
   const photoTransforms = await loadTs("lib/photo-transforms.ts", {});
   const service = await loadTs("lib/invitation-cms-service.ts", {
     "@/lib/admin-audit": { recordAdminAudit: async () => true },
+    "@/lib/admin-security": security,
     "@/lib/invitation-rules": rules,
     "@/lib/invitation-share-message": { MAX_SHARE_MESSAGE_LENGTH: 6000 },
     "@/lib/media/config": { DEFAULT_R2_BUCKET_NAME: "indifdigital-media", getR2ServerConfig: () => ({ bucketName: "indifdigital-media", privateBucketName: "indifdigital-media-private" }) },
@@ -469,6 +480,7 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
     "@/lib/media/validation": validation,
     "@/lib/photo-transforms": photoTransforms,
     "@/lib/template-capabilities": caps,
+    "@/lib/template-contract": contract,
   });
 
   // 1. Block Stored XSS javascript: URL in maps_url and theme_overrides
@@ -491,8 +503,9 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
   );
   assert.equal(crossTenantCheck.valid, false);
 
-  // 3. Compensating rollback when DB commit fails after R2 copy: deletes newly copied public object!
+  // 3. Compensating rollback when DB commit fails after R2 copy: deletes newly copied public object AND newly inserted DB tracking row!
   const deletedPublicKeys = [];
+  const deletedPublicAssetIds = [];
   const mockSupabase = {
     from: (table) => {
       if (table === "invitations") {
@@ -553,6 +566,7 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
           select: () => ({
             eq: () => ({
               eq: () => ({
+                maybeSingle: async () => ({ data: null, error: null }),
                 neq: () => ({
                   in: async () => ({
                     data: [
@@ -575,7 +589,22 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
               maybeSingle: async () => ({ data: null, error: null }),
             }),
           }),
-          insert: async () => ({ error: null }),
+          insert: () => ({
+            select: () => ({
+              maybeSingle: async () => ({
+                data: { id: "pub-asset-1" },
+                error: null,
+              }),
+            }),
+          }),
+          delete: () => ({
+            in: (_col, ids) => ({
+              eq: async () => {
+                deletedPublicAssetIds.push(...ids);
+                return { error: null };
+              },
+            }),
+          }),
         };
       }
       if (table === "invitation_revisions") {
@@ -615,6 +644,7 @@ test("CMS service blocks XSS URLs, cross-tenant R2 keys, SHA-256 overwrite attac
   assert.equal(failedPublish.ok, false);
   assert.equal(failedPublish.code, "DB_PUBLISH_FAILED");
   assert.deepEqual(deletedPublicKeys, ["clients/rina-dan-budi/photos/new-cover-abcdef12.webp"]);
+  assert.deepEqual(deletedPublicAssetIds, ["pub-asset-1"]);
 
   // 4. Orphan draft dry-run protects active/working_draft/revision assets and never deletes on dryRun=true
   const orphanScan = await service.scanOrCleanupDraftOrphans(

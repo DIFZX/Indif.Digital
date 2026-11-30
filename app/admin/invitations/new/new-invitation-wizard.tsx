@@ -8,6 +8,7 @@ import {
   suggestSlugFromNames,
 } from "@/lib/invitation-rules";
 import { listTemplateCapabilities } from "@/lib/template-capabilities";
+import { listCustomVariantsForBaseTemplate } from "@/lib/template-contract";
 import type { PlanTier } from "@/lib/types";
 import { AdminIcon } from "../../admin-icons";
 import styles from "../../workspace.module.css";
@@ -74,6 +75,7 @@ export function NewInvitationWizard({
       ? preselectedTemplateSlug
       : "greeny-flowers",
   );
+  const [selectedVariantSlug, setSelectedVariantSlug] = useState("");
 
   // Step 3: Couple & Slug
   const [brideName, setBrideName] = useState("");
@@ -229,6 +231,7 @@ export function NewInvitationWizard({
         body: JSON.stringify({
           customerId: selectedCustomerId || null,
           templateSlug: selectedTemplateSlug,
+          templateVariant: selectedVariantSlug || undefined,
           slug: cleanEffectiveSlug,
           brideName,
           brideShortName: brideShortName || brideName.split(/\s+/)[0] || brideName,
@@ -255,6 +258,7 @@ export function NewInvitationWizard({
   );
   const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
   const selectedTemplate = TEMPLATES.find((t) => t.slug === selectedTemplateSlug) ?? TEMPLATES[0];
+  const availableVariants = listCustomVariantsForBaseTemplate(selectedTemplateSlug);
 
   return (
     <div className={ed.wizardWrap}>
@@ -476,7 +480,10 @@ export function NewInvitationWizard({
                   type="button"
                   className={ed.templateCard}
                   data-selected={selected}
-                  onClick={() => setSelectedTemplateSlug(tpl.slug)}
+                  onClick={() => {
+                    setSelectedTemplateSlug(tpl.slug);
+                    setSelectedVariantSlug("");
+                  }}
                 >
                   <div>
                     <span className={ed.templateCardCategory}>{tpl.category}</span>
@@ -499,6 +506,27 @@ export function NewInvitationWizard({
               );
             })}
           </div>
+
+          {availableVariants.length > 0 && (
+            <div className={styles.field} style={{ marginTop: 12 }}>
+              <label htmlFor="wiz-template-variant">Edisi Custom Private Variant (Opsional)</label>
+              <select
+                id="wiz-template-variant"
+                value={selectedVariantSlug}
+                onChange={(e) => setSelectedVariantSlug(e.target.value)}
+              >
+                <option value="">Edisi Standar Katalog ({selectedTemplate.displayName})</option>
+                {availableVariants.map((variant) => (
+                  <option key={variant.slug} value={variant.slug}>
+                    {variant.name} (Custom Private, tidak tampil di katalog publik)
+                  </option>
+                ))}
+              </select>
+              <small className={styles.cellSub}>
+                Variant private hanya aktif untuk undangan ini, memakai namespace R2 terisolasi, dan tidak mengubah template dasar atau undangan pelanggan lain.
+              </small>
+            </div>
+          )}
 
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
             <button type="button" className={styles.secondaryBtn} onClick={() => setStep(1)}>

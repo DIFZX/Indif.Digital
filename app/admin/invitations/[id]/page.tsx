@@ -33,55 +33,20 @@ export default async function AdminInvitationEditorPage({
   const query = await searchParams;
   const { supabase, profile } = await requireOwner();
 
-  const [invRes, templatesRes, customersRes, revRes, mediaRes, accessRes, rsvpRes, greetRes, viewRes, adminsRes] =
-    await Promise.all([
-      supabase
-        .from("invitations")
-        .select("*, template:templates(id, slug, name, theme, is_active, catalog_status)")
-        .eq("id", id)
-        .maybeSingle(),
-      supabase.from("templates").select("id, slug, name, is_active, catalog_status"),
-      supabase.from("customers").select("id, full_name, whatsapp_phone"),
-      supabase
-        .from("invitation_revisions")
-        .select("id, revision_number, snapshot, change_note, actor_id, created_at")
-        .eq("invitation_id", id)
-        .order("revision_number", { ascending: false }),
-      supabase
-        .from("invitation_media_assets")
-        .select("id, invitation_id, slot, kind, visibility, r2_bucket, r2_key, content_type, size_bytes, sha256, status, created_at")
-        .eq("invitation_id", id)
-        .neq("status", "deleted")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("invitation_dashboard_access")
-        .select("access_token, share_message_template, updated_at")
-        .eq("invitation_id", id)
-        .maybeSingle(),
-      supabase
-        .from("rsvps")
-        .select("id, guest_name, attendance, guest_count, created_at")
-        .eq("invitation_id", id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("greetings")
-        .select("id, guest_name, message, attendance, created_at")
-        .eq("invitation_id", id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("invitation_views")
-        .select("visitor_id", { count: "exact", head: true })
-        .eq("invitation_id", id),
-      supabase.from("admin_profiles").select("id, username, role"),
-    ]);
+  const { data: row, error: invError } = await supabase
+    .from("invitations")
+    .select("*, template:templates(id, slug, name, theme, is_active, catalog_status)")
+    .eq("id", id)
+    .maybeSingle();
 
-  if (invRes.error || !invRes.data) {
+  if (invError || !row) {
     notFound();
   }
 
-  const row = invRes.data;
   const tpl = Array.isArray(row.template) ? row.template[0] : row.template;
 
+  // Short-circuit BEFORE querying `invitation_dashboard_access` so locked production client
+  // KEY tokens are never loaded into memory when opening a Read-Only locked invitation.
   if (isInvitationRecordLocked(row)) {
     return (
       <AdminShell activeNav="invitations" username={profile.username} role={profile.role}>
@@ -120,6 +85,43 @@ export default async function AdminInvitationEditorPage({
       </AdminShell>
     );
   }
+
+  const [templatesRes, customersRes, revRes, mediaRes, accessRes, rsvpRes, greetRes, viewRes, adminsRes] =
+    await Promise.all([
+      supabase.from("templates").select("id, slug, name, is_active, catalog_status"),
+      supabase.from("customers").select("id, full_name, whatsapp_phone"),
+      supabase
+        .from("invitation_revisions")
+        .select("id, revision_number, snapshot, change_note, actor_id, created_at")
+        .eq("invitation_id", id)
+        .order("revision_number", { ascending: false }),
+      supabase
+        .from("invitation_media_assets")
+        .select("id, invitation_id, slot, kind, visibility, r2_bucket, r2_key, content_type, size_bytes, sha256, status, created_at")
+        .eq("invitation_id", id)
+        .neq("status", "deleted")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("invitation_dashboard_access")
+        .select("access_token, share_message_template, updated_at")
+        .eq("invitation_id", id)
+        .maybeSingle(),
+      supabase
+        .from("rsvps")
+        .select("id, guest_name, attendance, guest_count, created_at")
+        .eq("invitation_id", id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("greetings")
+        .select("id, guest_name, message, attendance, created_at")
+        .eq("invitation_id", id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("invitation_views")
+        .select("visitor_id", { count: "exact", head: true })
+        .eq("invitation_id", id),
+      supabase.from("admin_profiles").select("id, username, role"),
+    ]);
 
   const mediaAssets = (mediaRes.data ?? []) as InvitationMediaAsset[];
   const initialPreviewUrls: Record<string, string> = {};

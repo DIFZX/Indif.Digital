@@ -285,4 +285,23 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
    - Fallback gambar dilarang mengambil aset dekorasi/scenery (seperti `curtain`, `backdrop`, atau `floral`).
 
 ---
+
+## 14. Standar Permanen Kontrak & Registrasi Template Baru (Admin Dashboard & Visual Photo Editor)
+
+> [!IMPORTANT]
+> Setiap pembuatan **template katalog baru** maupun **custom private variant** oleh developer atau AI Agent WAJIB mengikuti panduan lengkap di [docs/TEMPLATE_DEVELOPMENT_GUIDE.md](file:///d:/Projek%20Coding/Undangan-Digital/docs/TEMPLATE_DEVELOPMENT_GUIDE.md) dan WAJIB lulus validasi otomatis `npm run template:validate`.
+
+1. **Single Source of Truth**:
+   - Kontrak template (22 atribut wajib termasuk slug, versi, kategori, renderer, layoutType, visibility, editableFields, defaultConfig, named photo slots, identitas galeri stabil, Mode A/B Photo Editor, batasan frame, daftar ornamen non-editable, dukungan audio/video/RSVP/gift/maps/OG, asset manifest R2, dan test fixture) dideklarasikan di `lib/template-contract.ts` dan diselaraskan dengan `lib/template-capabilities.ts`, `lib/photo-editor-registry.ts`, serta `components/invitation-view.tsx`.
+   - Dilarang membuat registry paralel baru yang menduplikasi daftar template.
+2. **CLI Resmi Scaffolding & Validasi**:
+   - Buat kerangka template atau variant baru menggunakan `npm run template:create`.
+   - Jalankan `npm run template:validate` setiap selesai mendaftarkan atau memodifikasi template. Validasi ini juga berjalan otomatis pada hook `.githooks/pre-push`.
+3. **Aturan Custom Private Variant**:
+   - Pesanan custom pelanggan menggunakan `visibility: "custom_private"` (`publicCatalogListed: false` di `CUSTOM_TEMPLATE_VARIANT_CAPABILITIES`) agar tersedia di Admin Dashboard tanpa muncul di katalog penjualan publik dan tanpa mengganggu pelanggan lain pada template dasar.
+   - Renderer baru tetap memerlukan 1x deployment kode awal; setelah itu seluruh pembaruan konten dan pengaturan visual pelanggan dilakukan langsung melalui Admin Dashboard tanpa deployment ulang.
+4. **Perlindungan 5 Pelanggan Production Tetap Mutlak**:
+   - Seluruh aturan pada Bagian 9 (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, dan `tania-dan-idil`) tetap terkunci penuh dan divalidasi otomatis oleh `npm run template:validate`.
+
+---
 *Dokumen ini dibuat dan diperbarui untuk menjaga konsistensi kualitas desain InDif Digital.*

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import { verifySameOriginAdminRequest } from "@/lib/admin-security";
 import { checkInvitationSlugAvailability } from "@/lib/invitation-cms-service";
 import { suggestSlugFromNames } from "@/lib/invitation-rules";
 
@@ -8,9 +9,10 @@ export const dynamic = "force-dynamic";
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }

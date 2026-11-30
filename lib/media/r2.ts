@@ -637,19 +637,19 @@ export async function promotePrivateAssetToPublic(
     config,
   );
   if (!verified.valid) {
-    throw new Error(`Publikasi ditolak — verifikasi draft gagal: ${verified.reason}`);
+    throw new Error(`Publikasi ditolak: verifikasi draft gagal: ${verified.reason}`);
   }
 
   // Guard terhadap replay/overwrite presigned PUT URL setelah tahap confirm:
   // pastikan SHA-256 & ukuran objek saat publish sama persis dengan hasil validasi awal.
   if (params.expectedSha256 && verified.sha256 !== params.expectedSha256) {
     throw new Error(
-      "Publikasi ditolak — isi objek draft berubah setelah validasi awal (SHA-256 mismatch). Silakan unggah ulang file.",
+      "Publikasi ditolak: isi objek draft berubah setelah validasi awal (SHA-256 mismatch). Silakan unggah ulang file.",
     );
   }
   if (typeof params.expectedBytes === "number" && params.expectedBytes > 0 && verified.bytes !== params.expectedBytes) {
     throw new Error(
-      "Publikasi ditolak — ukuran objek draft berubah setelah validasi awal. Silakan unggah ulang file.",
+      "Publikasi ditolak: ukuran objek draft berubah setelah validasi awal. Silakan unggah ulang file.",
     );
   }
 

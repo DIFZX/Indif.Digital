@@ -20,8 +20,11 @@ function buildPublicObjectUrl(baseUrl: string, objectKey: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/${encodedKey}`;
 }
 
+const SAFE_EXTERNAL_URL_PATTERN = /^(?:https?:\/\/|blob:|data:image\/(?:png|jpe?g|webp|gif|avif);base64,)/i;
+const UNSAFE_SCHEME_PATTERN = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+
 export function isExternalUrl(value: string): boolean {
-  return /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(value);
+  return SAFE_EXTERNAL_URL_PATTERN.test(value.trim());
 }
 
 export function isRemoteMediaUrl(url: string | null | undefined): boolean {
@@ -31,8 +34,10 @@ export function isRemoteMediaUrl(url: string | null | undefined): boolean {
 
 /**
  * Resolves a media path deterministically while enforcing production protection:
- * 1. Explicit R2 URIs (`r2://<key>` or `/r2/<key>`) for future clients/templates -> Cloudflare R2 public URL.
- * 2. Valid external URLs (`https://...`, `data:`, `blob:`) -> returned as-is.
+ * 1. Explicit public R2 URIs (`r2://clients/...`, `r2://templates/...`, `r2://catalog/...`) -> Cloudflare R2 public URL.
+ *    Private `r2://drafts/...` URIs are NEVER mapped to public CDN URLs.
+ * 2. Safe external URLs (`https://...`, `http://...`, `blob:`, raster `data:image/*`) -> returned as-is;
+ *    dangerous schemes (`javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`) are rejected.
  * 3. `PROTECTED_PRODUCTION`, `SHARED_PROTECTED`, and `UNKNOWN` local paths -> ALWAYS kept local (`/media/...`).
  * 4. Verified manifest assets (`MIGRATABLE_TEMPLATE` / `MIGRATABLE_GENERAL`) -> Cloudflare R2 when configured,
  *    or automatic local `/media/...` fallback when R2 is disabled (instant rollback).
@@ -54,16 +59,21 @@ export function resolveMediaUrl(
   // 1. Future R2-native object keys (`r2://clients/...` or `/r2/clients/...`)
   if (trimmedPath.toLowerCase().startsWith(R2_URI_SCHEME)) {
     const key = sanitizeObjectKey(trimmedPath.slice(R2_URI_SCHEME.length));
+    if (key.toLowerCase().startsWith("drafts/")) return "";
     return buildPublicObjectUrl(activeBaseUrl || DEFAULT_R2_PUBLIC_BASE_URL, key);
   }
   if (trimmedPath.startsWith(R2_PATH_PREFIX)) {
     const key = sanitizeObjectKey(trimmedPath.slice(R2_PATH_PREFIX.length));
+    if (key.toLowerCase().startsWith("drafts/")) return "";
     return buildPublicObjectUrl(activeBaseUrl || DEFAULT_R2_PUBLIC_BASE_URL, key);
   }
 
-  // 2. External URLs already valid
+  // 2. External URLs: only safe schemes allowed; reject javascript:/data:text/html/protocol-relative URLs
   if (isExternalUrl(trimmedPath)) {
     return trimmedPath;
+  }
+  if (UNSAFE_SCHEME_PATTERN.test(trimmedPath)) {
+    return "";
   }
 
   const localPath = trimmedPath.startsWith("/") ? trimmedPath : `/${trimmedPath}`;

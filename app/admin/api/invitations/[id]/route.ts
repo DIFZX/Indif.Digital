@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import { consumeAdminActionRateLimit, verifySameOriginAdminRequest } from "@/lib/admin-security";
 import {
   deleteDynamicInvitationDraft,
   saveDynamicInvitationDraft,
@@ -11,6 +12,7 @@ import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 export const dynamic = "force-dynamic";
 
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
+const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const patchBodySchema = z.object({
   expectedRevision: z.number().int().min(0),
@@ -22,9 +24,10 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -44,6 +47,12 @@ export async function GET(
   }
 
   const { id } = await context.params;
+  if (!UUID_PATTERN.test(id)) {
+    return NextResponse.json(
+      { error: "ID undangan tidak valid." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
   const { supabase } = auth.admin;
 
   const [invRes, revRes, mediaRes, accessRes, rsvpRes, greetRes, viewRes] = await Promise.all([
@@ -112,9 +121,10 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -134,6 +144,19 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
+  if (!UUID_PATTERN.test(id)) {
+    return NextResponse.json(
+      { error: "ID undangan tidak valid." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+  const rl = consumeAdminActionRateLimit(`del-inv:${auth.admin.profile.id}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan penghapusan. Coba lagi sebentar." },
+      { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
+  }
   const { supabase, profile } = auth.admin;
   const result = await deleteDynamicInvitationDraft(
     supabase,
@@ -157,9 +180,10 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -179,6 +203,19 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
+  if (!UUID_PATTERN.test(id)) {
+    return NextResponse.json(
+      { error: "ID undangan tidak valid." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+  const rl = consumeAdminActionRateLimit(`patch-inv:${auth.admin.profile.id}`, 180, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan penyimpanan draft. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
+  }
   const body = await request.json().catch(() => null);
   const parsed = patchBodySchema.safeParse(body);
   if (!parsed.success) {

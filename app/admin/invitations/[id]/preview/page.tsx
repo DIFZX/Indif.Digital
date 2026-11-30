@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { InvitationView } from "@/components/invitation-view";
+import { PhotoEditorRuntime } from "@/components/photo-editor/photo-editor-runtime";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { resolveInvitationDraftMediaForPreview } from "@/lib/media/preview-resolver";
@@ -152,17 +153,31 @@ export default async function AdminInvitationPrivatePreviewPage({
 
   // Note: <InvitationViewTracker /> is intentionally NEVER mounted here so private
   // previews never increment production visitor statistics.
+  // The interactive Canva-like <PhotoEditorRuntime /> is ONLY imported and mounted on
+  // this Owner-authenticated private preview route, never inside public guest pages.
+  if (canMountInteractivePhotoEditor) {
+    return (
+      <PhotoEditorRuntime
+        invitation={resolvedForPreview}
+        editorBridge={{ invitationId: id, sessionToken: rawPeToken }}
+      >
+        <InvitationView
+          invitation={resolvedForPreview}
+          greetings={(greetingRows ?? []) as Greeting[]}
+          guestName={guestName}
+          initiallyOpened={initiallyOpened}
+          suppressPhotoApplier
+        />
+      </PhotoEditorRuntime>
+    );
+  }
+
   return (
     <InvitationView
       invitation={resolvedForPreview}
       greetings={(greetingRows ?? []) as Greeting[]}
       guestName={guestName}
       initiallyOpened={initiallyOpened}
-      photoEditorBridge={
-        canMountInteractivePhotoEditor
-          ? { invitationId: id, sessionToken: rawPeToken }
-          : undefined
-      }
     />
   );
 }

@@ -84,12 +84,51 @@ export async function resolveInvitationDraftMediaForPreview(
     "opening_video_webm",
     "opening_poster_path",
     "save_date_photo",
+    "cover_photo_path",
+    "og_image_path",
+    "closing_photo_path",
   ]) {
     const rawVal = nextOverrides[mediaKey];
     if (typeof rawVal === "string" && rawVal.trim()) {
       const resolved = await signIfDraft(rawVal);
       if (resolved) nextOverrides[mediaKey] = resolved;
     }
+  }
+  if (Array.isArray(nextOverrides.salam_photo_paths)) {
+    nextOverrides.salam_photo_paths = (
+      await Promise.all(
+        nextOverrides.salam_photo_paths.map((item) => signIfDraft(typeof item === "string" ? item : "")),
+      )
+    ).filter((p): p is string => Boolean(p));
+  }
+  if (
+    nextOverrides.gallery_sets &&
+    typeof nextOverrides.gallery_sets === "object" &&
+    !Array.isArray(nextOverrides.gallery_sets)
+  ) {
+    const signedSets: Record<string, string[]> = {};
+    for (const [setKey, list] of Object.entries(nextOverrides.gallery_sets as Record<string, unknown>)) {
+      if (Array.isArray(list)) {
+        signedSets[setKey] = (
+          await Promise.all(list.map((item) => signIfDraft(typeof item === "string" ? item : "")))
+        ).filter((p): p is string => Boolean(p));
+      }
+    }
+    nextOverrides.gallery_sets = signedSets;
+  }
+  if (
+    nextOverrides.bank_logos &&
+    typeof nextOverrides.bank_logos === "object" &&
+    !Array.isArray(nextOverrides.bank_logos)
+  ) {
+    const signedLogos: Record<string, string> = {};
+    for (const [bank, logoVal] of Object.entries(nextOverrides.bank_logos as Record<string, unknown>)) {
+      if (typeof logoVal === "string" && logoVal.trim()) {
+        const resolved = await signIfDraft(logoVal);
+        if (resolved) signedLogos[bank] = resolved;
+      }
+    }
+    nextOverrides.bank_logos = signedLogos;
   }
 
   return {

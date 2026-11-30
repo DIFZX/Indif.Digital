@@ -308,7 +308,14 @@ test("HMAC session token, postMessage protocol schemas, and 18-template compatib
   const sessionMod = await loadTs("lib/photo-editor-session.ts");
   const pt = await loadTs("lib/photo-transforms.ts");
   const caps = await loadTs("lib/template-capabilities.ts");
-  const registry = await loadTs("lib/photo-editor-registry.ts", { "@/lib/photo-transforms": pt });
+  const contract = await loadTs("lib/template-contract.ts", {
+    "@/lib/catalog-settings": { TEMPLATE_CATEGORY_IDS: ["spesial", "animasi", "minimalis", "interactive"] },
+    "@/lib/template-capabilities": caps,
+  });
+  const registry = await loadTs("lib/photo-editor-registry.ts", {
+    "@/lib/photo-transforms": pt,
+    "@/lib/template-contract": contract,
+  });
 
   const invId = "30000000-0000-4000-8000-000000000001";
   const minted = sessionMod.mintPhotoEditorSessionToken({

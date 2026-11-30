@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import {
+  consumeAdminActionRateLimit,
+  sanitizeServerErrorMessage,
+  verifySameOriginAdminRequest,
+} from "@/lib/admin-security";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { DEFAULT_R2_BUCKET_NAME } from "@/lib/media/config";
 import { deleteMediaObjectFromBucket, promotePrivateAssetToPublic } from "@/lib/media/r2";
@@ -19,8 +24,9 @@ const publishSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403, headers: NO_STORE });
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
+    return NextResponse.json({ error: originCheck.reason }, { status: 403, headers: NO_STORE });
   }
 
   const auth = await getOwnerAdmin();
@@ -29,6 +35,14 @@ export async function POST(request: Request) {
   }
   if (auth.status === "forbidden") {
     return NextResponse.json({ error: "Akses ditolak. Hanya role Owner yang dapat mempublikasikan media." }, { status: 403, headers: NO_STORE });
+  }
+
+  const rl = consumeAdminActionRateLimit(`media-publish:${auth.admin.profile.id}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan publikasi media. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
   }
 
   const parsed = publishSchema.safeParse(await request.json().catch(() => null));
@@ -112,7 +126,7 @@ export async function POST(request: Request) {
     } catch (err) {
       return NextResponse.json(
         {
-          error: err instanceof Error ? err.message : "Gagal menyalin media ke bucket publik.",
+          error: sanitizeServerErrorMessage(err, "Gagal menyalin media ke bucket publik."),
           recoverable: true,
           publishedSoFar: publishedResults,
         },
@@ -120,11 +134,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // Idempotent DB registration (upsert-like check by r2_key)
+    // Idempotent DB registration (upsert-like check by r2_key + invitation_id)
     const { data: existingPublic } = await supabase
       .from("invitation_media_assets")
       .select("id")
       .eq("r2_key", promoted.publicKey)
+      .eq("invitation_id", invitation.id)
       .maybeSingle();
 
     let publicAssetId = existingPublic?.id ?? null;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import { consumeAdminActionRateLimit, verifySameOriginAdminRequest } from "@/lib/admin-security";
 import { scanOrCleanupDraftOrphans } from "@/lib/invitation-cms-service";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +16,10 @@ const cleanupBodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -33,6 +35,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Akses ditolak. Endpoint ini khusus role Owner." },
       { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const rl = consumeAdminActionRateLimit(`media-orphan:${auth.admin.profile.id}`, 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak pemindaian orphan. Coba lagi sebentar." },
+      { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(rl.retryAfterSeconds) } },
     );
   }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import { consumeAdminActionRateLimit, verifySameOriginAdminRequest } from "@/lib/admin-security";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { DEFAULT_R2_PRIVATE_BUCKET_NAME } from "@/lib/media/config";
 import { inspectAndVerifyPrivateDraft } from "@/lib/media/r2";
@@ -21,8 +22,9 @@ const confirmSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403, headers: NO_STORE });
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
+    return NextResponse.json({ error: originCheck.reason }, { status: 403, headers: NO_STORE });
   }
 
   const auth = await getOwnerAdmin();
@@ -31,6 +33,14 @@ export async function POST(request: Request) {
   }
   if (auth.status === "forbidden") {
     return NextResponse.json({ error: "Akses ditolak. Hanya role Owner yang dapat mengonfirmasi media." }, { status: 403, headers: NO_STORE });
+  }
+
+  const rl = consumeAdminActionRateLimit(`media-confirm:${auth.admin.profile.id}`, 60, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan verifikasi upload. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
   }
 
   const parsed = confirmSchema.safeParse(await request.json().catch(() => null));

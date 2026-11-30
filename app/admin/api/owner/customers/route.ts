@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
-import { REGISTERED_TEMPLATE_SLUGS } from "@/lib/template-capabilities";
+import { consumeAdminActionRateLimit, verifySameOriginAdminRequest } from "@/lib/admin-security";
+import { ALL_CONTRACT_SLUGS } from "@/lib/template-contract";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ const createCustomerSchema = z.object({
     .string()
     .trim()
     .optional()
-    .refine((val) => !val || REGISTERED_TEMPLATE_SLUGS.includes(val), "Template tidak terdaftar."),
+    .refine((val) => !val || ALL_CONTRACT_SLUGS.includes(val), "Template tidak terdaftar."),
   packageTier: z
     .enum(["3_months", "6_months", "12_months", "lifetime", "custom"])
     .optional()
@@ -46,9 +47,10 @@ function normalizeWhatsapp(raw: string): string {
 }
 
 export async function GET(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -106,9 +108,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -124,6 +127,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Akses ditolak. Endpoint ini khusus role Owner." },
       { status: 403, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const rl = consumeAdminActionRateLimit(`create-cust:${auth.admin.profile.id}`, 40, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan penyimpanan pelanggan. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(rl.retryAfterSeconds) } },
     );
   }
 
@@ -176,7 +187,7 @@ export async function POST(request: Request) {
 
   if (error || !data) {
     return NextResponse.json(
-      { error: error?.message ?? "Gagal menyimpan pelanggan baru." },
+      { error: "Gagal menyimpan pelanggan baru. Silakan coba kembali." },
       { status: 500, headers: NO_STORE_HEADERS },
     );
   }

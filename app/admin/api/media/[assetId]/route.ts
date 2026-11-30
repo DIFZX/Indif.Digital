@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getOwnerAdmin } from "@/lib/admin-auth";
 import { recordAdminAudit } from "@/lib/admin-audit";
+import {
+  consumeAdminActionRateLimit,
+  sanitizeServerErrorMessage,
+  verifySameOriginAdminRequest,
+} from "@/lib/admin-security";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
 import { deleteMediaObjectFromBucket } from "@/lib/media/r2";
 import { findMediaAssetReferences } from "@/lib/media/validation";
@@ -14,8 +19,9 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ assetId: string }> },
 ) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403, headers: NO_STORE });
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
+    return NextResponse.json({ error: originCheck.reason }, { status: 403, headers: NO_STORE });
   }
 
   const auth = await getOwnerAdmin();
@@ -24,6 +30,14 @@ export async function DELETE(
   }
   if (auth.status === "forbidden") {
     return NextResponse.json({ error: "Akses ditolak. Akun Sales tidak dapat menghapus media." }, { status: 403, headers: NO_STORE });
+  }
+
+  const rl = consumeAdminActionRateLimit(`media-del:${auth.admin.profile.id}`, 40, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan penghapusan media. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
   }
 
   const { assetId } = await context.params;
@@ -45,7 +59,7 @@ export async function DELETE(
   const { data: invitation } = await supabase
     .from("invitations")
     .select(
-      "id, slug, status, is_legacy_protected, cover_path, profile_path, bride_photo_path, groom_photo_path, story_image_path, music_path, gallery_paths, theme_overrides",
+      "id, slug, status, is_legacy_protected, cover_path, profile_path, bride_photo_path, groom_photo_path, story_image_path, music_path, gallery_paths, theme_overrides, working_draft",
     )
     .eq("id", asset.invitation_id)
     .maybeSingle();
@@ -98,7 +112,7 @@ export async function DELETE(
       requiredPrefix,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Gagal menghapus objek di Cloudflare R2.";
+    const message = sanitizeServerErrorMessage(err, "Gagal menghapus objek di Cloudflare R2.");
     return NextResponse.json({ error: message }, { status: 502, headers: NO_STORE });
   }
 

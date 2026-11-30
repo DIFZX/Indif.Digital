@@ -2,11 +2,13 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getOwnerAdmin } from "@/lib/admin-auth";
+import { consumeAdminActionRateLimit, verifySameOriginAdminRequest } from "@/lib/admin-security";
 import { publishDynamicInvitation } from "@/lib/invitation-cms-service";
 
 export const dynamic = "force-dynamic";
 
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" };
+const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const publishBodySchema = z.object({
   expectedRevision: z.number().int().min(0),
@@ -20,9 +22,10 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
+  const originCheck = verifySameOriginAdminRequest(request);
+  if (!originCheck.ok) {
     return NextResponse.json(
-      { error: "Permintaan lintas situs ditolak." },
+      { error: originCheck.reason },
       { status: 403, headers: NO_STORE_HEADERS },
     );
   }
@@ -42,6 +45,19 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  if (!UUID_PATTERN.test(id)) {
+    return NextResponse.json(
+      { error: "ID undangan tidak valid." },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+  const rl = consumeAdminActionRateLimit(`pub-inv:${auth.admin.profile.id}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan publikasi dalam 1 menit. Tunggu sebentar." },
+      { status: 429, headers: { ...NO_STORE_HEADERS, "Retry-After": String(rl.retryAfterSeconds) } },
+    );
+  }
   const body = await request.json().catch(() => null);
   const parsed = publishBodySchema.safeParse(body);
   if (!parsed.success) {

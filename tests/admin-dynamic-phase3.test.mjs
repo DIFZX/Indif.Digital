@@ -199,9 +199,10 @@ test("All 5 /admin/api/media endpoints enforce Owner-only RBAC, tenant isolation
 
   const mockSupabase = {
     from(table) {
+      const filters = {};
       return {
         select() { return this; },
-        eq(_col, val) { this._eqVal = val; return this; },
+        eq(col, val) { filters[col] = val; return this; },
         in() { return Promise.resolve({ data: [dbAsset], error: null }); },
         insert() {
           return {
@@ -217,7 +218,7 @@ test("All 5 /admin/api/media endpoints enforce Owner-only RBAC, tenant isolation
         async maybeSingle() {
           if (table === "invitations") return { data: dbInv, error: null };
           if (table === "invitation_media_assets") {
-            if (this._eqVal && String(this._eqVal).startsWith("clients/")) return { data: null, error: null };
+            if (filters.r2_key && String(filters.r2_key).startsWith("clients/")) return { data: null, error: null };
             return { data: dbAsset, error: null };
           }
           return { data: null, error: null };
@@ -266,9 +267,16 @@ test("All 5 /admin/api/media endpoints enforce Owner-only RBAC, tenant isolation
     },
   };
 
+  const security = await loadTs("lib/admin-security.ts", {
+    "server-only": {},
+    "@/lib/supabase/admin-cookie-options": { adminCookieOptions: {} },
+    "next/headers": { cookies: async () => ({}), headers: async () => new Headers() },
+    "@supabase/supabase-js": { createClient: () => ({}) },
+  });
   const commonDeps = {
     "@/lib/admin-auth": { getOwnerAdmin: async () => authState },
     "@/lib/admin-audit": { recordAdminAudit: async () => true },
+    "@/lib/admin-security": security,
     "@/lib/invitation-rules": rules,
     "@/lib/media/config": {
       DEFAULT_R2_BUCKET_NAME: "indifdigital-media",

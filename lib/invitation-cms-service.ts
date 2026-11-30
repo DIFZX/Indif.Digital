@@ -31,6 +31,10 @@ import {
   getTemplateCapabilities,
   REGISTERED_TEMPLATE_SLUGS,
 } from "@/lib/template-capabilities";
+import {
+  getTemplateContract,
+  listCustomVariantsForBaseTemplate,
+} from "@/lib/template-contract";
 import type {
   AdminRole,
   GiftAccount,
@@ -52,25 +56,19 @@ export type CmsServiceResult<T> =
 
 const UUID_REGEX = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-const DEFAULT_TEMPLATE_FALLBACK_COVER: Record<string, string> = {
-  "greeny-flowers": "/media/elegant/photos/cover-couple-garden-v1.jpg",
-  "pink-vibes": "/media/pink-vibes/photos/cover-main.jpg",
-  "blue-garden": "/media/blue-garden/photos/cover-main.jpg",
-  "blue-garden-v2": "/media/sunda-vibes/1.jpg",
-  netflix: "/media/sunda-vibes/1.jpg",
-  "mustard-black": "/media/sunda-vibes/1.jpg",
-  "java-vibes": "/media/sunda-vibes/1.jpg",
-  "sunda-vibes": "/media/sunda-vibes/1.jpg",
-  "royal-maroon": "/media/royal-maroon/hero.webp",
-  "blush-rose": "/media/sunda-vibes/1.jpg",
-  "adventure-wedding-pixel": "/media/sunda-vibes/1.jpg",
-  "champagne-ivory": "/media/sunda-vibes/1.jpg",
-  "dusty-rose": "/media/sunda-vibes/1.jpg",
-  "sage-botanical": "/media/sunda-vibes/1.jpg",
-  "terracotta-warmth": "/media/sunda-vibes/1.jpg",
-  "jade-pavilion": "/media/sunda-vibes/1.jpg",
-  "majestic-minang": "/media/sunda-vibes/1.jpg",
-};
+function safeDomainErrorMessage(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  const msg = err.message.trim();
+  if (!msg) return fallback;
+  if (
+    /(r2\.cloudflarestorage\.com|supabase\.co|postgresql|pg_|sqlstate|relation "|column "|constraint "|violates |accesskey|secret|credential|econnrefused|enotfound|etimedout|socket hang up|s3service|aws)/i.test(
+      msg,
+    )
+  ) {
+    return fallback;
+  }
+  return msg.length <= 240 ? msg : fallback;
+}
 
 function isSafeHttpUrl(raw: string): boolean {
   try {
@@ -179,6 +177,7 @@ function sanitizeThemeOverrides(
     "save_date_photo",
     "og_image_path",
     "closing_photo_path",
+    "cover_photo_path",
   ]);
 
   for (const [key, rawVal] of Object.entries(rawOverrides)) {
@@ -219,6 +218,27 @@ function sanitizeThemeOverrides(
         cleanSets[setKey] = cleanItems;
       }
       out.gallery_sets = cleanSets;
+      continue;
+    }
+
+    if (key === "salam_photo_paths") {
+      if (!Array.isArray(rawVal)) {
+        return { valid: false, reason: 'Field "salam_photo_paths" wajib berupa daftar foto.' };
+      }
+      const cleanSalam: string[] = [];
+      for (const rawItem of rawVal.slice(0, 6)) {
+        const item = String(rawItem ?? "").trim();
+        if (!item) continue;
+        const check = validateTenantScopedMediaUri(item, tenantSlug, {
+          allowDraftR2,
+          allowLocalFallback: true,
+        });
+        if (!check.valid) {
+          return { valid: false, reason: check.reason ?? "Path media pada salam_photo_paths tidak valid." };
+        }
+        cleanSalam.push(item);
+      }
+      out.salam_photo_paths = cleanSalam;
       continue;
     }
 
@@ -577,6 +597,7 @@ export async function createDynamicInvitationDraft(
   input: {
     customerId?: string | null;
     templateSlug: string;
+    templateVariant?: string | null;
     slug: string;
     brideName: string;
     brideShortName: string;
@@ -593,6 +614,18 @@ export async function createDynamicInvitationDraft(
   const templateSlug = input.templateSlug.trim().toLowerCase();
   if (!REGISTERED_TEMPLATE_SLUGS.includes(templateSlug)) {
     return { ok: false, status: 400, error: "Template yang dipilih tidak terdaftar." };
+  }
+
+  const requestedVariant = input.templateVariant?.trim().toLowerCase() || "";
+  if (requestedVariant) {
+    const allowedVariants = listCustomVariantsForBaseTemplate(templateSlug);
+    if (!allowedVariants.some((v) => v.slug === requestedVariant)) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Custom variant "${requestedVariant}" tidak terdaftar untuk template dasar "${templateSlug}".`,
+      };
+    }
   }
 
   const slugResult = await checkInvitationSlugAvailability(supabase, input.slug, {
@@ -641,8 +674,10 @@ export async function createDynamicInvitationDraft(
       ? input.eventDate.trim()
       : new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);
 
-  const cap = getTemplateCapabilities(templateSlug);
-  const fallbackCover = DEFAULT_TEMPLATE_FALLBACK_COVER[templateSlug] ?? "/media/sunda-vibes/1.jpg";
+  const initialOverrides = requestedVariant ? { template_variant: requestedVariant } : {};
+  const cap = getTemplateCapabilities(requestedVariant || templateSlug);
+  const contract = getTemplateContract(templateSlug, initialOverrides);
+  const fallbackCover = contract.defaultConfig.defaultCoverPath || "/media/sunda-vibes/1.jpg";
 
   const insertPayload = {
     template_id: tplRow.id,
@@ -684,7 +719,7 @@ export async function createDynamicInvitationDraft(
       account_number: "",
       account_name: "",
     },
-    theme_overrides: {},
+    theme_overrides: initialOverrides,
     closing_text:
       "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
     closing_greeting: "Kami yang berbahagia,",
@@ -708,7 +743,7 @@ export async function createDynamicInvitationDraft(
     return {
       ok: false,
       status: 500,
-      error: insertErr?.message ?? "Gagal membuat draft undangan baru.",
+      error: "Gagal membuat draft undangan baru. Silakan coba kembali.",
     };
   }
 
@@ -854,7 +889,7 @@ export async function saveDynamicInvitationDraft(
       .eq("current_revision", input.expectedRevision);
 
     if (updErr) {
-      return { ok: false, status: 500, error: updErr.message || "Gagal menyimpan draft revisi." };
+      return { ok: false, status: 500, error: "Gagal menyimpan draft revisi. Silakan coba kembali." };
     }
 
     if (!input.isAutosave) {
@@ -900,7 +935,7 @@ export async function saveDynamicInvitationDraft(
     if (directErr.code === "23505") {
       return { ok: false, status: 409, error: "Slug tersebut sudah digunakan oleh undangan lain.", code: "SLUG_CONFLICT" };
     }
-    return { ok: false, status: 500, error: directErr.message || "Gagal menyimpan draft undangan." };
+    return { ok: false, status: 500, error: "Gagal menyimpan draft undangan. Silakan coba kembali." };
   }
 
   if (!input.isAutosave) {
@@ -1099,9 +1134,22 @@ export async function publishDynamicInvitation(
     "save_date_photo",
     "og_image_path",
     "closing_photo_path",
+    "cover_photo_path",
   ]) {
     const ov = p.theme_overrides?.[mk];
     if (typeof ov === "string" && ov.startsWith("r2://drafts/")) draftUris.add(ov);
+  }
+  const rawSalamPhotos = p.theme_overrides?.salam_photo_paths;
+  if (Array.isArray(rawSalamPhotos)) {
+    for (const item of rawSalamPhotos) {
+      if (typeof item === "string" && item.startsWith("r2://drafts/")) draftUris.add(item);
+    }
+  }
+  const rawBankLogos = p.theme_overrides?.bank_logos;
+  if (rawBankLogos && typeof rawBankLogos === "object" && !Array.isArray(rawBankLogos)) {
+    for (const logoVal of Object.values(rawBankLogos as Record<string, unknown>)) {
+      if (typeof logoVal === "string" && logoVal.startsWith("r2://drafts/")) draftUris.add(logoVal);
+    }
   }
   const rawGallerySets = p.theme_overrides?.gallery_sets;
   if (rawGallerySets && typeof rawGallerySets === "object" && !Array.isArray(rawGallerySets)) {
@@ -1131,9 +1179,10 @@ export async function publishDynamicInvitation(
 
   const promotedUriMap = new Map<string, string>();
   const newlyCopiedPublicKeys: string[] = [];
+  const newlyInsertedPublicAssetIds: string[] = [];
 
   async function compensateNewlyCopiedPublicObjects() {
-    if (newlyCopiedPublicKeys.length === 0) return;
+    if (newlyCopiedPublicKeys.length === 0 && newlyInsertedPublicAssetIds.length === 0) return;
     const [{ data: latestInv }, { data: revRows }] = await Promise.all([
       supabase.from("invitations").select("*").eq("id", invitationId).maybeSingle(),
       supabase
@@ -1156,6 +1205,17 @@ export async function publishDynamicInvitation(
         } catch {
           // Best-effort cleanup of newly staged public object; orphan audit can always inspect later
         }
+      }
+    }
+    if (newlyInsertedPublicAssetIds.length > 0) {
+      try {
+        await supabase
+          .from("invitation_media_assets")
+          .delete()
+          .in("id", newlyInsertedPublicAssetIds)
+          .eq("invitation_id", invitationId);
+      } catch {
+        // Best-effort DB tracking cleanup
       }
     }
   }
@@ -1206,22 +1266,30 @@ export async function publishDynamicInvitation(
           .from("invitation_media_assets")
           .select("id")
           .eq("r2_key", promoted.publicKey)
+          .eq("invitation_id", invitationId)
           .maybeSingle();
 
         if (!existingPub) {
-          await supabase.from("invitation_media_assets").insert({
-            invitation_id: invitationId,
-            slot: recorded.slot ?? "gallery",
-            kind,
-            visibility: "public",
-            r2_bucket: DEFAULT_R2_BUCKET_NAME,
-            r2_key: promoted.publicKey,
-            content_type: promoted.contentType,
-            size_bytes: promoted.bytes,
-            sha256: promoted.sha256,
-            status: "published",
-            uploaded_by: actor.id,
-          });
+          const { data: insertedPub } = await supabase
+            .from("invitation_media_assets")
+            .insert({
+              invitation_id: invitationId,
+              slot: recorded.slot ?? "gallery",
+              kind,
+              visibility: "public",
+              r2_bucket: DEFAULT_R2_BUCKET_NAME,
+              r2_key: promoted.publicKey,
+              content_type: promoted.contentType,
+              size_bytes: promoted.bytes,
+              sha256: promoted.sha256,
+              status: "published",
+              uploaded_by: actor.id,
+            })
+            .select("id")
+            .maybeSingle();
+          if (insertedPub?.id && !promoted.alreadyExisted) {
+            newlyInsertedPublicAssetIds.push(insertedPub.id as string);
+          }
         }
       }
     } catch (promoteError) {
@@ -1229,10 +1297,10 @@ export async function publishDynamicInvitation(
       return {
         ok: false,
         status: 502,
-        error:
-          promoteError instanceof Error
-            ? promoteError.message
-            : "Promosi media dari bucket privat ke publik gagal. Undangan aktif sebelumnya tetap aman.",
+        error: safeDomainErrorMessage(
+          promoteError,
+          "Promosi media dari bucket privat ke publik gagal. Undangan aktif sebelumnya tetap aman.",
+        ),
         code: "R2_PROMOTE_FAILED",
       };
     }
@@ -1252,10 +1320,27 @@ export async function publishDynamicInvitation(
     "save_date_photo",
     "og_image_path",
     "closing_photo_path",
+    "cover_photo_path",
   ]) {
     if (typeof finalOverrides[mk] === "string") {
       finalOverrides[mk] = rewriteUri(finalOverrides[mk] as string);
     }
+  }
+  if (Array.isArray(finalOverrides.salam_photo_paths)) {
+    finalOverrides.salam_photo_paths = finalOverrides.salam_photo_paths.map((item) =>
+      rewriteUri(String(item)),
+    );
+  }
+  if (
+    finalOverrides.bank_logos &&
+    typeof finalOverrides.bank_logos === "object" &&
+    !Array.isArray(finalOverrides.bank_logos)
+  ) {
+    const rewrittenLogos: Record<string, string> = {};
+    for (const [bank, logo] of Object.entries(finalOverrides.bank_logos as Record<string, unknown>)) {
+      rewrittenLogos[bank] = rewriteUri(String(logo));
+    }
+    finalOverrides.bank_logos = rewrittenLogos;
   }
   if (finalOverrides.gallery_sets && typeof finalOverrides.gallery_sets === "object") {
     const rewrittenSets: Record<string, string[]> = {};
@@ -1285,13 +1370,26 @@ export async function publishDynamicInvitation(
     theme_overrides: finalOverrides,
   };
 
-  // Double-check zero remaining private draft URIs before DB commit
-  for (const k of singleKeys) {
-    const v = finalPatch[k];
-    if (typeof v === "string" && v.startsWith("r2://drafts/")) {
-      await compensateNewlyCopiedPublicObjects();
-      return { ok: false, status: 400, error: "Terdapat media draft yang belum terpromosikan ke bucket publik." };
-    }
+  // Double-check zero remaining private draft URIs across ALL fields & overrides before DB commit
+  const remainingDraftUris = [
+    ...singleKeys.map((k) => finalPatch[k]),
+    ...(finalPatch.gallery_paths ?? []),
+    ...Object.values(finalOverrides).flatMap((v) =>
+      typeof v === "string"
+        ? [v]
+        : Array.isArray(v)
+          ? v.filter((x): x is string => typeof x === "string")
+          : v && typeof v === "object"
+            ? Object.values(v as Record<string, unknown>).flatMap((sub) =>
+                typeof sub === "string" ? [sub] : Array.isArray(sub) ? sub.filter((x): x is string => typeof x === "string") : [],
+              )
+            : [],
+    ),
+  ].filter((v): v is string => typeof v === "string" && v.startsWith("r2://drafts/"));
+
+  if (remainingDraftUris.length > 0) {
+    await compensateNewlyCopiedPublicObjects();
+    return { ok: false, status: 400, error: "Terdapat media draft yang belum terpromosikan ke bucket publik." };
   }
 
   const { data: rpcRes, error: rpcErr } = await supabase.rpc("commit_invitation_publish", {
@@ -1316,7 +1414,7 @@ export async function publishDynamicInvitation(
     return {
       ok: false,
       status: 500,
-      error: rpcErr?.message ?? "Transaksi publikasi database gagal. Versi undangan sebelumnya tetap aktif.",
+      error: "Transaksi publikasi database gagal. Versi undangan sebelumnya tetap aktif dan aman.",
       code: "DB_PUBLISH_FAILED",
     };
   }
@@ -1398,7 +1496,7 @@ export async function executeInvitationLifecycleAction(
       .from("invitations")
       .update({ lifecycle_stage: "unpublished" })
       .eq("id", invitationId);
-    if (error) return { ok: false, status: 500, error: error.message };
+    if (error) return { ok: false, status: 500, error: "Gagal menonaktifkan undangan. Silakan coba kembali." };
 
     await recordAdminAudit(supabase, {
       actorId: actor.id,
@@ -1427,7 +1525,7 @@ export async function executeInvitationLifecycleAction(
       .from("invitations")
       .update({ lifecycle_stage: "archived" })
       .eq("id", invitationId);
-    if (error) return { ok: false, status: 500, error: error.message };
+    if (error) return { ok: false, status: 500, error: "Gagal menonaktifkan undangan. Silakan coba kembali." };
 
     await recordAdminAudit(supabase, {
       actorId: actor.id,
@@ -1454,7 +1552,7 @@ export async function executeInvitationLifecycleAction(
         working_draft_actor_id: null,
       })
       .eq("id", invitationId);
-    if (error) return { ok: false, status: 500, error: error.message };
+    if (error) return { ok: false, status: 500, error: "Gagal menonaktifkan undangan. Silakan coba kembali." };
 
     await recordAdminAudit(supabase, {
       actorId: actor.id,
@@ -1494,7 +1592,7 @@ export async function executeInvitationLifecycleAction(
       .from("invitations")
       .update({ plan_tier: input.planTier, expires_at: nextExpiresIso })
       .eq("id", invitationId);
-    if (error) return { ok: false, status: 500, error: error.message };
+    if (error) return { ok: false, status: 500, error: "Gagal menonaktifkan undangan. Silakan coba kembali." };
 
     await recordAdminAudit(supabase, {
       actorId: actor.id,
@@ -1533,7 +1631,7 @@ export async function executeInvitationLifecycleAction(
           code: "REVISION_CONFLICT",
         };
       }
-      return { ok: false, status: 400, error: rbErr?.message ?? "Gagal menjalankan rollback revisi." };
+      return { ok: false, status: 400, error: "Revisi target tidak ditemukan atau rollback tidak dapat diproses." };
     }
     return { ok: true, status: 200, data: rbData as Record<string, unknown> };
   }
@@ -1546,7 +1644,7 @@ export async function executeInvitationLifecycleAction(
       target_invitation_id: invitationId,
     });
     if (rotErr || !newToken) {
-      return { ok: false, status: 500, error: rotErr?.message ?? "Gagal merotasi KEY dashboard pelanggan." };
+      return { ok: false, status: 500, error: "Gagal merotasi KEY dashboard pelanggan. Silakan coba kembali." };
     }
     return {
       ok: true,
@@ -1573,7 +1671,7 @@ export async function executeInvitationLifecycleAction(
       .from("invitation_dashboard_access")
       .update({ share_message_template: trimmed })
       .eq("invitation_id", invitationId);
-    if (error) return { ok: false, status: 500, error: error.message };
+    if (error) return { ok: false, status: 500, error: "Gagal menonaktifkan undangan. Silakan coba kembali." };
 
     await recordAdminAudit(supabase, {
       actorId: actor.id,

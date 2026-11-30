@@ -2,3 +2,5 @@
 set -e
 echo "[pre-push] Menjalankan validasi budget & standar media sebelum push..."
 node scripts/check-media-budget.mjs --push
+echo "[pre-push] Menjalankan validasi kontrak integrasi template..."
+node scripts/template-validate.mjs

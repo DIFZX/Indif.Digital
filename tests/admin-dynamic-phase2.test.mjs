@@ -233,10 +233,23 @@ test("Role demotion immediately revokes Owner access on active session; promotio
 
 test("Owner API route (/admin/api/owner/customers) enforces 401/403/200 and blocks cross-site & sales", async () => {
   let authState = { status: "unauthenticated" };
+  const security = await loadTs("lib/admin-security.ts", {
+    "server-only": {},
+    "@/lib/supabase/admin-cookie-options": { adminCookieOptions: {} },
+    "next/headers": { cookies: async () => ({}), headers: async () => new Headers() },
+    "@supabase/supabase-js": { createClient: () => ({}) },
+  });
+  const caps = await loadTs("lib/template-capabilities.ts", {});
+  const contract = await loadTs("lib/template-contract.ts", {
+    "@/lib/catalog-settings": { TEMPLATE_CATEGORY_IDS: ["spesial", "animasi", "minimalis", "interactive"] },
+    "@/lib/template-capabilities": caps,
+  });
   const route = await loadTs("app/admin/api/owner/customers/route.ts", {
     "@/lib/admin-auth": { getOwnerAdmin: async () => authState },
     "@/lib/admin-audit": { recordAdminAudit: async () => true },
-    "@/lib/template-capabilities": { REGISTERED_TEMPLATE_SLUGS: ["greeny-flowers"] },
+    "@/lib/admin-security": security,
+    "@/lib/template-contract": contract,
+    "@/lib/template-capabilities": caps,
   });
 
   // Cross-site blocked
@@ -283,10 +296,23 @@ test("Customer server actions block Sales before touching DB and record Owner au
   const auditEvents = [];
   let authState = { status: "forbidden", role: "sales" };
 
+  const security = await loadTs("lib/admin-security.ts", {
+    "server-only": {},
+    "@/lib/supabase/admin-cookie-options": { adminCookieOptions: {} },
+    "next/headers": { cookies: async () => ({}), headers: async () => new Headers() },
+    "@supabase/supabase-js": { createClient: () => ({}) },
+  });
+  const caps = await loadTs("lib/template-capabilities.ts", {});
+  const contract = await loadTs("lib/template-contract.ts", {
+    "@/lib/catalog-settings": { TEMPLATE_CATEGORY_IDS: ["spesial", "animasi", "minimalis", "interactive"] },
+    "@/lib/template-capabilities": caps,
+  });
   const actions = await loadTs("app/admin/customers/actions.ts", {
     "next/cache": { revalidatePath: () => {} },
     "@/lib/admin-auth": { getOwnerAdmin: async () => authState },
-    "@/lib/template-capabilities": { REGISTERED_TEMPLATE_SLUGS: ["greeny-flowers"] },
+    "@/lib/admin-security": security,
+    "@/lib/template-contract": contract,
+    "@/lib/template-capabilities": caps,
     "@/lib/admin-audit": {
       recordAdminAudit: async (_sb, entry) => {
         auditEvents.push(entry);

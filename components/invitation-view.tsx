@@ -24,10 +24,7 @@ import { JadePavilionInvitationView } from "@/components/templates/jade-pavilion
 import { MajesticMinangInvitationView } from "@/components/templates/majestic-minang/majestic-minang-invitation";
 import { MajesticMinangSlideInvitationView } from "@/components/templates/majestic-minang-slide/majestic-minang-slide-invitation";
 import { BlueGardenV2InvitationView } from "@/components/templates/blue-garden-v2/blue-garden-v2-invitation";
-import {
-  PhotoEditorRuntime,
-  type PhotoEditorBridgeConfig,
-} from "@/components/photo-editor/photo-editor-runtime";
+import { PhotoTransformApplier } from "@/components/photo-editor/photo-transform-applier";
 import { BRAND } from "@/lib/brand";
 import { formatCoupleNames, getInvitationEvents } from "@/lib/invitation-display";
 import { isInvitationRecordLocked } from "@/lib/invitation-rules";
@@ -40,7 +37,7 @@ type InvitationViewProps = {
   greetings: Greeting[];
   guestName: string | null;
   initiallyOpened?: boolean;
-  photoEditorBridge?: PhotoEditorBridgeConfig;
+  suppressPhotoApplier?: boolean;
 };
 
 const BRIDE_FLOWER_PATH = "/media/elegant/decor/flower-bride-right-v1.webp";
@@ -431,24 +428,22 @@ function renderSelectedInvitationTemplate(props: InvitationViewProps) {
 export function InvitationView(props: InvitationViewProps) {
   const renderedTemplate = renderSelectedInvitationTemplate(props);
 
-  // Absolute zero-interference guard: locked production invitations and pages without
-  // photo transforms or an authenticated Owner bridge return the exact unmodified JSX.
-  if (isInvitationRecordLocked(props.invitation)) {
+  // Absolute zero-interference guard: locked production invitations, admin interactive preview
+  // (which wraps with <PhotoEditorRuntime /> on its own route), and public pages without
+  // photo transforms return the exact unmodified JSX with zero editor JS/CSS loaded.
+  if (props.suppressPhotoApplier || isInvitationRecordLocked(props.invitation)) {
     return renderedTemplate;
   }
 
   const transforms = readPhotoTransformsFromOverrides(props.invitation.theme_overrides);
   const hasTransforms = Object.keys(transforms).length > 0;
-  if (!hasTransforms && !props.photoEditorBridge) {
+  if (!hasTransforms) {
     return renderedTemplate;
   }
 
   return (
-    <PhotoEditorRuntime
-      invitation={props.invitation}
-      editorBridge={props.photoEditorBridge}
-    >
+    <PhotoTransformApplier invitation={props.invitation}>
       {renderedTemplate}
-    </PhotoEditorRuntime>
+    </PhotoTransformApplier>
   );
 }
