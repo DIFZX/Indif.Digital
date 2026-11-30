@@ -54,13 +54,16 @@ function getFixedTileSpanClass(setIndex: number, photoIndex: number): string {
     return styles.colSpan2;
   }
   if (setIndex === 1) {
-    // 8 photos on 6-col x 3-row fixed grid: [2+2+2], [3+3], [2+2+2]
-    if (photoIndex === 3 || photoIndex === 4) return styles.colSpan3;
-    return styles.colSpan2;
+    // 7 photos on 12-col x 3-row fixed grid: [4+4+4], [IMG_6400 full-body 6x2] + [6] / [3+3]
+    if (photoIndex <= 2) return styles.colSpan4;
+    if (photoIndex === 3) return styles.tileFullBodyHero;
+    if (photoIndex === 4) return styles.colSpan6;
+    return styles.colSpan3;
   }
-  // 9 photos on 4-col x 3-row fixed grid: [4], [1+1+1+1], [1+1+1+1]
-  if (photoIndex === 0) return styles.colSpan4;
-  return styles.colSpan1;
+  // 8 photos on 12-col x 3-row fixed grid: [12], [3+3+3+3], [4+4+4]
+  if (photoIndex === 0) return styles.colSpan12;
+  if (photoIndex <= 4) return styles.colSpan3;
+  return styles.colSpan4;
 }
 
 function getGalleryTileMotion(
@@ -69,41 +72,39 @@ function getGalleryTileMotion(
 ): { dirClass: string; delayMs: number } {
   if (setIndex === 0) {
     const map: [string, number][] = [
-      [styles.tileFromLeft, 180],
-      [styles.tileFromRight, 300],
-      [styles.tileFromLeft, 440],
-      [styles.tileFromBottom, 540],
-      [styles.tileFromRight, 640],
+      [styles.tileFromLeft, 320],
+      [styles.tileFromRight, 580],
+      [styles.tileFromLeft, 840],
+      [styles.tileFromBottom, 1080],
+      [styles.tileFromRight, 1320],
     ];
-    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 300];
+    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 480];
     return { dirClass, delayMs };
   }
   if (setIndex === 1) {
     const map: [string, number][] = [
-      [styles.tileFromLeft, 160],
-      [styles.tileFromBottom, 260],
-      [styles.tileFromRight, 350],
-      [styles.tileFromLeft, 470],
-      [styles.tileFromRight, 570],
-      [styles.tileFromLeft, 690],
-      [styles.tileFromBottom, 780],
-      [styles.tileFromRight, 870],
+      [styles.tileFromLeft, 300],
+      [styles.tileFromBottom, 520],
+      [styles.tileFromRight, 740],
+      [styles.tileFromLeft, 960],
+      [styles.tileFromRight, 1180],
+      [styles.tileFromBottom, 1400],
+      [styles.tileFromRight, 1620],
     ];
-    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 300];
+    const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 480];
     return { dirClass, delayMs };
   }
   const map: [string, number][] = [
-    [styles.tileFromBottom, 160],
-    [styles.tileFromLeft, 290],
-    [styles.tileFromLeft, 390],
-    [styles.tileFromRight, 390],
-    [styles.tileFromRight, 490],
-    [styles.tileFromLeft, 600],
-    [styles.tileFromLeft, 700],
-    [styles.tileFromRight, 700],
-    [styles.tileFromRight, 800],
+    [styles.tileFromBottom, 300],
+    [styles.tileFromLeft, 520],
+    [styles.tileFromLeft, 720],
+    [styles.tileFromRight, 720],
+    [styles.tileFromRight, 920],
+    [styles.tileFromLeft, 1140],
+    [styles.tileFromBottom, 1360],
+    [styles.tileFromRight, 1580],
   ];
-  const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 300];
+  const [dirClass, delayMs] = map[photoIndex] ?? [styles.tileFromBottom, 480];
   return { dirClass, delayMs };
 }
 
@@ -279,7 +280,7 @@ export function MajesticMinangSlideClient({
       event.preventDefault();
       const now = Date.now();
       if (now < wheelCooldownUntilRef.current) return;
-      wheelCooldownUntilRef.current = now + 720;
+      wheelCooldownUntilRef.current = now + 980;
       stepSlide(event.deltaY > 0 ? 1 : -1);
     };
 
@@ -318,7 +319,7 @@ export function MajesticMinangSlideClient({
     }
 
     if (Math.abs(delta) > 1) {
-      const duration = 520;
+      const duration = 720;
       const startTime = performance.now();
       const easeInOutCubic = (t: number) =>
         t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -534,8 +535,8 @@ export function MajesticMinangSlideClient({
       setIdx === 0
         ? styles.galleryFixedGrid5
         : setIdx === 1
-          ? styles.galleryFixedGrid8
-          : styles.galleryFixedGrid9;
+          ? styles.galleryFixedGrid7
+          : styles.galleryFixedGrid8Casual;
 
     return (
       <section
@@ -584,7 +585,9 @@ export function MajesticMinangSlideClient({
                 <button
                   key={`${photo.src}-${pIdx}`}
                   type="button"
-                  className={`${styles.fixedTile} ${tileMotion.dirClass} ${getFixedTileSpanClass(setIdx, pIdx)}`}
+                  className={`${styles.fixedTile} ${tileMotion.dirClass} ${getFixedTileSpanClass(setIdx, pIdx)} ${
+                    photo.fit === "contain" ? styles.tileDarkStudio : ""
+                  }`}
                   style={{ "--tile-delay": `${tileMotion.delayMs}ms` } as CSSProperties}
                   onClick={() => setLightboxIndex(photo.globalIndex)}
                   aria-label={`Lihat foto galeri ${photo.globalIndex + 1}`}
@@ -595,9 +598,14 @@ export function MajesticMinangSlideClient({
                       alt={photo.alt}
                       fill
                       unoptimized={isRemoteUrl(photo.src)}
-                      sizes="(max-width: 959px) 46vw, 220px"
-                      className={styles.mosaicImg}
-                      style={{ objectPosition: photo.focalPosition }}
+                      sizes="(max-width: 959px) 48vw, 240px"
+                      className={photo.fit === "contain" ? styles.mosaicImgContain : styles.mosaicImg}
+                      style={{
+                        objectPosition: photo.focalPosition,
+                        ...(photo.zoom
+                          ? { transform: `scale(${photo.zoom})`, transformOrigin: "50% 96%" }
+                          : {}),
+                      }}
                     />
                   )}
                 </button>
@@ -648,11 +656,10 @@ export function MajesticMinangSlideClient({
             />
             <p className={styles.coverKicker}>The Wedding Of</p>
             <h1 className={styles.coverNames}>
-              {config.couple.bride.shortName}
+              <span>{config.couple.bride.shortName}</span>
               <span className={styles.coverAmp}>&amp;</span>
-              {config.couple.groom.shortName}
+              <span>{config.couple.groom.shortName}</span>
             </h1>
-            <p className={styles.coverDate}>{config.coverDateSummary}</p>
 
             {/* Circled Revision #1: Guest Name directly on background with ZERO box/border/shadow */}
             <div className={styles.guestNoBox} data-testid="opening-guest-nobox">
@@ -800,8 +807,6 @@ export function MajesticMinangSlideClient({
                   <span className={styles.heroAmp}>&amp;</span>
                   {config.couple.groom.shortName}
                 </h2>
-                <div className={styles.heroDivider} aria-hidden="true" />
-                <p className={styles.heroDate}>{config.coverDateSummary}</p>
                 <button
                   type="button"
                   className={styles.scrollCueBtn}
@@ -813,9 +818,9 @@ export function MajesticMinangSlideClient({
               </div>
             </section>
 
-            {/* ─── SLIDE 02: SALAM PEMBUKA & 3-PHOTO CAPSULE ─── */}
+            {/* ─── SLIDE 02: SALAM PEMBUKA & SINGLE OVAL PORTRAIT (IMG_8249) ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              className={`${styles.snapSlide} ${styles.snapSlideTop} ${styles.surfaceCream}`}
               data-slide-id="salam"
               data-slide-index={1}
               data-inview={activeIndex === 1 ? "true" : "false"}
@@ -829,22 +834,40 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <div className={`${styles.salamCapsuleOuter} ${styles.animScale} ${styles.d1}`}>
-                  <div className={styles.salamCapsuleInner}>
-                    {config.salam.triptychPhotos.map((photo, idx) => (
-                      <div key={`${photo.src}-${idx}`} className={styles.salamSlice}>
-                        <Image
-                          src={photo.src}
-                          alt={photo.alt}
-                          fill
-                          unoptimized={isRemoteUrl(photo.src)}
-                          sizes="260px"
-                          style={{ objectFit: "cover", objectPosition: photo.focalPosition }}
-                        />
-                      </div>
-                    ))}
+                {config.salam.triptychPhotos.length <= 1 ? (
+                  <div className={`${styles.salamSingleOuter} ${styles.animScale} ${styles.d1}`}>
+                    <div className={styles.salamSingleInner}>
+                      <Image
+                        src={config.salam.triptychPhotos[0]?.src || config.coverPhoto.src}
+                        alt={config.salam.triptychPhotos[0]?.alt || `Potret ${config.coupleNames}`}
+                        fill
+                        unoptimized={isRemoteUrl(config.salam.triptychPhotos[0]?.src || config.coverPhoto.src)}
+                        sizes="240px"
+                        style={{
+                          objectFit: "cover",
+                          objectPosition: config.salam.triptychPhotos[0]?.focalPosition || "50% 20%",
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className={`${styles.salamCapsuleOuter} ${styles.animScale} ${styles.d1}`}>
+                    <div className={styles.salamCapsuleInner}>
+                      {config.salam.triptychPhotos.map((photo, idx) => (
+                        <div key={`${photo.src}-${idx}`} className={styles.salamSlice}>
+                          <Image
+                            src={photo.src}
+                            alt={photo.alt}
+                            fill
+                            unoptimized={isRemoteUrl(photo.src)}
+                            sizes="260px"
+                            style={{ objectFit: "cover", objectPosition: photo.focalPosition }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <h2 className={`${styles.salamHeading} ${styles.animItem} ${styles.d2}`}>
                   {config.salam.greetingHeading}
                 </h2>
@@ -856,7 +879,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 03: QUOTES ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="quotes"
               data-slide-index={2}
               data-inview={activeIndex === 2 ? "true" : "false"}
@@ -870,7 +893,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                <div className={`${styles.royalCard} ${styles.quoteRoyalCard} ${styles.animScale} ${styles.d1}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <div className={`${styles.quoteMonogramWrap} ${styles.animItem} ${styles.d2}`}>
@@ -878,10 +901,10 @@ export function MajesticMinangSlideClient({
                         first={config.monogram.first}
                         second={config.monogram.second}
                         tone="gold"
-                        size={70}
+                        size={52}
                       />
                     </div>
-                    <blockquote style={{ margin: 0 }}>
+                    <blockquote className={styles.quoteBlock}>
                       <p className={`${styles.quoteText} ${styles.animItem} ${styles.d3}`}>
                         “{config.quotes.text}”
                       </p>
@@ -896,7 +919,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 04: MEMPELAI KANAN & KIRI (OFFICIAL PDF DATA + IG HANDLES) ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              className={`${styles.snapSlide} ${styles.snapSlideTop} ${styles.surfaceCream}`}
               data-slide-id="couple"
               data-slide-index={3}
               data-inview={activeIndex === 3 ? "true" : "false"}
@@ -910,7 +933,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                <header className={`${styles.slideHeader} ${styles.coupleHeader} ${styles.animItem} ${styles.d1}`}>
                   <MinangCrest />
                   <p className={styles.eyebrowDark}>The Wedding Couple</p>
                   <h2 className={styles.headingDark}>Mempelai</h2>
@@ -945,7 +968,6 @@ export function MajesticMinangSlideClient({
                         aria-hidden="true"
                       />
                     </div>
-                    <p className={styles.personRole}>{config.couple.bride.roleLabel}</p>
                     <h3 className={styles.personName}>{config.couple.bride.name}</h3>
                     <p className={styles.personParents}>{config.couple.bride.parents}</p>
                     {config.couple.bride.instagram && (
@@ -983,7 +1005,6 @@ export function MajesticMinangSlideClient({
                         aria-hidden="true"
                       />
                     </div>
-                    <p className={styles.personRole}>{config.couple.groom.roleLabel}</p>
                     <h3 className={styles.personName}>{config.couple.groom.name}</h3>
                     <p className={styles.personParents}>{config.couple.groom.parents}</p>
                     {config.couple.groom.instagram && (
@@ -1004,7 +1025,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 05: AKAD NIKAH ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="akad"
               data-slide-index={4}
               data-inview={activeIndex === 4 ? "true" : "false"}
@@ -1029,7 +1050,7 @@ export function MajesticMinangSlideClient({
                   ))}
                 </div>
 
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d2}`}>
+                <div className={`${styles.royalCard} ${styles.akadRoyalCard} ${styles.animScale} ${styles.d2}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <MinangCrest light />
@@ -1058,7 +1079,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 06: RESEPSI PERNIKAHAN ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceCream}`}
               data-slide-id="resepsi"
               data-slide-index={5}
               data-inview={activeIndex === 5 ? "true" : "false"}
@@ -1072,7 +1093,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                <div className={`${styles.royalCard} ${styles.akadRoyalCard} ${styles.animScale} ${styles.d1}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <MinangCrest light />
@@ -1103,7 +1124,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 07: MAPS & LOKASI ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="maps"
               data-slide-index={6}
               data-inview={activeIndex === 6 ? "true" : "false"}
@@ -1116,7 +1137,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                <header className={`${styles.slideHeader} ${styles.compactSlideHeader} ${styles.animItem} ${styles.d1}`}>
                   <p className={styles.eyebrowLight}>Petunjuk Lokasi</p>
                   <h2 className={styles.headingLight}>Maps &amp; Lokasi</h2>
                 </header>
@@ -1147,9 +1168,9 @@ export function MajesticMinangSlideClient({
                               target="_blank"
                               rel="noopener noreferrer"
                               className={styles.goldCtaBtn}
-                              style={{ minHeight: 38, padding: "7px 20px", fontSize: "0.7rem" }}
+                              style={{ minHeight: 34, padding: "6px 18px", fontSize: "0.66rem" }}
                             >
-                              <SlideIcon name="mapPin" size={14} />
+                              <SlideIcon name="mapPin" size={13} />
                               <span>Buka Google Maps</span>
                             </a>
                           </div>
@@ -1163,7 +1184,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 08: RSVP FIXED SLIDE (OPENS POP-UP MODAL WITH FORM + SCROLLABLE COMMENTS!) ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceCream}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceCream}`}
               data-slide-id="rsvp"
               data-slide-index={7}
               data-inview={activeIndex === 7 ? "true" : "false"}
@@ -1209,12 +1230,12 @@ export function MajesticMinangSlideClient({
 
                     <button
                       type="button"
-                      className={`${styles.goldCtaBtn} ${styles.animItem} ${styles.d5}`}
+                      className={`${styles.goldCtaBtn} ${styles.rsvpCtaBtn} ${styles.animItem} ${styles.d5}`}
                       style={{ width: "100%" }}
                       onClick={() => setRsvpModalOpen(true)}
                       data-testid="open-rsvp-modal-btn"
                     >
-                      <SlideIcon name="rsvp" size={16} />
+                      <SlideIcon name="rsvp" size={15} />
                       <span>Kirim Ucapan &amp; RSVP</span>
                     </button>
                   </div>
@@ -1224,7 +1245,7 @@ export function MajesticMinangSlideClient({
 
             {/* ─── SLIDE 09: WEDDING GIFT / TANDA KASIH ─── */}
             <section
-              className={`${styles.snapSlide} ${styles.surfaceMaroon}`}
+              className={`${styles.snapSlide} ${styles.snapSlideClearFloral} ${styles.surfaceMaroon}`}
               data-slide-id="gift"
               data-slide-index={8}
               data-inview={activeIndex === 8 ? "true" : "false"}
@@ -1238,7 +1259,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <header className={`${styles.slideHeader} ${styles.animItem} ${styles.d1}`}>
+                <header className={`${styles.slideHeader} ${styles.compactSlideHeader} ${styles.animItem} ${styles.d1}`}>
                   <MinangCrest light />
                   <p className={styles.eyebrowLight}>Wedding Gift</p>
                   <h2 className={styles.headingLight}>{config.gift.title}</h2>
@@ -1315,7 +1336,7 @@ export function MajesticMinangSlideClient({
               <Image src={`${ASSET}/13-floral-bottom-cushion.webp`} alt="" width={1376} height={605} className={styles.bgFloralBottom} aria-hidden="true" />
 
               <div className={styles.slideInner}>
-                <div className={`${styles.royalCard} ${styles.animScale} ${styles.d1}`}>
+                <div className={`${styles.royalCard} ${styles.quoteRoyalCard} ${styles.animScale} ${styles.d1}`}>
                   <span className={styles.royalCardInnerLine} aria-hidden="true" />
                   <div className={styles.royalCardBody}>
                     <div className={`${styles.quoteMonogramWrap} ${styles.animItem} ${styles.d2}`}>
@@ -1323,7 +1344,7 @@ export function MajesticMinangSlideClient({
                         first={config.monogram.first}
                         second={config.monogram.second}
                         tone="gold"
-                        size={62}
+                        size={54}
                       />
                     </div>
                     <p className={`${styles.thanksText} ${styles.animItem} ${styles.d3}`}>

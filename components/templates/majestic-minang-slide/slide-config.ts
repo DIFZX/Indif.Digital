@@ -60,6 +60,8 @@ export type SlideGalleryPhoto = {
   setId: string;
   orientation: "portrait" | "landscape" | "square";
   focalPosition: string;
+  fit?: "cover" | "contain";
+  zoom?: number;
   globalIndex: number;
 };
 
@@ -233,15 +235,13 @@ export function parseMajesticMinangSlideConfig(
     .map((p) => resolveMediaUrl(p))
     .filter((p): p is string => Boolean(p));
   const salamSources =
-    salamOverridePaths.length >= 3
+    salamOverridePaths.length > 0
       ? salamOverridePaths.slice(0, 3)
-      : resolvedGalleryUrls.length >= 3
-        ? resolvedGalleryUrls.slice(0, 3)
-        : [coverSrc, bridePhotoSrc, groomPhotoSrc];
+      : [coverSrc];
 
   const salamPositions = Array.isArray(ov.salam_photo_positions)
-    ? ov.salam_photo_positions.map((p) => asString(p, "50% 25%"))
-    : ["50% 25%", "50% 24%", "50% 27%"];
+    ? ov.salam_photo_positions.map((p) => asString(p, "50% 20%"))
+    : ["50% 20%"];
 
   const rawSets = Array.isArray(ov.gallery_sets) ? ov.gallery_sets : [];
   const parsedSets: SlideGallerySet[] = [];
@@ -273,6 +273,11 @@ export function parseMajesticMinangSlideConfig(
         const src = resolveMediaUrl(asString(obj.src));
         if (src) {
           const orient = asString(obj.orientation);
+          const rawFit = asString(obj.fit);
+          const rawZoom =
+            typeof obj.zoom === "number" && Number.isFinite(obj.zoom) && obj.zoom > 0.5 && obj.zoom <= 2.5
+              ? obj.zoom
+              : undefined;
           photos.push({
             src,
             alt: asString(obj.alt, `Momen ${coupleNames} - ${setLabel}`),
@@ -280,6 +285,8 @@ export function parseMajesticMinangSlideConfig(
             orientation:
               orient === "landscape" || orient === "square" ? orient : "portrait",
             focalPosition: asString(obj.focalPosition, "50% 24%"),
+            fit: rawFit === "contain" ? "contain" : "cover",
+            ...(rawZoom ? { zoom: rawZoom } : {}),
             globalIndex: runningGlobalIndex++,
           });
         }

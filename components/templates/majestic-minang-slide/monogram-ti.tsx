@@ -62,7 +62,7 @@ export function CoupleMonogram({
 
       {/* Intertwined Serif Calligraphy Initials */}
       <text
-        x="43"
+        x="45"
         y="68"
         textAnchor="middle"
         fontFamily="var(--font-minang-display), Georgia, serif"
@@ -74,7 +74,7 @@ export function CoupleMonogram({
         {first}
       </text>
       <text
-        x="75"
+        x="76"
         y="80"
         textAnchor="middle"
         fontFamily="var(--font-minang-display), Georgia, serif"
