@@ -141,7 +141,7 @@ const localDir = "scratch/tania-dan-idil";
 await mkdir(localDir, { recursive: true });
 await writeFile(
   `${localDir}/dashboard-access.txt`,
-  `Undangan & Dashboard Pribadi Tania & Idil (Titania Lovena A.Md & Idil Fitri, SP)\n\nLink Undangan:\n${invitationUrl}\n\nLink Dashboard RSVP Pribadi (Rahasia untuk Pemilik Undangan):\n${dashboardUrl}\n`,
+  `Undangan & Dashboard Pribadi Tania & Idil (Titania Lovena A.Md.I.K & Idil Fitri, SP)\n\nLink Undangan:\n${invitationUrl}\n\nLink Dashboard RSVP Pribadi (Rahasia untuk Pemilik Undangan):\n${dashboardUrl}\n`,
   { mode: 0o600 },
 );
 
