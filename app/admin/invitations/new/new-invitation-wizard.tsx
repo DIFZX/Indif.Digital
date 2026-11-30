@@ -444,12 +444,12 @@ export function NewInvitationWizard({
         <section className={ed.formCard} aria-labelledby="step2-heading">
           <div className={ed.formCardHeader}>
             <div>
-              <h2 id="step2-heading">Langkah 2: Pilih dari 17 Template InDif Digital</h2>
+              <h2 id="step2-heading">Langkah 2: Pilih dari {TEMPLATES.length} Template InDif Digital</h2>
               <p>Form Visual Editor akan menyesuaikan otomatis dengan kapabilitas asli template yang dipilih.</p>
             </div>
             <div className={styles.filterPills}>
               {[
-                { key: "all", label: "Semua (17)" },
+                { key: "all", label: `Semua (${TEMPLATES.length})` },
                 { key: "minimalis", label: "Minimalis" },
                 { key: "animasi", label: "Animasi" },
                 { key: "spesial", label: "Adat & Spesial" },

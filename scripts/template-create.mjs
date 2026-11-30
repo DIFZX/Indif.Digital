@@ -130,6 +130,7 @@ export function ${componentName}({
           )}
         </div>
         <div className={styles.heroCopy}>
+          <div className={styles.ornamentDivider} aria-hidden="true" data-photo-exclude="true" />
           <p className={styles.eyebrow}>Undangan Pernikahan</p>
           <h1>{coupleNames}</h1>
           {guestName && (

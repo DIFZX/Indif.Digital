@@ -50,14 +50,15 @@ as $$
 $$;
 
 -- 2. Perketat trigger proteksi 5 undangan production agar `app.allow_legacy_migration`
---    tidak pernah dapat dimanfaatkan oleh role non-superuser (`authenticated` / `anon`).
+--    dan `app.allow_putri_al_conversion` hanya dihormati untuk role superuser/migrasi DDL
+--    (`postgres`, `supabase_admin`), BUKAN `service_role`, `authenticated`, maupun `anon`.
 create or replace function public.prevent_legacy_invitation_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 declare
-  is_migration_role boolean := current_user in ('postgres', 'supabase_admin', 'service_role');
+  is_migration_role boolean := current_user in ('postgres', 'supabase_admin');
   allow_migration boolean := is_migration_role
     and coalesce(current_setting('app.allow_legacy_migration', true), '') = 'on';
   allow_putri_conversion boolean := is_migration_role
@@ -95,7 +96,7 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  is_migration_role boolean := current_user in ('postgres', 'supabase_admin', 'service_role');
+  is_migration_role boolean := current_user in ('postgres', 'supabase_admin');
   allow_migration boolean := is_migration_role
     and coalesce(current_setting('app.allow_legacy_migration', true), '') = 'on';
   target_slug text;
@@ -128,6 +129,76 @@ begin
   return new;
 end;
 $$;
+
+-- 2b. Perketat RPC SECURITY DEFINER `rollback_invitation_to_revision`:
+--     Verifikasi role Owner & proteksi 5 pelanggan SEBELUM membaca tabel revisi (mencegah oracle eksistensi revisi).
+create or replace function public.rollback_invitation_to_revision(
+  target_invitation_id uuid,
+  target_revision_number integer,
+  expected_current_revision integer,
+  rollback_note text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller_id uuid := (select auth.uid());
+  is_owner_caller boolean;
+  target_slug text;
+  target_protected boolean;
+  snap jsonb;
+begin
+  select exists(
+    select 1 from public.admin_profiles
+    where id = caller_id and role = 'owner'
+  ) into is_owner_caller;
+
+  if not coalesce(is_owner_caller, false) then
+    raise exception 'Only owner admins can rollback invitation revisions'
+      using errcode = '42501';
+  end if;
+
+  select slug, is_legacy_protected
+  into target_slug, target_protected
+  from public.invitations
+  where id = target_invitation_id;
+
+  if target_slug is null then
+    raise exception 'Invitation not found'
+      using errcode = 'P0002';
+  end if;
+
+  if target_protected
+    or target_slug in ('sari-dan-andi', 'james-dan-dina', 'nisa-dan-catur', 'tania-dan-idil')
+    or target_invitation_id = 'a3096757-c977-4815-8f1a-e1414e31bea2'::uuid
+  then
+    raise exception 'Legacy production invitation (%) is protected and cannot be rolled back', target_slug
+      using errcode = '42501';
+  end if;
+
+  select snapshot into snap
+  from public.invitation_revisions
+  where invitation_id = target_invitation_id
+    and revision_number = target_revision_number;
+
+  if snap is null then
+    raise exception 'Target revision #% not found', target_revision_number
+      using errcode = 'P0002';
+  end if;
+
+  return public.commit_invitation_publish(
+    target_invitation_id,
+    expected_current_revision,
+    snap,
+    coalesce(nullif(btrim(rollback_note), ''), format('Rollback ke revisi #%s', target_revision_number))
+  );
+end;
+$$;
+
+revoke all on function public.rollback_invitation_to_revision(uuid, integer, integer, text) from public, anon;
+grant execute on function public.rollback_invitation_to_revision(uuid, integer, integer, text) to authenticated;
 
 -- 3. Perbarui CHECK constraint `templates.thumbnail_path` agar menerima baik `/media/...` (legacy)
 --    maupun `r2://templates/...` / `r2://catalog/...` (template baru R2-native) sesuai aturan FUTURE_R2_ONLY.

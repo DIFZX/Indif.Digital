@@ -151,7 +151,10 @@ function validateTenantScopedMediaUri(
     return { valid: false, reason: "Namespace object key R2 tidak diizinkan." };
   }
 
-  // Block referencing another legacy client's local folder
+  // Block referencing another legacy client's local folder (both /media/invitations/* and /media/client/*)
+  if (trimmed.startsWith("/media/client/")) {
+    return { valid: false, reason: "Tidak diizinkan menggunakan file media lokal private pelanggan lama." };
+  }
   if (trimmed.startsWith("/media/invitations/") && !trimmed.startsWith(`/media/invitations/${tenantSlug}/`)) {
     return { valid: false, reason: "Tidak diizinkan menggunakan file media lokal milik pelanggan lain." };
   }
@@ -1179,40 +1182,70 @@ export async function publishDynamicInvitation(
 
   const promotedUriMap = new Map<string, string>();
   const newlyCopiedPublicKeys: string[] = [];
-  const newlyInsertedPublicAssetIds: string[] = [];
+  const newlyInsertedPublicAssets: Array<{ id: string; key: string }> = [];
 
   async function compensateNewlyCopiedPublicObjects() {
-    if (newlyCopiedPublicKeys.length === 0 && newlyInsertedPublicAssetIds.length === 0) return;
-    const [{ data: latestInv }, { data: revRows }] = await Promise.all([
-      supabase.from("invitations").select("*").eq("id", invitationId).maybeSingle(),
-      supabase
-        .from("invitation_revisions")
-        .select("revision_number, snapshot")
-        .eq("invitation_id", invitationId),
+    if (newlyCopiedPublicKeys.length === 0 && newlyInsertedPublicAssets.length === 0) return;
+
+    // FAIL-CLOSED SAFETY GUARD (Ambiguous Publish Protection):
+    // If commit_invitation_publish succeeded in PostgreSQL right before a network timeout,
+    // and this verification read also fails or returns null, we MUST NOT delete any copied
+    // public object or DB tracking row because live published media might already reference it.
+    let latestInv: Record<string, unknown> | null = null;
+    let revRows: Array<{ revision_number: number; snapshot: Record<string, unknown> }> | null = null;
+    try {
+      const [invRes, revRes] = await Promise.all([
+        supabase.from("invitations").select("*").eq("id", invitationId).maybeSingle(),
+        supabase
+          .from("invitation_revisions")
+          .select("revision_number, snapshot")
+          .eq("invitation_id", invitationId),
+      ]);
+      if (invRes.error || !invRes.data || revRes.error || !Array.isArray(revRes.data)) {
+        return;
+      }
+      latestInv = invRes.data as Record<string, unknown>;
+      revRows = revRes.data as Array<{ revision_number: number; snapshot: Record<string, unknown> }>;
+    } catch {
+      return;
+    }
+
+    const safeToDeleteKeys = new Set<string>();
+    const allCandidateKeys = new Set<string>([
+      ...newlyCopiedPublicKeys,
+      ...newlyInsertedPublicAssets.map((a) => a.key),
     ]);
-    for (const pubKey of newlyCopiedPublicKeys) {
+
+    for (const pubKey of allCandidateKeys) {
       const refCheck = findMediaAssetReferences({
         r2Key: pubKey,
-        invitationRow: (latestInv as Record<string, unknown> | null) ?? null,
-        revisionSnapshots: ((revRows ?? []) as Array<{
-          revision_number: number;
-          snapshot: Record<string, unknown>;
-        }>),
+        invitationRow: latestInv,
+        revisionSnapshots: revRows,
       });
       if (refCheck.canDelete) {
-        try {
-          await deletePublicFn({ key: pubKey, tenantSlug });
-        } catch {
-          // Best-effort cleanup of newly staged public object; orphan audit can always inspect later
-        }
+        safeToDeleteKeys.add(pubKey);
       }
     }
-    if (newlyInsertedPublicAssetIds.length > 0) {
+
+    for (const pubKey of newlyCopiedPublicKeys) {
+      if (!safeToDeleteKeys.has(pubKey)) continue;
+      try {
+        await deletePublicFn({ key: pubKey, tenantSlug });
+      } catch {
+        // Best-effort cleanup of unreferenced staged public object; orphan audit can inspect later
+      }
+    }
+
+    const safeAssetIdsToDelete = newlyInsertedPublicAssets
+      .filter((entry) => safeToDeleteKeys.has(entry.key))
+      .map((entry) => entry.id);
+
+    if (safeAssetIdsToDelete.length > 0) {
       try {
         await supabase
           .from("invitation_media_assets")
           .delete()
-          .in("id", newlyInsertedPublicAssetIds)
+          .in("id", safeAssetIdsToDelete)
           .eq("invitation_id", invitationId);
       } catch {
         // Best-effort DB tracking cleanup
@@ -1288,7 +1321,10 @@ export async function publishDynamicInvitation(
             .select("id")
             .maybeSingle();
           if (insertedPub?.id && !promoted.alreadyExisted) {
-            newlyInsertedPublicAssetIds.push(insertedPub.id as string);
+            newlyInsertedPublicAssets.push({
+              id: insertedPub.id as string,
+              key: promoted.publicKey,
+            });
           }
         }
       }

@@ -1,260 +1,214 @@
-# Production Deployment & Rollback Runbook - InDif Digital Admin Dashboard
+# Final Production Deployment & Rollback Runbook - InDif Digital Admin Dashboard
 
-Dokumen ini menjadi panduan operasional wajib untuk rilis Admin Dashboard InDif Digital (Fase 1 hingga Fase 5) ke lingkungan production.
+Dokumen ini diperbarui berdasarkan hasil audit independen, migration rehearsal, uji upload browser R2 terisolasi, dan validasi akhir **Fase 6**. Dokumen ini menjadi acuan operasional tunggal saat pemilik proyek menyetujui rilis Admin Dashboard InDif Digital (Fase 1 hingga Fase 6) ke lingkungan production.
 
 > [!CAUTION]
 > **Pemisahan Scope Rilis (WAJIB DIPATUHI)**:
 > Rilis ini mencakup **Deployment Admin Dashboard & Dynamic Invitation CMS** saja.
-> **Cutover pelanggan `putri-dan-al` ke Dynamic CMS DIPISAHKAN SEPENUHNYA** dari rilis ini dan TIDAK BOLEH dijalankan bersamaan dengan deployment Admin Dashboard. Cutover `putri-dan-al` hanya boleh dieksekusi pada window terpisah setelah Admin Dashboard stabil di production dan setelah izin eksplisit pemilik proyek.
+> **Migrasi / cutover pelanggan `putri-dan-al` ke Dynamic CMS DIPISAHKAN SEPENUHNYA** dari rilis ini. Environment variable `ALLOW_PUTRI_AL_PRODUCTION_CUTOVER` wajib **TIDAK DISET** (atau tidak bernilai `true`) di Vercel Production agar endpoint cutover tetap terkunci secara fisik (`403`).
 
 ---
 
-## 1. Backup Database Production (Wajib Sebelum Apa Pun)
+## 1. Kriteria GO / NO-GO Sebelum Eksekusi Rilis
 
-Sebelum menerapkan satu pun file SQL migration:
+Seluruh poin **GO** wajib terpenuhi tanpa terkecuali. Jika ada 1 saja syarat **NO-GO**, tunda deployment hingga tuntas.
 
-1. Buat backup penuh database Supabase production:
-   - Melalui **Supabase Dashboard -> Database -> Backups**: pastikan titik PITR (*Point-in-Time Recovery*) terbaru aktif dan buat manual snapshot / unduh logical backup.
-   - Melalui CLI terautentikasi dari mesin operator (jangan simpan dump di dalam repository Git!):
+### Syarat Wajib GO
+1. **Validasi Teknis Lokal Lulus 100%**: `npm run verify:release` (`84/84` automated tests + `template:validate` 18 kontrak + `typecheck` 0 error + `lint` 0 error) dan `npm run build` (otomatis menjalankan `prebuild` -> `template:validate`) lulus tanpa error.
+2. **Backup Database Production Terverifikasi**: File backup penuh (schema + data + role/policy relevan) sudah tersimpan aman di luar repository Git dan **lulus restore drill** pada database Postgres/Supabase staging terpisah dengan kecocokan 100% terhadap 5 pelanggan terkunci.
+3. **Audit Environment Variables Vercel Selesai**: Seluruh variable Production terverifikasi memakai nilai production asli (bukan sandbox/localhost/Turnstile test key), `ALLOW_PUTRI_AL_PRODUCTION_CUTOVER` tidak diset, dan deployment **Preview** dipastikan terisolasi (tidak terhubung ke database/credential production yang dapat memodifikasi data pelanggan).
+4. **Konfigurasi CORS Cloudflare R2 Selesai**: Kebijakan CORS minimal sudah dipasang dan diverifikasi manual pada bucket privat `indifdigital-media-private` di Cloudflare Dashboard.
+5. **Kapasitas Vercel & Rollback Target Siap**: Commit baseline stabil `9c0e59a` tercatat di Vercel Deployments sebagai target **Instant Rollback**, dan kuota deployment storage / build minutes mencukupi (estimasi payload sumber `62,38 MB`, di mana `59,55 MB` adalah aset lokal terproteksi dan `2,97 MB` adalah kode aplikasi).
+6. **Persetujuan Eksplisit Pemilik Proyek**: Pemilik proyek menyetujui jendela rilis Admin Dashboard secara terpisah dari cutover `putri-dan-al`.
+
+### Kondisi Otomatis NO-GO (Wajib Tunda / Hentikan)
+- Restore drill gagal atau ditemukan selisih baris/KEY pada salah satu dari 5 pelanggan terkunci.
+- Turnstile Attack Protection belum aktif di Supabase Auth Production atau `NEXT_PUBLIC_TURNSTILE_SITE_KEY` masih memakai dummy test key (`1x0000...`).
+- CORS bucket privat `indifdigital-media-private` belum dikonfigurasi untuk domain production.
+- Terdapat error pada salah satu dari 5 file SQL migration saat diterapkan di production.
+
+---
+
+## 2. Matriks Environment Variables Vercel (Tanpa Nilai Rahasia)
+
+> [!WARNING]
+> **Isolasi Deployment Preview**: JANGAN menghubungkan Vercel **Preview** ke database Supabase Production atau kredensial R2 Production yang dapat mengubah data pelanggan live. Gunakan proyek Supabase staging/terpisah atau nonaktifkan akses mutasi admin di Preview.
+
+| Variable | Status | Exposure | Production | Preview | Development | Fungsi |
+|---|---|---|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Sudah tersedia | Public | URL Supabase Production (`https://<ref>.supabase.co`) | URL Supabase Staging / Terpisah | URL Sandbox / Dev | Endpoint Supabase client & server |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sudah tersedia | Public | Anon / Publishable key Production | Anon key Staging | Anon key Sandbox/Dev | Autentikasi client & query publik RLS |
+| `SUPABASE_SECRET_KEY` | Sudah tersedia | **Server-Only** | Secret / Service key Production | Secret key Staging (BUKAN Prod) | Secret key Sandbox/Dev | RPC login, rate limit, signing HMAC sesi Admin & Photo Editor (`pe1.*`) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Sudah tersedia | Public | Cloudflare Turnstile Site Key Production asli | Site Key Staging / Test | Test key (`1x0000...`) | CAPTCHA login admin (diblokir otomatis bila test key di `NODE_ENV=production`) |
+| `R2_PUBLIC_BASE_URL` | Sudah tersedia / Pastikan set | Server (+ forwarded via `next.config.ts`) | `https://assets.indifdigital.my.id` | `https://assets.indifdigital.my.id` (read-only) | `https://assets.indifdigital.my.id` atau sandbox | Base URL CDN publik aset R2 |
+| `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` | Opsional (otomatis di-forward `next.config.ts`) | Public | `https://assets.indifdigital.my.id` | `https://assets.indifdigital.my.id` | URL CDN / sandbox | Resolver URL publik sisi browser |
+| `R2_ACCOUNT_ID` | **Baru dibutuhkan di Vercel** | **Server-Only** | Account ID Cloudflare R2 Production | Kosong / Bucket Staging | Account ID / sandbox | Membentuk endpoint resmi `https://<accountId>.r2.cloudflarestorage.com` |
+| `R2_ACCESS_KEY_ID` | **Baru dibutuhkan di Vercel** | **Server-Only** | Access Key ID token least-privilege R2 | Kosong / Token Staging | Key lokal / sandbox | Signing presigned PUT/GET & promosi objek R2 |
+| `R2_SECRET_ACCESS_KEY` | **Baru dibutuhkan di Vercel** | **Server-Only** | Secret Access Key token R2 | Kosong / Token Staging | Secret lokal / sandbox | Kredensial S3/R2 server-side (JANGAN pernah prefix `NEXT_PUBLIC_`) |
+| `R2_BUCKET_NAME` | **Baru dibutuhkan di Vercel** (default: `indifdigital-media`) | **Server-Only** | `indifdigital-media` | Bucket staging | `indifdigital-media` | Nama bucket R2 publik |
+| `R2_PRIVATE_BUCKET_NAME` | **Baru dibutuhkan di Vercel** (default: `indifdigital-media-private`) | **Server-Only** | `indifdigital-media-private` | Bucket staging | `indifdigital-media-private` | Nama bucket R2 privat draft |
+| `R2_ENDPOINT` | **JANGAN diset di Production** | **Server-Only** | **Kosong / Tidak digunakan** (diabaikan di `NODE_ENV=production`) | Kosong | Opsional `http://127.0.0.1:54401` | Khusus uji sandbox lokal; production selalu mengunci `https://<accountId>.r2.cloudflarestorage.com` |
+| `MEDIA_R2_DISABLED` / `NEXT_PUBLIC_MEDIA_R2_DISABLED` | Opsional kill-switch | Server / Public | Tidak diset (`false`) | Tidak diset | Tidak diset | Set `"true"` hanya untuk darurat fallback lokal `/media/...` |
+| `ALLOW_PUTRI_AL_PRODUCTION_CUTOVER` | **Wajib TIDAK diset** | **Server-Only** | **TIDAK DISET** (terkunci `403`) | Tidak diset | Tidak diset | Pengaman keras pemisah cutover Putri & AL |
+
+Catatan keamanan signing & guard:
+- Session boundary cookie (`indif-sales-session`) dan token sesi Visual Photo Editor (`pe1.*`) ditandatangani HMAC-SHA256 menggunakan derivasi key dari `SUPABASE_SECRET_KEY` (tidak perlu secret tambahan, tetapi rotasi `SUPABASE_SECRET_KEY` akan otomatis membatalkan seluruh sesi admin aktif).
+- Guard `isSandboxOrTestCredentialConfig()` pada `lib/admin-security.ts` menolak login admin otomatis jika `NODE_ENV === "production"` masih memakai URL `localhost`/`127.0.0.1`, kunci prefix `sandbox-`/`unit-test-`, atau Turnstile dummy key (`1x0000...`/`2x0000...`/`3x0000...`).
+
+---
+
+## 3. Konfigurasi CORS Cloudflare R2 (Panduan Manual Dashboard)
+
+Token API R2 aplikasi berprinsip **least-privilege** (tidak memiliki izin `GetBucketCors`/`PutBucketCors` sehingga audit CORS tidak dapat dan tidak boleh dieksekusi lewat token aplikasi). Operator wajib mengatur CORS secara manual di **Cloudflare Dashboard**:
+
+1. Masuk ke **Cloudflare Dashboard -> R2 Object Storage -> `indifdigital-media-private` -> Settings -> CORS Policy**.
+2. Pastikan **Public Development URL** dan **Custom Domain** pada `indifdigital-media-private` tetap **NONAKTIF**.
+3. Masukkan konfigurasi JSON minimal berikut (hanya mengizinkan origin production aktual, method `PUT/GET/HEAD`, dan header yang dibutuhkan XHR browser):
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://indifdigital.my.id",
+      "https://www.indifdigital.my.id",
+      "https://inv.indifdigital.my.id"
+    ],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["Content-Type", "Content-Length", "Cache-Control"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+4. *(Opsional khusus development lokal)*: Apabila Anda masih ingin menguji upload langsung dari `localhost:3000` atau `localhost:3030` ke bucket privat, tambahkan sementara `"http://localhost:3000"` dan `"http://localhost:3030"` pada `AllowedOrigins`, lalu hapus kembali setelah tidak dibutuhkan.
+5. Untuk bucket publik **`indifdigital-media`**: pastikan Custom Domain `https://assets.indifdigital.my.id` aktif, mendukung `Range` (`206 Partial Content`) untuk MP4, tidak menayangkan prefix `/drafts/` (`404`), dan `clients/tania-dan-idil/photos/og-share-img8249-a12da955dc67.jpg` mengembalikan HTTP `200` `image/jpeg` (`73.664` byte).
+
+---
+
+## 4. Prosedur Backup Database & Restore Drill (Tanpa Asumsi PITR)
+
+> [!IMPORTANT]
+> **Jangan Mengasumsikan PITR Aktif**: Fitur *Point-in-Time Recovery (PITR)* hanya tersedia pada paket **Supabase Pro + Add-on PITR** (pada paket Free hanya tersedia *logical backup* / ekspor manual, sedangkan paket Pro standar menyediakan *Daily Backups*). Cek status paket aktual di **Supabase Dashboard -> Project Settings -> Billing & Database -> Backups** sebelum memulai!
+
+### A. Pengambilan Backup Lengkap (Di Luar Repo Git!)
+Siapkan folder backup di luar repository (misalnya `../Undangan-Digital-DB-Backups/`):
+1. **Via Supabase Dashboard** (jika Pro): Buat snapshot / unduh backup terbaru di menu **Database -> Backups**.
+2. **Via `pg_dump` (Wajib bila Free plan atau sebagai cadangan portabel lintas host)**:
+   - Ambil *Direct / Session Pooler connection string* (port `5432`) dari **Supabase Dashboard -> Connect**.
+   - Backup schema + RLS + triggers + functions + data skema `public`:
      ```bash
-     pg_dump "$SUPABASE_PROD_DB_URL" --format=custom --no-owner --no-acl -f "../backups/indif-prod-pre-admin-$(date +%Y%m%d-%H%M).dump"
+     pg_dump "$SUPABASE_PROD_DB_URL" --schema=public --format=custom --no-owner --no-acl \
+       -f "../Undangan-Digital-DB-Backups/indif-prod-public-$(date +%Y%m%d-%H%M).dump"
      ```
-2. Catat jumlah baris baseline sebelum migrasi (simpan log di luar repo):
+   - Backup metadata pengguna & role referensi terkait (`auth.users` hanya untuk daftar ID admin jika diperlukan pemulihan staging, simpan terenkripsi dan JANGAN pernah masukkan ke Git!):
+     ```bash
+     pg_dump "$SUPABASE_PROD_DB_URL" --schema=public --schema-only --no-owner --no-acl \
+       -f "../Undangan-Digital-DB-Backups/indif-prod-schema-$(date +%Y%m%d-%H%M).sql"
+     ```
+3. **Catat Baseline 5 Pelanggan Production Terkunci** (simpan hasil query ke log lokal di luar Git, tanpa mencetak `access_token` mentah):
    ```sql
-   select 'templates' as tbl, count(*) from public.templates
-   union all select 'invitations', count(*) from public.invitations
-   union all select 'rsvps', count(*) from public.rsvps
-   union all select 'greetings', count(*) from public.greetings
-   union all select 'invitation_views', count(*) from public.invitation_views
-   union all select 'invitation_dashboard_access', count(*) from public.invitation_dashboard_access
-   union all select 'admin_profiles', count(*) from public.admin_profiles;
-   ```
-3. Catat daftar 5 pelanggan production terkunci beserta `id`, `slug`, `status`, dan hash `access_token` (jangan cetak `access_token` mentah ke log publik):
-   ```sql
-   select i.id, i.slug, i.status, encode(digest(a.access_token::text, 'sha256'), 'hex') as key_sha256
+   select i.id, i.slug, i.status,
+     (select count(*) from public.rsvps r where r.invitation_id = i.id) as rsvps,
+     (select count(*) from public.greetings g where g.invitation_id = i.id) as greetings,
+     (select count(*) from public.invitation_views v where v.invitation_id = i.id) as views,
+     encode(digest(a.access_token::text, 'sha256'), 'hex') as key_sha256
    from public.invitations i
    left join public.invitation_dashboard_access a on a.invitation_id = i.id
    where i.slug in ('nisa-dan-catur', 'james-dan-dina', 'sari-dan-andi', 'putri-dan-al', 'tania-dan-idil')
    order by i.slug;
    ```
+   Baseline terverifikasi read-only per 1 Desember 2026:
+   - `james-dan-dina`: ID `6d663f04-bd2d-4007-a8b1-2332953d924b`
+   - `nisa-dan-catur`: ID `591fca51-a182-450c-8289-72597b6beef6`
+   - `putri-dan-al`: ID `1f88cbc6-8f73-4e1d-a62e-ee7bdfe1be72`
+   - `sari-dan-andi`: ID `47690024-518a-4314-b509-c04b2b13e200`
+   - `tania-dan-idil`: ID `a3096757-c977-4815-8f1a-e1414e31bea2` (`og_image_path`: `r2://clients/tania-dan-idil/photos/og-share-img8249-a12da955dc67.jpg`)
 
----
-
-## 2. Verifikasi Kemampuan Restore (Restore Drill Wajib)
-
-Backup tidak dianggap valid sebelum terbukti bisa dipulihkan:
-
-1. Siapkan instance Postgres staging/lokal terpisah (BUKAN Supabase production).
-2. Jalankan `pg_restore` terhadap file backup langkah 1 ke database kosong staging tersebut:
+### B. Restore Drill ke Database Staging Terisolasi
+1. Jalankan `pg_restore` ke instance Postgres/Supabase staging kosong (DILARANG keras menjalankan restore ke production):
    ```bash
-   pg_restore --clean --if-exists --no-owner --no-acl -d "$STAGING_RESTORE_DB_URL" "../backups/indif-prod-pre-admin-YYYYMMDD-HHMM.dump"
+   pg_restore --clean --if-exists --no-owner --no-acl -d "$STAGING_DB_URL" \
+     "../Undangan-Digital-DB-Backups/indif-prod-public-YYYYMMDD-HHMM.dump"
    ```
-3. Bandingkan seluruh row count (`templates`, `invitations`, `rsvps`, `greetings`, `invitation_views`, `invitation_dashboard_access`, `admin_profiles`) dan `key_sha256` milik 5 pelanggan terkunci antara production dan hasil restore.
-4. Hanya lanjut ke langkah berikutnya jika 100% cocok tanpa error restore.
+2. Jalankan ulang query baseline langkah A.3 pada database staging dan pastikan seluruh jumlah baris `invitations`, `rsvps`, `greetings`, `invitation_views`, `templates`, `admin_profiles`, serta `key_sha256` 5 pelanggan terkunci cocok 100%.
 
 ---
 
-## 3. Audit Environment Variables (Vercel Production)
+## 5. Urutan Release Production (15 Langkah Terstruktur)
 
-Verifikasi seluruh environment variables pada proyek Vercel (scope **Production**). Sistem memiliki guard runtime (`isSandboxOrTestCredentialConfig` di `lib/admin-security.ts`) yang **otomatis memblokir login admin pada `NODE_ENV=production`** jika masih memakai nilai sandbox/localhost/test key.
+Eksekusi secara ketat sesuai urutan berikut (hanya setelah persetujuan eksplisit pemilik proyek):
 
-| Variable | Scope | Kriteria Production Wajib |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Client & Server | `https://<project-ref>.supabase.co` (bukan `localhost` / `127.0.0.1`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client & Server | Anon key Supabase production asli (bukan prefix `sandbox-` / `test-`) |
-| `SUPABASE_SECRET_KEY` | Server Only | Service/Secret key Supabase production asli (tidak boleh `NEXT_PUBLIC_`) |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Client & Server | Site key Cloudflare Turnstile production asli (DILARANG test key `1x0000...` / `2x0000...` / `3x0000...`) |
-| `NEXT_PUBLIC_MEDIA_SOURCE` | Client & Server | `r2` |
-| `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` | Client & Server | `https://assets.indifdigital.my.id` |
-| `R2_ACCOUNT_ID` | Server Only | Account ID Cloudflare R2 production |
-| `R2_ACCESS_KEY_ID` | Server Only | Access Key ID token least-privilege object R2 |
-| `R2_SECRET_ACCESS_KEY` | Server Only | Secret Access Key token R2 (JANGAN pernah prefix `NEXT_PUBLIC_`) |
-| `R2_BUCKET_NAME` | Server Only | `indifdigital-media` |
-| `R2_PRIVATE_BUCKET_NAME` | Server Only | `indifdigital-media-private` |
-
-Checklist tambahan:
-- Pastikan **Turnstile CAPTCHA** aktif di **Supabase Auth -> Attack Protection** (karena `isAuthCaptchaEnforced()` menerapkan fail-closed jika CAPTCHA tidak aktif di Supabase).
-- Pastikan seluruh secret (`SUPABASE_SECRET_KEY`, `R2_SECRET_ACCESS_KEY`) tidak pernah masuk ke repo Git, client bundle, atau log.
-
----
-
-## 4. Pemeriksaan Cloudflare R2 & CORS Bucket Privat (Prasyarat Upload Browser)
-
-Sebelum deployment Vercel dilakukan:
-
-1. **Public Bucket `indifdigital-media`**:
-   - Custom domain `https://assets.indifdigital.my.id` aktif, status HTTP `200`, mendukung header `Range` (`206 Partial Content`) untuk video MP4, dan `Cache-Control: public, max-age=31536000, immutable`.
-   - Tidak ada prefix `drafts/` yang dapat diakses publik (`404`).
-   - Pastikan prefix `clients/tania-dan-idil/` (30 objek) utuh dan tidak dimodifikasi.
-2. **Private Bucket `indifdigital-media-private`**:
-   - Public Development URL / Custom Domain publik dalam keadaan **NONAKTIF**.
-   - **WAJIB CEK MANUAL DI CLOUDFLARE DASHBOARD**: R2 -> `indifdigital-media-private` -> Settings -> **CORS Policy**. Karena API token R2 bersifat least-privilege (tidak memiliki izin `GetBucketCors`), operator wajib memastikan CORS mengizinkan upload presigned PUT dari browser production:
-     ```json
-     [
-       {
-         "AllowedOrigins": [
-           "https://inv.indifdigital.my.id",
-           "https://indifdigital.my.id"
-         ],
-         "AllowedMethods": ["PUT", "GET", "HEAD"],
-         "AllowedHeaders": ["Content-Type", "Content-Length", "Cache-Control"],
-         "ExposeHeaders": ["ETag"],
-         "MaxAgeSeconds": 3600
-       }
-     ]
-     ```
-   - Tanpa konfigurasi CORS di atas, tombol upload media langsung dari browser ke presigned URL R2 akan diblokir browser (CORS preflight error) meskipun seluruh API backend mengembalikan HTTP 200.
+1. **Audit Production Terbaru**: Pastikan `origin/main` masih berada pada `9c0e59a` dan tidak ada hotfix pelanggan baru yang belum tersinkronisasi ke `feat/admin-dynamic-invitations`.
+2. **Verifikasi Deployment Rollback**: Catat ID deployment stabil `9c0e59a` di Vercel Dashboard -> Deployments sebagai target Instant Rollback.
+3. **Audit Kapasitas Vercel**: Cek sisa build minutes, deployment storage, dan serverless execution quota di Vercel Dashboard.
+4. **Backup Database Production**: Jalankan Bagian 4A dan simpan hash baseline 5 pelanggan terkunci.
+5. **Restore Drill di Staging**: Jalankan Bagian 4B dan pastikan integritas backup 100%.
+6. **Verifikasi Environment Variables**: Cocokkan seluruh baris Bagian 2 di Vercel Production (dan isolasi Preview). Pastikan Supabase Auth Attack Protection (Turnstile) aktif.
+7. **Verifikasi R2 CORS**: Terapkan dan cek CORS JSON Bagian 3 pada `indifdigital-media-private` di Cloudflare Dashboard.
+8. **Eksekusi 5 SQL Migration Additive Secara Berurutan** pada Supabase Production (SQL Editor atau CLI):
+   1. `supabase/migrations/20261129120000_admin_dynamic_invitations_foundation.sql`
+   2. `supabase/migrations/20261129130000_assign_multi_owner_roles.sql`
+   3. `supabase/migrations/20261129140000_admin_dynamic_invitations_phase4.sql`
+   4. `supabase/migrations/20261130223000_admin_phase4_1_hardlock_tania_idil.sql`
+   5. `supabase/migrations/20261201010000_admin_phase5_security_hardening.sql`
+   Verifikasi hasil pasca-migrasi:
+   - `admin_profiles`: `Difa` = `owner`, `queentan` = `owner`, `Difa56` = `sales` (exact 3 baris).
+   - 5 pelanggan terkunci: seluruhnya `status = 'published'`, `is_legacy_protected = true`, `slug_locked = true`, dan `key_sha256` identik 100% dengan baseline.
+   - `templates_thumbnail_path_media_check` menerima `/media/...` dan `r2://...`.
+9. **Verifikasi Kompatibilitas Aplikasi Lama (`9c0e59a`) Sebelum Push Kode Baru**:
+   - Buka `https://inv.indifdigital.my.id/tania-dan-idil`, `/putri-dan-al`, `/nisa-dan-catur`, `/james-dan-dina`, `/sari-dan-andi`, dan `/` -> seluruhnya wajib `200 OK` pada kode lama `9c0e59a` di atas skema database baru.
+10. **Satu Kali Merge & Push ke Production**:
+    - Merge `feat/admin-dynamic-invitations` ke `main` dan lakukan **1x `git push origin main`** untuk memicu tepat 1x deployment Vercel.
+11. **Verifikasi Deployment READY**: Pantau build log Vercel hingga `prebuild` (`template:validate` 18 kontrak), Next.js build, dan status `Ready` selesai tanpa error.
+12. **Smoke Test 5 Pelanggan Lama**:
+    - Verifikasi seluruh 5 URL pelanggan terkunci (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, `tania-dan-idil`), zero console error, zero `photo-editor-overlay`, OG meta Tania & Idil mengarah ke `og-share-img8249-a12da955dc67.jpg` (`200 image/jpeg`), dan 1 link dashboard pelanggan lama terbuka normal (read-only).
+13. **Verifikasi Login Admin Dashboard (3 Akun)**:
+    - Login `Difa` (`owner`) dengan Turnstile asli -> cek `/admin`, `/admin/customers`, `/admin/invitations` (5 klien bertanda terkunci Read-Only, zero KEY bocor).
+    - Login `queentan` (`owner`) -> cek hak setara dengan `Difa` dan tercatat terpisah di `/admin/audit`.
+    - Login `Difa56` (`sales`) -> cek hanya bisa akses `/admin/catalog`, akses `/admin/invitations` diarahkan ke `/admin/catalog?denied=owner`, dan `/admin/api/owner/customers` mengembalikan `403`.
+    - Cek incognito tanpa cookie ke `/admin/api/owner/customers` -> mengembalikan `401`.
+14. **Uji Pesanan Fiktif Terbatas (Opsional Draft Privat Tanpa Publish Publik)**:
+    - Uji buat draft pelanggan fiktif -> upload 1 gambar WebP dari browser ke `indifdigital-media-private` (membuktikan CORS & magic-byte `/confirm` live berfungsi) -> preview -> lalu hapus/arsipkan draft uji dan bersihkan objek draft uji.
+15. **Monitoring Pasca-Deployment (24 Jam Pertama)**:
+    - Pantau menit ke-15, jam ke-1, jam ke-6, dan jam ke-24 pada Vercel Logs (error 5xx < 1%), Supabase Postgres/Auth Logs (tidak ada error `42501`/`23514` tak terduga), Cloudflare R2 Analytics (4xx/5xx & `/drafts/` tetap `404`), dan `admin_audit_logs`.
 
 ---
 
-## 5. Urutan Eksekusi Database Migration (Additive & Backward-Compatible)
-
-Kelima migration berikut bersifat **additive** (tidak menghapus kolom atau tabel lama, sehingga aplikasi production `9c0e59a` tetap berjalan lancar selama transisi). Jalankan **berurutan secara ketat** pada Supabase SQL Editor atau CLI setelah backup & restore drill lulus:
-
-1. `supabase/migrations/20261129120000_admin_dynamic_invitations_foundation.sql`
-   - Menambahkan tabel `customers`, `invitation_media_assets`, `invitation_revisions`, `admin_audit_logs`, kolom lifecycle/expiry pada `invitations`, RLS Owner vs Sales, dan proteksi awal legacy.
-2. `supabase/migrations/20261129130000_assign_multi_owner_roles.sql`
-   - Mempromosikan akun eksisting `Difa` dan `queentan` menjadi role `owner` setara, menjaga `Difa56` tetap `sales`, tanpa membuat akun duplikat.
-3. `supabase/migrations/20261129140000_admin_dynamic_invitations_phase4.sql`
-   - Menambahkan kolom `working_draft`, CRM status pada `customers`, RPC transaksional `commit_invitation_publish`, `rollback_invitation_to_revision`, dan trigger `prevent_legacy_invitation_mutation`.
-4. `supabase/migrations/20261130223000_admin_phase4_1_hardlock_tania_idil.sql`
-   - Mengunci permanen `tania-dan-idil` (`a3096757-c977-4815-8f1a-e1414e31bea2`) bersama 4 klien production lama lainnya, termasuk proteksi rotasi KEY dashboard.
-5. `supabase/migrations/20261201010000_admin_phase5_security_hardening.sql`
-   - Menambahkan `set search_path = ''` pada helper SQL, membatasi flag `app.allow_legacy_migration` dan `app.allow_putri_al_conversion` hanya untuk role superuser/migrasi, memperbarui CHECK constraint `templates.thumbnail_path` agar menerima URI `r2://...`, serta menambahkan indeks performa admin.
-
----
-
-## 6. Pemeriksaan Kompatibilitas Data Pasca-Migration (Sebelum Deploy Kode)
-
-Jalankan query verifikasi berikut segera setelah migration ke-5 selesai:
-
-```sql
--- 1. Verifikasi 3 akun admin dan role exact
-select username, role from public.admin_profiles order by username;
--- Harapan: Difa = owner, Difa56 = sales, queentan = owner (total 3 baris)
-
--- 2. Verifikasi 5 pelanggan production terkunci tetap published, lifetime, dan protected
-select id, slug, status, lifecycle_stage, is_legacy_protected, slug_locked, plan_tier
-from public.invitations
-where slug in ('nisa-dan-catur', 'james-dan-dina', 'sari-dan-andi', 'putri-dan-al', 'tania-dan-idil')
-order by slug;
--- Harapan: 5 baris, status = 'published', is_legacy_protected = true, slug_locked = true
-
--- 3. Verifikasi seluruh key_sha256 5 pelanggan sama persis dengan baseline langkah 1
-select i.id, i.slug, encode(digest(a.access_token::text, 'sha256'), 'hex') as key_sha256
-from public.invitations i
-join public.invitation_dashboard_access a on a.invitation_id = i.id
-where i.slug in ('nisa-dan-catur', 'james-dan-dina', 'sari-dan-andi', 'putri-dan-al', 'tania-dan-idil')
-order by i.slug;
-
--- 4. Verifikasi Supabase Security Advisor: cek search_path pada seluruh fungsi baru
-select proname, proconfig
-from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public'
-  and proname in (
-    'is_valid_media_uri', 'is_reserved_invitation_slug', 'prevent_legacy_invitation_mutation',
-    'prevent_legacy_dashboard_access_mutation', 'commit_invitation_publish',
-    'rollback_invitation_to_revision', 'rotate_invitation_dashboard_key',
-    'resolve_admin_login', 'get_invitation_dashboard_data', 'save_invitation_share_message'
-  );
-```
-
----
-
-## 7. Urutan Deployment Aplikasi & Pemeriksaan Domain
-
-1. Pastikan seluruh validasi lokal lulus sebelum merge ke `main` (hanya atas persetujuan pemilik proyek):
-   - `npm run template:validate`
-   - `npm run typecheck`
-   - `npm run lint`
-   - `npm run test:cms`, `npm run test:media`, `npm run test:phase1` s.d. `npm run test:phase5`
-   - `npm run build`
-2. Merge branch `feat/admin-dynamic-invitations` ke `main` dan lakukan **1x push** ke `origin/main` untuk memicu 1x deployment Vercel production.
-3. Verifikasi domain & TLS aktif setelah build Vercel status `Ready`:
-   - `https://indifdigital.my.id/` (Storefront katalog utama: 200 OK)
-   - `https://inv.indifdigital.my.id/admin/login` (Halaman login admin dengan widget Turnstile asli: 200 OK)
-   - `https://assets.indifdigital.my.id/clients/tania-dan-idil/photos/og-share-img8249-79440b4464.jpg` (CDN R2 publik: 200 OK, `image/jpeg`)
-
----
-
-## 8. Pemeriksaan 5 Pelanggan Lama & Smoke Testing Pasca-Deploy
-
-### A. Pemeriksaan 5 Pelanggan Production Terkunci (WAJIB)
-Buka dan verifikasi setiap URL secara langsung (tanpa mengubah data production):
-1. `/nisa-dan-catur` - render normal, foto & musik tampil, zero console error, zero `photo-editor-overlay`.
-2. `/james-dan-dina` - render normal, jadwal WITA tampil, zero console error.
-3. `/sari-dan-andi` - render normal, media lokal tampil, zero console error.
-4. `/putri-dan-al` - render normal (Blue Garden V2), video opening & foto lokal tampil, zero console error.
-5. `/tania-dan-idil` - render normal (13 slide Majestic Minang Slide Edition), gelar `Titania Lovena A.Md.I.K`, meta tag `og:image` mengarah ke `og-share-img8249-79440b4464.jpg`, zero `photo-editor-overlay`.
-6. Buka link dashboard pelanggan salah satu undangan lama (read-only check) -> statistik RSVP & ucapan tampil normal.
-
-### B. Smoke Testing Admin Dashboard
-1. Login sebagai **`Difa`** (`owner`) dengan Cloudflare Turnstile asli -> masuk ke `/admin` (Ringkasan Bisnis, Pelanggan, Undangan, Media R2, Katalog).
-2. Buka `/admin/invitations` -> pastikan 5 pelanggan lama bertanda **Terkunci Permanen (Read-Only)** dan `access_token` TIDAK ditampilkan atau dapat dirotasi.
-3. Logout, lalu login sebagai **`queentan`** (`owner`) -> pastikan hak akses identik 100% dengan `Difa` dan tercatat di `admin_audit_logs` dengan `actor_id` milik `queentan`.
-4. Logout, lalu login sebagai **`Difa56`** (`sales`) -> pastikan hanya diarahkan ke `/admin/catalog` dan mengakses `/admin/invitations` atau `/admin/api/invitations` otomatis ditolak (`redirect` / HTTP `403`).
-5. Akses `/admin/api/invitations` tanpa cookie (incognito) -> pastikan mengembalikan HTTP `401`.
-6. Buka salah satu halaman publik `/greeny-flowers` di DevTools Network -> pastikan tidak ada chunk CSS/JS milik `photo-editor-runtime` atau `photo-editor.module.css` yang dimuat.
-
----
-
-## 9. Rollback Kode (Vercel)
-
-Apabila terjadi regresi aplikasi setelah deployment:
-
-1. Buka **Vercel Dashboard -> Project -> Deployments**.
-2. Pilih deployment stabil terakhir sebelum rilis Admin Dashboard (commit baseline `9c0e59a`).
-3. Klik **Instant Rollback** (waktu efektif < 30 detik).
-4. Verifikasi kembali halaman storefront dan 5 URL pelanggan production terkunci.
+## 6. Prosedur Rollback Kode vs Pemulihan Database (DIPISAHKAN)
 
 > [!IMPORTANT]
-> **PERINGATAN KRITIS**: Rollback di Vercel **HANYA mengembalikan kode aplikasi Next.js** dan **TIDAK membatalkan SQL migration atau perubahan data di database Supabase**.
+> **Rollback Vercel TIDAK membatalkan perubahan skema atau data database Supabase.** Tangani keduanya sebagai dua prosedur terpisah.
+
+### A. Rollback Kode Aplikasi (Vercel Instant Rollback)
+Jika terjadi bug UI/API Admin atau regresi aplikasi pasca-deployment:
+1. Buka **Vercel Dashboard -> Deployments -> pilih deployment stabil `9c0e59a`**.
+2. Klik **Instant Rollback** (aktif dalam < 30 detik).
+3. Verifikasi kembali `/` dan seluruh 5 URL pelanggan terkunci.
+4. **DILARANG** menjalankan `DROP TABLE`, `DROP COLUMN`, atau `TRUNCATE` di Supabase. Aplikasi lama `9c0e59a` sudah diuji langsung berjalan normal (`200 OK` + RSVP `201`) di atas skema hasil 5 migrasi additive, sehingga seluruh RSVP, ucapan, dan statistik tamu yang masuk pasca-deployment **tetap 100% aman dan tidak hilang**.
+
+### B. Pemulihan Database (Hanya Bila Terjadi Anomali / Korupsi Data)
+1. Hentikan seluruh aktivitas penulisan di `/admin`.
+2. Jika paket Supabase Pro dengan PITR aktif: evaluasi pemulihan PITR pada branch/instance staging terlebih dahulu.
+3. Jika memakai logical backup (`pg_dump` Bagian 4): restore dump ke database staging, lalu **rekonsiliasi delta** baris `rsvps`, `greetings`, dan `invitation_views` yang masuk setelah waktu backup agar **tidak ada satu pun data tamu baru yang terhapus**.
+4. Jangan pernah menjalankan `pg_restore --clean` langsung menimpa production tanpa persetujuan eksplisit pemilik proyek dan pengamanan delta data tamu terbaru.
 
 ---
 
-## 10. Strategi Pemulihan Database
+## 7. Kriteria Penghentian Release (Abort / Halt Criteria)
 
-Karena seluruh 5 migration bersifat additive dan backward-compatible:
-
-- **Skenario 1 - Bug pada UI/API Admin, data database bersih**:
-  - Cukup lakukan **Vercel Instant Rollback** ke `9c0e59a`.
-  - **JANGAN menjalankan `DROP TABLE`, `DROP COLUMN`, atau `TRUNCATE`** pada Supabase production. Aplikasi `9c0e59a` kompatibel penuh dengan skema database setelah 5 migration.
-  - Jika perlu mengembalikan role `Difa` / `queentan` sementara ke `sales`, lakukan hanya lewat SQL eksplisit teraudit (bukan delete akun).
-- **Skenario 2 - Terjadi anomali/korupsi data pada tabel production**:
-  - Aktifkan mode freeze penulisan admin (hentikan penggunaan `/admin`).
-  - Gunakan **Supabase Point-in-Time Recovery (PITR)** ke timestamp tepat sebelum insiden, ATAU restore selektif dari file backup terverifikasi langkah 1 (`indif-prod-pre-admin-*.dump`) ke instance staging lalu rekonsiliasi delta RSVP/ucapan tamu yang masuk selama window insiden agar **tidak ada satu pun RSVP tamu yang hilang**.
+Segera hentikan rilis dan jalankan **Rollback Kode (Bagian 6A)** jika terjadi salah satu kondisi berikut:
+1. Salah satu dari 5 undangan production terkunci gagal tampil, kehilangan media, gagal menerima RSVP/ucapan tamu, atau gagal membuka dashboard pelanggan dengan KEY lama.
+2. Terjadi kebocoran otorisasi (anonim atau `Difa56` dapat mengakses data pelanggan, draft, KEY dashboard, atau signed URL privat).
+3. Error 5xx pada `/[slug]` atau `/api/guest-response` melebihi **1%** dalam 5 menit.
+4. Salah satu dari 3 akun admin (`Difa`, `queentan`, `Difa56`) gagal login saat kredensial & Turnstile valid.
+5. Media draft privat (`drafts/...`) dapat diakses publik melalui `assets.indifdigital.my.id`.
 
 ---
 
-## 11. Pemantauan Pasca-Deployment (24 Jam Pertama)
+## 8. Rencana Terpisah: Cutover Putri & AL
 
-Pantau metrik berikut pada menit ke-15, jam ke-1, jam ke-6, dan jam ke-24:
-
-1. **Vercel Logs & Analytics**: error 5xx pada `/[slug]`, `/api/guest-response`, `/admin/api/**`, serta durasi cold start & execution time serverless function.
-2. **Supabase Logs (Postgres & Auth)**: query error `42501` / `23514`, rate limit login (`admin_login_attempts`), serta aktivitas anomali pada `admin_audit_logs`.
-3. **Cloudflare R2 Analytics**: rasio HTTP 4xx/5xx pada `indifdigital-media` dan `indifdigital-media-private`, serta anomali Class A/B operations.
-4. **Feedback Pelanggan**: pastikan tidak ada laporan kendala akses undangan, RSVP, ucapan, atau preview WhatsApp/Instagram dari 5 pelanggan aktif.
-
----
-
-## 12. Kriteria Penghentian Release (Abort / Halt Criteria)
-
-**HENTIKAN rilis segera dan lakukan rollback kode (Vercel Instant Rollback)** apabila salah satu kondisi berikut terjadi:
-
-1. Salah satu dari **5 undangan production terkunci** gagal render, kehilangan gambar/musik/video, gagal menyimpan RSVP/ucapan tamu, atau gagal membuka dashboard pelanggan dengan KEY lama.
-2. Ditemukan kebocoran akses: user anonim atau `Difa56` (`sales`) berhasil membaca/mengubah data pelanggan, draft undangan, KEY dashboard, atau URL signed R2 privat.
-3. Error rate HTTP 5xx pada halaman publik `/[slug]` atau `/api/guest-response` melebihi **1%** dalam jendela 5 menit.
-4. Salah satu akun admin terdaftar (`Difa`, `queentan`, atau `Difa56`) terkunci dan tidak dapat login padahal kredensial & Turnstile valid.
-5. Terjadi kegagalan eksekusi SQL migration pada tahap 1-5 yang menyebabkan transaksi tidak lengkap (hentikan sebelum deployment Vercel; jangan paksa deploy kode baru).
-6. Media draft privat (`drafts/...`) terdeteksi dapat diakses dari domain CDN publik `assets.indifdigital.my.id`.
-
----
-
-## 13. Rencana Terpisah: Cutover Putri & AL (TIDAK Bagian dari Rilis Ini)
-
-Konversi `putri-dan-al` ke Dynamic CMS **dilarang digabung** dengan rilis Admin Dashboard. Persyaratan untuk jadwal cutover terpisah di kemudian hari:
-
-1. Admin Dashboard sudah berjalan stabil di production minimal 48 jam tanpa insiden.
-2. Pemilik proyek memberikan persetujuan tertulis eksplisit khusus untuk cutover `putri-dan-al`.
-3. Dilakukan backup database khusus tepat sebelum cutover.
-4. Pengujian konversi dan rollback sudah diverifikasi ulang pada clone sandbox terbaru, dan verifikasi pasca-cutover membuktikan `id` (`1f88cbc6-8f73-4e1d-a62e-ee7bdfe1be72`), `slug`, `access_token`, seluruh `rsvps`, `greetings`, `invitation_views`, serta tampilan visual Blue Garden V2 tetap 100% identik.
+Cutover `putri-dan-al` ke Dynamic CMS **TIDAK** boleh dijalankan dalam window rilis Admin Dashboard. Syarat untuk jadwal terpisah di masa mendatang:
+1. Admin Dashboard telah stabil di production minimal 48 jam tanpa insiden.
+2. Persetujuan tertulis eksplisit dari pemilik proyek khusus untuk cutover `putri-dan-al`.
+3. Backup khusus sesaat sebelum cutover + verifikasi pasca-cutover bahwa ID (`1f88cbc6-8f73-4e1d-a62e-ee7bdfe1be72`), slug, `access_token`, seluruh RSVP/ucapan/views, dan tampilan visual Blue Garden V2 tetap 100% identik.

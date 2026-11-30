@@ -66,6 +66,16 @@ export function getR2ServerConfig(): R2ServerConfig {
     );
   }
 
+  // Production ALWAYS enforces the official Cloudflare R2 account endpoint.
+  // Local loopback R2_ENDPOINT overrides are strictly restricted to non-production sandboxes.
+  const rawEndpointOverride = process.env.R2_ENDPOINT?.trim();
+  const safeSandboxEndpoint =
+    process.env.NODE_ENV !== "production" &&
+    rawEndpointOverride &&
+    /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(rawEndpointOverride)
+      ? rawEndpointOverride.replace(/\/+$/, "")
+      : null;
+
   return {
     accountId,
     accessKeyId,
@@ -73,7 +83,7 @@ export function getR2ServerConfig(): R2ServerConfig {
     bucketName,
     privateBucketName,
     publicBaseUrl,
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    endpoint: safeSandboxEndpoint ?? `https://${accountId}.r2.cloudflarestorage.com`,
   };
 }
 

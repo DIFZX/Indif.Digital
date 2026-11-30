@@ -101,6 +101,17 @@ if (fixturePath) {
       if (!rendererSrc.includes("data-photo-slot")) {
         fail(`Fixture renderer "${c.slug}" wajib menandai slot foto dengan data-photo-slot.`);
       }
+      if (!rendererSrc.includes('data-photo-exclude="true"') && !rendererSrc.includes("data-photo-exclude={'true'}")) {
+        fail(`Fixture renderer "${c.slug}" wajib memberi data-photo-exclude="true" pada elemen dekoratif.`);
+      }
+      for (const namedSlot of c.photoSlots.namedSlots) {
+        if (!rendererSrc.includes(`data-photo-slot="${namedSlot}"`)) {
+          fail(`Fixture renderer "${c.slug}" belum memiliki atribut data-photo-slot="${namedSlot}" sesuai deklarasi kontrak.`);
+        }
+      }
+    }
+    if (c.photoEditor.modeBAllowedSlots.some((s) => s.startsWith("gallery::") || s === "gallery")) {
+      fail(`Fixture "${c.slug}" tidak boleh mengaktifkan Mode B pada slot galeri.`);
     }
     const ogPath = rawFixture.demoData?.theme_overrides?.og_image_path ?? "";
     if (!/\.jpe?g$/i.test(String(ogPath))) {
@@ -200,9 +211,24 @@ for (const contract of contracts) {
     }
   }
 
-  // Check Photo Editor matrix parity
+  // Check Photo Editor matrix parity & Mode B gallery safety
   if (!photoMatrixSlugs.has(contract.slug)) {
     fail(`[${contract.slug}] Hilang dari TEMPLATE_PHOTO_EDITOR_MATRIX.`);
+  }
+  if (contract.photoEditor.modeBAllowedSlots.some((s) => s.startsWith("gallery::") || s === "gallery")) {
+    fail(`[${contract.slug}] Kontrak tidak boleh mengaktifkan Mode B pada slot galeri.`);
+  }
+  if (contract.assetManifest.storageMode === "r2_native") {
+    const rendererFullR2 = path.join(ROOT, contract.rendererPath);
+    if (fs.existsSync(rendererFullR2)) {
+      const rSrc = fs.readFileSync(rendererFullR2, "utf8");
+      if (!rSrc.includes("data-photo-slot")) {
+        fail(`[${contract.slug}] Template r2_native baru wajib mendeklarasikan data-photo-slot di renderer.`);
+      }
+      if (!rSrc.includes("data-photo-exclude")) {
+        fail(`[${contract.slug}] Template r2_native baru wajib menandai ornamen dekoratif dengan data-photo-exclude.`);
+      }
+    }
   }
 
   // Check category validity

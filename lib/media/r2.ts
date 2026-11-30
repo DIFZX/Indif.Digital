@@ -69,14 +69,19 @@ function assertServerOnly() {
 
 export function createR2Client(config: R2ServerConfig = getR2ServerConfig()): S3Client {
   assertServerOnly();
-  const cacheKey = `${config.accountId}:${config.accessKeyId}:${config.bucketName}`;
+  const cacheKey = `${config.accountId}:${config.accessKeyId}:${config.bucketName}:${config.endpoint}`;
   if (cachedClient && cachedClient.key === cacheKey) {
     return cachedClient.client;
   }
 
+  const isLocalSandboxEndpoint =
+    process.env.NODE_ENV !== "production" &&
+    /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(config.endpoint);
+
   const client = new S3Client({
     region: "auto",
     endpoint: config.endpoint,
+    forcePathStyle: isLocalSandboxEndpoint,
     credentials: {
       accessKeyId: config.accessKeyId,
       secretAccessKey: config.secretAccessKey,
