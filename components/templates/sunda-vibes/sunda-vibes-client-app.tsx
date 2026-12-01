@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
+import { getCeremonyStartsAt } from "@/lib/invitation-display";
 import { resolveMediaUrl } from "@/lib/media";
 import type { Greeting, Invitation } from "@/lib/types";
 import styles from "./sunda-vibes.module.css";
@@ -19,6 +20,11 @@ const NAV_ITEMS = [
   { id: "hadiah", label: "Tanda Kasih" },
   { id: "ucapan", label: "Doa & Ucapan" },
 ] as const;
+
+function normalizeInstagramHandle(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@+/, "").replace(/\/+$/, "");
+}
 
 type Props = {
   invitation: Invitation;
@@ -108,6 +114,48 @@ export function SundaVibesClientApp({
   const audioRef = useRef<HTMLAudioElement>(null);
   const displayGuestName = guestName || "Tamu Undangan";
 
+  const overrides = (invitation.theme_overrides ?? {}) as Record<string, unknown>;
+  const isSundaDemo = invitation.slug === "sunda-vibes";
+  const isGroomFirst = overrides.name_order === "groom-first";
+  const isUltraSlow = overrides.animation_pace === "ultra-slow";
+  const hideCoverPhoto = Boolean(overrides.hide_cover_photo);
+  const borderlessCouplePhotos = Boolean(overrides.borderless_couple_photos);
+  const hideGallery = Boolean(overrides.hide_gallery) || galleryPaths.length === 0;
+  const hideDresscode = Boolean(overrides.hide_dresscode);
+  const youtubeLiveUrl = typeof overrides.youtube_live_url === "string" ? overrides.youtube_live_url.trim() : "";
+  const hideLiveStream = Boolean(overrides.hide_live_stream) || (!isSundaDemo && !youtubeLiveUrl);
+  const brideInstagram =
+    normalizeInstagramHandle(overrides.bride_instagram) ||
+    (isSundaDemo ? `${invitation.bride_short_name.toLowerCase()}maharani` : "");
+  const groomInstagram =
+    normalizeInstagramHandle(overrides.groom_instagram) ||
+    (isSundaDemo ? `${invitation.groom_short_name.toLowerCase()}satria` : "");
+  const receptionMapsUrl =
+    (typeof overrides.reception_maps_url === "string" && overrides.reception_maps_url.trim()) ||
+    invitation.maps_url;
+  const closingFamilies =
+    typeof overrides.closing_families === "string"
+      ? overrides.closing_families.trim()
+      : isSundaDemo
+        ? "Keluarga Besar Bpk. Bambang Wijaya & Bpk. Hendra Kusuma"
+        : "";
+  const closingPrayer =
+    typeof overrides.closing_prayer === "string" ? overrides.closing_prayer.trim() : "";
+  const hideGift = Boolean(overrides.hide_gift_section || overrides.hide_gift);
+
+  const firstShortName = isGroomFirst ? invitation.groom_short_name : invitation.bride_short_name;
+  const secondShortName = isGroomFirst ? invitation.bride_short_name : invitation.groom_short_name;
+
+  const visibleNavItems = useMemo(
+    () =>
+      NAV_ITEMS.filter((item) => {
+        if (item.id === "galeri" && hideGallery) return false;
+        if (item.id === "hadiah" && hideGift) return false;
+        return true;
+      }),
+    [hideGallery, hideGift],
+  );
+
   // Follow media time so buffering cannot reveal the names too early.
   useEffect(() => {
     const video = heroVideoRef.current;
@@ -172,8 +220,9 @@ export function SundaVibesClientApp({
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
+    const startsAt = getCeremonyStartsAt(invitation);
     function calculateCountdown() {
-      const target = new Date(`${invitation.event_date || "2026-12-12"}T08:00:00+07:00`).getTime();
+      const target = new Date(startsAt).getTime();
       const now = new Date().getTime();
       const diff = Math.max(0, target - now);
 
@@ -188,7 +237,7 @@ export function SundaVibesClientApp({
     calculateCountdown();
     const interval = setInterval(calculateCountdown, 1000);
     return () => clearInterval(interval);
-  }, [invitation.event_date]);
+  }, [invitation]);
 
   // Lock body scroll only when cover modal is visible
   useEffect(() => {
@@ -227,8 +276,8 @@ export function SundaVibesClientApp({
           });
         },
         {
-          threshold: 0.12,
-          rootMargin: "0px 0px -40px 0px",
+          threshold: isUltraSlow ? 0.06 : 0.12,
+          rootMargin: isUltraSlow ? "0px 0px -12px 0px" : "0px 0px -40px 0px",
         }
       );
 
@@ -238,13 +287,13 @@ export function SundaVibesClientApp({
     }, 120);
 
     return () => clearTimeout(timer);
-  }, [opened]);
+  }, [opened, isUltraSlow]);
 
   // Scrollspy for floating bottom navigation
   useEffect(() => {
     if (!opened) return;
+    const sections = visibleNavItems.map((item) => item.id);
     const handleScroll = () => {
-      const sections = ["pembuka", "mempelai", "acara", "kisah", "galeri", "hadiah", "ucapan"];
       const scrollPos = window.scrollY + 250;
       for (const sectionId of sections) {
         const el = document.getElementById(sectionId);
@@ -260,7 +309,7 @@ export function SundaVibesClientApp({
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [opened]);
+  }, [opened, visibleNavItems]);
 
   function openInvitation() {
     if (opened || isClosingCover) return;
@@ -283,7 +332,7 @@ export function SundaVibesClientApp({
     setTimeout(() => {
       setOpened(true);
       setIsClosingCover(false);
-    }, 400);
+    }, isUltraSlow ? 1000 : 400);
   }
 
   function toggleMusic() {
@@ -330,16 +379,24 @@ export function SundaVibesClientApp({
 
   async function handleSubmitRsvp(e: FormEvent) {
     e.preventDefault();
-    if (!rsvpName.trim()) return;
+    const cleanName = rsvpName.trim();
+    if (cleanName.length < 2) {
+      setStatusMessage({
+        type: "error",
+        text: "Mohon tuliskan nama lengkap minimal 2 karakter.",
+      });
+      return;
+    }
     setSubmitting(true);
     setStatusMessage(null);
 
-    const newGreeting: Greeting = {
+    const cleanMessage = rsvpMessage.trim();
+    const fallbackGreeting: Greeting = {
       id: "greeting-" + Date.now(),
-      guest_name: rsvpName.trim(),
+      guest_name: cleanName,
       attendance: rsvpAttendance,
       message:
-        rsvpMessage.trim() ||
+        cleanMessage ||
         `Selamat menempuh hidup baru, ${coupleNames}. Semoga menjadi keluarga yang penuh ketenangan, cinta, dan kasih sayang!`,
       created_at: new Date().toISOString(),
     };
@@ -350,51 +407,84 @@ export function SundaVibesClientApp({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           invitationId: invitation.id,
-          guestName: rsvpName.trim(),
+          guestName: cleanName,
           attendance: rsvpAttendance,
           guestCount: rsvpGuestCount,
-          message: rsvpMessage.trim(),
+          message: cleanMessage,
         }),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const data = await res.json();
-        const greetingToAdd: Greeting = data.greeting || newGreeting;
+        if (data.greeting) {
+          const greetingToAdd = data.greeting as Greeting;
+          setGreetings((prev) => {
+            const next = [greetingToAdd, ...prev.filter((g) => g.id !== greetingToAdd.id)];
+            try {
+              localStorage.setItem(
+                `sunda_vibes_wishes_${invitation.id}`,
+                JSON.stringify(next.slice(0, 50)),
+              );
+            } catch {}
+            return next;
+          });
+        }
+        setStatusMessage({
+          type: "success",
+          text:
+            typeof data.message === "string" && data.message.trim()
+              ? data.message
+              : "Terima kasih! Doa restu dan konfirmasi kehadiran Anda telah diterima.",
+        });
+        setRsvpMessage("");
+      } else if (isSundaDemo && res.status === 503) {
         setGreetings((prev) => {
-          const next = [greetingToAdd, ...prev.filter((g) => g.id !== greetingToAdd.id)];
+          const next = [fallbackGreeting, ...prev];
           try {
             localStorage.setItem(
               `sunda_vibes_wishes_${invitation.id}`,
-              JSON.stringify(next.slice(0, 50))
+              JSON.stringify(next.slice(0, 50)),
             );
           } catch {}
           return next;
         });
         setStatusMessage({
           type: "success",
-          text: "Terima kasih! Doa restu dan konfirmasi kehadiran Anda telah diterima.",
+          text: "Terima kasih! Doa restu Anda telah dicatat pada mode demo.",
         });
         setRsvpMessage("");
       } else {
-        throw new Error("Gagal mengirim ucapan");
+        setStatusMessage({
+          type: "error",
+          text:
+            typeof data.message === "string" && data.message.trim()
+              ? data.message
+              : "Maaf, konfirmasi kehadiran belum berhasil dikirim. Silakan coba lagi.",
+        });
       }
     } catch {
-      // Optimistic fallback
-      setGreetings((prev) => {
-        const next = [newGreeting, ...prev];
-        try {
-          localStorage.setItem(
-            `sunda_vibes_wishes_${invitation.id}`,
-            JSON.stringify(next.slice(0, 50))
-          );
-        } catch {}
-        return next;
-      });
-      setStatusMessage({
-        type: "success",
-        text: "Terima kasih! Doa restu Anda telah dicatat.",
-      });
-      setRsvpMessage("");
+      if (isSundaDemo) {
+        setGreetings((prev) => {
+          const next = [fallbackGreeting, ...prev];
+          try {
+            localStorage.setItem(
+              `sunda_vibes_wishes_${invitation.id}`,
+              JSON.stringify(next.slice(0, 50)),
+            );
+          } catch {}
+          return next;
+        });
+        setStatusMessage({
+          type: "success",
+          text: "Terima kasih! Doa restu Anda telah dicatat.",
+        });
+        setRsvpMessage("");
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: "Koneksi terganggu. Mohon periksa jaringan Anda lalu kirim ulang.",
+        });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -417,7 +507,7 @@ export function SundaVibesClientApp({
 
   return (
     <div
-      className={`${styles.experience} ${themeClassName}`}
+      className={`${styles.experience} ${isUltraSlow ? styles.paceUltraSlow : ""} ${themeClassName}`}
       style={{ "--sv-bg-image": `url("${resolveMediaUrl("/media/sunda-vibes/bg.webp")}")` } as React.CSSProperties}
     >
       {/* Background Audio */}
@@ -436,7 +526,7 @@ export function SundaVibesClientApp({
           ==================================================== */}
       {!opened && (
         <div className={`${styles.coverModal} ${isClosingCover ? styles.closing : ""}`}>
-          <div className={styles.coverInner}>
+          <div className={`${styles.coverInner} ${hideCoverPhoto ? styles.coverInnerNoPhoto : ""}`}>
             {/* Top Siger Crown & Title */}
             <div>
               <div className={styles.coverSigerWrap}>
@@ -446,26 +536,30 @@ export function SundaVibesClientApp({
                   width={90}
                   height={85}
                   priority
+                  data-photo-exclude="true"
                   className={styles.coverSigerImg}
                 />
               </div>
               <div className={styles.coverSubheader}>Undangan Pernikahan</div>
               <h1 className={styles.coverCoupleTitle}>
-                {invitation.bride_short_name} &amp; {invitation.groom_short_name}
+                {firstShortName} &amp; {secondShortName}
               </h1>
               <div className={styles.coverDateBadge}>{formattedDate}</div>
+              {hideCoverPhoto && <div className={styles.coverNoPhotoDivider} aria-hidden="true" />}
             </div>
 
-            {/* Arched Photo Frame */}
-            <div className={styles.coverPhotoFrame}>
-              <Image
-                src={coverPath}
-                alt={coupleNames}
-                fill
-                priority
-                className={styles.coverPhotoImg}
-              />
-            </div>
+            {/* Arched Photo Frame (omitted cleanly when hide_cover_photo is enabled) */}
+            {!hideCoverPhoto && coverPath && (
+              <div className={styles.coverPhotoFrame} data-photo-slot="cover">
+                <Image
+                  src={coverPath}
+                  alt={coupleNames}
+                  fill
+                  priority
+                  className={styles.coverPhotoImg}
+                />
+              </div>
+            )}
 
             {/* Guest Name & Open Button */}
             <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -499,7 +593,11 @@ export function SundaVibesClientApp({
           <video
             ref={heroVideoRef}
             className={styles.heroVideo}
-            poster={profilePath || coverPath}
+            poster={
+              hideCoverPhoto
+                ? resolveMediaUrl("/media/sunda-vibes/bg.webp")
+                : profilePath || coverPath || resolveMediaUrl("/media/sunda-vibes/bg.webp")
+            }
             muted
             playsInline
             preload="auto"
@@ -530,9 +628,9 @@ export function SundaVibesClientApp({
           >
             <p className={styles.heroTagline}>UNDANGAN PERNIKAHAN</p>
             <h1 className={styles.heroCoupleName}>
-              <span>{invitation.bride_short_name}</span>
+              <span>{firstShortName}</span>
               <span className={styles.heroAmpersand}>&amp;</span>
-              <span>{invitation.groom_short_name}</span>
+              <span>{secondShortName}</span>
             </h1>
             <p className={styles.heroDate}>{formattedDate}</p>
 
@@ -563,19 +661,20 @@ export function SundaVibesClientApp({
               alt="Siger Sunda"
               width={50}
               height={47}
-              className={styles.quoteSiger}
+              data-photo-exclude="true"
+              className={`${styles.quoteSiger} ${isUltraSlow ? `${styles.svRevealScale} ${styles.svSlowD1}` : ""}`}
             />
 
-            <div className={styles.bismillahText}>
+            <div className={`${styles.bismillahText} ${isUltraSlow ? `${styles.svReveal} ${styles.svSlowD2}` : ""}`}>
               Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.
             </div>
 
-            <p className={styles.quoteContent}>
+            <p className={`${styles.quoteContent} ${isUltraSlow ? `${styles.svReveal} ${styles.svSlowD3}` : ""}`}>
               &ldquo;{invitation.quote_text ||
                 "Di antara tanda-tanda (kebesaran)-Nya ialah bahwa Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri agar kamu merasa tenteram kepadanya. Dia menjadikan di antaramu rasa cinta dan kasih sayang. Sesungguhnya pada yang demikian itu benar-benar terdapat tanda-tanda bagi kaum yang berpikir."}&rdquo;
             </p>
 
-            <div className={styles.quoteSurah}>
+            <div className={`${styles.quoteSurah} ${isUltraSlow ? `${styles.svReveal} ${styles.svSlowD4}` : ""}`}>
               {invitation.quote_source || "QS. Ar-Rum : 21"}
             </div>
           </div>
@@ -590,68 +689,83 @@ export function SundaVibesClientApp({
             Kedua Calon Pengantin
           </div>
 
-          {/* Bride Card */}
-          <div className={`${styles.svRevealLeft} ${styles.coupleCard}`}>
-            <div className={styles.couplePhotoFrame}>
-              <Image
-                src={bridePhotoPath}
-                alt={invitation.bride_name}
-                fill
-                className={styles.couplePhotoImg}
-              />
-            </div>
-            <div className={styles.coupleRole}>Pengantin Wanita</div>
-            <h3 className={styles.coupleFullName}>{invitation.bride_name}</h3>
-            <p className={styles.coupleParents}>
-              {invitation.bride_parents || "Putri Pertama dari Bapak Bambang Wijaya & Ibu Siti Aminah"}
-            </p>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.coupleIgPill}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-              </svg>
-              <span>@{invitation.bride_short_name.toLowerCase()}maharani</span>
-            </a>
-          </div>
+          {(() => {
+            const brideProfile = {
+              slot: "bride_photo" as const,
+              role: "Pengantin Wanita",
+              fullName: invitation.bride_name,
+              parents: invitation.bride_parents || "Putri Pertama dari Bapak Bambang Wijaya & Ibu Siti Aminah",
+              photoPath: bridePhotoPath,
+              instagram: brideInstagram,
+            };
+            const groomProfile = {
+              slot: "groom_photo" as const,
+              role: "Pengantin Pria",
+              fullName: invitation.groom_name,
+              parents: invitation.groom_parents || "Putra Kedua dari Bapak Hendra Kusuma & Ibu Dewi Lestari",
+              photoPath: groomPhotoPath,
+              instagram: groomInstagram,
+            };
+            const orderedProfiles = isGroomFirst
+              ? [groomProfile, brideProfile]
+              : [brideProfile, groomProfile];
 
-          {/* Ampersand Divider */}
-          <div className={`${styles.svRevealScale} ${styles.coupleAmpersand}`}>&amp;</div>
-
-          {/* Groom Card */}
-          <div className={`${styles.svRevealRight} ${styles.coupleCard}`}>
-            <div className={styles.couplePhotoFrame}>
-              <Image
-                src={groomPhotoPath}
-                alt={invitation.groom_name}
-                fill
-                className={styles.couplePhotoImg}
-              />
-            </div>
-            <div className={styles.coupleRole}>Pengantin Pria</div>
-            <h3 className={styles.coupleFullName}>{invitation.groom_name}</h3>
-            <p className={styles.coupleParents}>
-              {invitation.groom_parents || "Putra Kedua dari Bapak Hendra Kusuma & Ibu Dewi Lestari"}
-            </p>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.coupleIgPill}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-              </svg>
-              <span>@{invitation.groom_short_name.toLowerCase()}satria</span>
-            </a>
-          </div>
+            return orderedProfiles.map((person, index) => (
+              <div key={person.slot}>
+                {index === 1 && (
+                  <div className={`${styles.svRevealScale} ${styles.coupleAmpersand}`}>&amp;</div>
+                )}
+                <div
+                  className={`${index === 0 ? styles.svRevealLeft : styles.svRevealRight} ${styles.coupleCard} ${
+                    borderlessCouplePhotos ? styles.coupleCardBorderless : ""
+                  }`}
+                >
+                  {borderlessCouplePhotos ? (
+                    <div
+                      className={`${styles.coupleAvatarWrap} ${isUltraSlow ? `${styles.svRevealScale} ${styles.svSlowD2}` : ""}`}
+                      data-photo-slot={person.slot}
+                    >
+                      <Image
+                        src={person.photoPath}
+                        alt={person.fullName}
+                        width={460}
+                        height={740}
+                        unoptimized
+                        className={styles.coupleAvatarImg}
+                      />
+                    </div>
+                  ) : (
+                    <div className={styles.couplePhotoFrame} data-photo-slot={person.slot}>
+                      <Image
+                        src={person.photoPath}
+                        alt={person.fullName}
+                        fill
+                        className={styles.couplePhotoImg}
+                      />
+                    </div>
+                  )}
+                  <div className={`${styles.coupleRole} ${isUltraSlow ? `${styles.svReveal} ${styles.svSlowD2}` : ""}`}>{person.role}</div>
+                  <h3 className={`${styles.coupleFullName} ${isUltraSlow ? `${styles.svReveal} ${styles.svSlowD3}` : ""}`}>{person.fullName}</h3>
+                  <p className={`${styles.coupleParents} ${isUltraSlow ? `${styles.svReveal} ${styles.svSlowD4}` : ""}`}>{person.parents}</p>
+                  {person.instagram && (
+                    <a
+                      href={`https://instagram.com/${person.instagram}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.coupleIgPill}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                      </svg>
+                      <span>@{person.instagram}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            ));
+          })()}
         </section>
 
         {/* SECTION 4: ACARA PERNIKAHAN */}
@@ -669,7 +783,7 @@ export function SundaVibesClientApp({
           </p>
 
           {/* Akad Nikah Card */}
-          <div className={`${styles.svReveal} ${styles.eventCard}`}>
+          <div className={`${isUltraSlow ? styles.svRevealLeft : styles.svReveal} ${styles.eventCard}`}>
             <h3 className={styles.eventTitle}>Akad Nikah</h3>
             <div className={styles.eventDateBadge}>{formattedDate}</div>
             <div className={styles.eventTimeText}>
@@ -699,7 +813,7 @@ export function SundaVibesClientApp({
           </div>
 
           {/* Resepsi Card */}
-          <div className={`${styles.svReveal} ${styles.eventCard}`}>
+          <div className={`${isUltraSlow ? styles.svRevealRight : styles.svReveal} ${styles.eventCard}`}>
             <h3 className={styles.eventTitle}>Resepsi Pernikahan</h3>
             <div className={styles.eventDateBadge}>{formattedDate}</div>
             <div className={styles.eventTimeText}>
@@ -712,9 +826,9 @@ export function SundaVibesClientApp({
             <div className={styles.eventVenueName}>{invitation.venue_name}</div>
             <div className={styles.eventVenueAddress}>{invitation.venue_address}</div>
 
-            {invitation.maps_url && (
+            {receptionMapsUrl && (
               <a
-                href={invitation.maps_url}
+                href={receptionMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.btnMap}
@@ -729,21 +843,23 @@ export function SundaVibesClientApp({
           </div>
 
           {/* Dress Code & Catatan */}
-          <div className={`${styles.svReveal} ${styles.dressCodeCard}`}>
-            <div className={styles.dressCodeTitle}>Ketentuan Busana</div>
-            <p className={styles.dressCodeDesc}>
-              Dengan hormat, kami mengundang para tamu untuk mengenakan busana bernuansa warna bumi:
-            </p>
-            <div className={styles.dressCodePalette}>
-              <div className={styles.colorSwatch} style={{ backgroundColor: "#A87B57" }} title="Perunggu Hangat"></div>
-              <div className={styles.colorSwatch} style={{ backgroundColor: "#C19C8E" }} title="Cokelat Mawar"></div>
-              <div className={styles.colorSwatch} style={{ backgroundColor: "#E3CEBE" }} title="Krem Keemasan"></div>
-              <div className={styles.colorSwatch} style={{ backgroundColor: "#85937D" }} title="Hijau Zaitun"></div>
+          {!hideDresscode && (
+            <div className={`${styles.svReveal} ${styles.dressCodeCard}`}>
+              <div className={styles.dressCodeTitle}>Ketentuan Busana</div>
+              <p className={styles.dressCodeDesc}>
+                Dengan hormat, kami mengundang para tamu untuk mengenakan busana bernuansa warna bumi:
+              </p>
+              <div className={styles.dressCodePalette}>
+                <div className={styles.colorSwatch} style={{ backgroundColor: "#A87B57" }} title="Perunggu Hangat"></div>
+                <div className={styles.colorSwatch} style={{ backgroundColor: "#C19C8E" }} title="Cokelat Mawar"></div>
+                <div className={styles.colorSwatch} style={{ backgroundColor: "#E3CEBE" }} title="Krem Keemasan"></div>
+                <div className={styles.colorSwatch} style={{ backgroundColor: "#85937D" }} title="Hijau Zaitun"></div>
+              </div>
+              <p className={styles.dressCodeDesc} style={{ marginTop: "0.8rem", fontSize: "0.72rem" }}>
+                Mohon tetap menjaga kesehatan dan ketertiban selama acara berlangsung.
+              </p>
             </div>
-            <p className={styles.dressCodeDesc} style={{ marginTop: "0.8rem", fontSize: "0.72rem" }}>
-              Mohon tetap menjaga kesehatan dan ketertiban selama acara berlangsung.
-            </p>
-          </div>
+          )}
         </section>
 
         {/* SECTION 5: COUNTDOWN & GOOGLE CALENDAR */}
@@ -755,7 +871,7 @@ export function SundaVibesClientApp({
             Menuju Hari Bahagia
           </div>
 
-          <div className={`${styles.svReveal} ${styles.countdownGrid}`}>
+          <div className={`${isUltraSlow ? `${styles.svRevealScale} ${styles.svSlowD2}` : styles.svReveal} ${styles.countdownGrid}`}>
             <div className={styles.countdownBox}>
               <div className={styles.countdownNumber}>{timeLeft.days}</div>
               <div className={styles.countdownLabel}>Hari</div>
@@ -789,24 +905,26 @@ export function SundaVibesClientApp({
             <span>Simpan ke Kalender Google</span>
           </a>
 
-          {/* Siaran Langsung card */}
-          <div className={`${styles.svReveal} ${styles.streamingCard}`}>
-            <div className={styles.streamingTitle}>Siaran Langsung</div>
-            <p className={styles.streamingDesc}>
-              Bagi keluarga dan sahabat yang belum dapat hadir, silakan menyaksikan momen bahagia kami melalui siaran langsung berikut:
-            </p>
-            <a
-              href="https://youtube.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.btnLive}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
-              </svg>
-              <span>Tonton Siaran Langsung</span>
-            </a>
-          </div>
+          {/* Siaran Langsung card (hanya tampil bila tersedia atau pada demo) */}
+          {!hideLiveStream && (
+            <div className={`${styles.svReveal} ${styles.streamingCard}`}>
+              <div className={styles.streamingTitle}>Siaran Langsung</div>
+              <p className={styles.streamingDesc}>
+                Bagi keluarga dan sahabat yang belum dapat hadir, silakan menyaksikan momen bahagia kami melalui siaran langsung berikut:
+              </p>
+              <a
+                href={youtubeLiveUrl || "https://youtube.com"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.btnLive}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
+                </svg>
+                <span>Tonton Siaran Langsung</span>
+              </a>
+            </div>
+          )}
         </section>
 
         {/* SECTION 6: KISAH CINTA (LOVE STORY) */}
@@ -823,7 +941,16 @@ export function SundaVibesClientApp({
           <div className={styles.storyTimeline}>
             {invitation.story && invitation.story.length > 0 ? (
               invitation.story.map((st, i) => (
-                <div key={i} className={`${styles.svReveal} ${styles.storyCard}`}>
+                <div
+                  key={i}
+                  className={`${
+                    isUltraSlow
+                      ? i % 2 === 0
+                        ? styles.svRevealLeft
+                        : styles.svRevealRight
+                      : styles.svReveal
+                  } ${styles.storyCard}`}
+                >
                   <div className={styles.storyNodeDot}></div>
                   <div className={styles.storyYearBadge}>{st.year}</div>
                   <h3 className={styles.storyTitle}>{st.title}</h3>
@@ -870,38 +997,40 @@ export function SundaVibesClientApp({
         </section>
 
         {/* SECTION 7: GALERI FOTO & LIGHTBOX */}
-        <section id="galeri" className={styles.gallerySection}>
-          <h2 className={`${styles.svReveal} ${styles.sectionTitleScript}`}>
-            Galeri Kenangan
-          </h2>
-          <div className={`${styles.svReveal} ${styles.sectionSubtitle}`}>
-            Momen Bahagia
-          </div>
+        {!hideGallery && galleryPaths.length > 0 && (
+          <section id="galeri" className={styles.gallerySection}>
+            <h2 className={`${styles.svReveal} ${styles.sectionTitleScript}`}>
+              Galeri Kenangan
+            </h2>
+            <div className={`${styles.svReveal} ${styles.sectionSubtitle}`}>
+              Momen Bahagia
+            </div>
 
-          <div className={`${styles.svReveal} ${styles.galleryQuote}`}>
-            &ldquo;Dalam setiap langkah dan waktu, selalu kamu.&rdquo;
-          </div>
+            <div className={`${styles.svReveal} ${styles.galleryQuote}`}>
+              &ldquo;Dalam setiap langkah dan waktu, selalu kamu.&rdquo;
+            </div>
 
-          <div className={`${styles.svReveal} ${styles.galleryGrid}`}>
-            {galleryPaths.map((path, idx) => (
-              <div
-                key={idx}
-                className={styles.galleryItem}
-                onClick={() => setLightboxIndex(idx)}
-              >
-                <Image
-                  src={path}
-                  alt={`Galeri ${idx + 1}`}
-                  fill
-                  className={styles.galleryItemImg}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
+            <div className={`${styles.svReveal} ${styles.galleryGrid}`}>
+              {galleryPaths.map((path, idx) => (
+                <div
+                  key={idx}
+                  className={styles.galleryItem}
+                  onClick={() => setLightboxIndex(idx)}
+                >
+                  <Image
+                    src={path}
+                    alt={`Galeri ${idx + 1}`}
+                    fill
+                    className={styles.galleryItemImg}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* LIGHTBOX MODAL */}
-        {lightboxIndex !== null && (
+        {!hideGallery && lightboxIndex !== null && galleryPaths[lightboxIndex] && (
           <div
             className={styles.lightboxModal}
             onClick={() => setLightboxIndex(null)}
@@ -958,10 +1087,6 @@ export function SundaVibesClientApp({
 
         {/* SECTION 8: WEDDING GIFT (TANDA KASIH & AMPLOP DIGITAL) */}
         {(() => {
-          const isSundaDemo = invitation.slug === "sunda-vibes";
-          const hideGift = Boolean(
-            invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift,
-          );
           const rawAccounts = invitation.gift_info?.accounts;
           const configuredAccounts =
             Array.isArray(rawAccounts) && rawAccounts.length > 0
@@ -989,12 +1114,19 @@ export function SundaVibesClientApp({
                       { bank: "BANK MANDIRI", account_number: "1320024981120", account_name: "Dita Maharani Putri" },
                     ]
                   : [];
+          const recipientName =
+            typeof invitation.gift_info?.recipient_name === "string"
+              ? invitation.gift_info.recipient_name.trim()
+              : "";
           const shippingAddress =
             invitation.gift_info?.shipping_address !== undefined
               ? invitation.gift_info.shipping_address.trim()
               : isSundaDemo
                 ? "Kediaman Mempelai Wanita, Jl. Cisurupan No. 28, RT 02 / RW 05, Cisurupan, Garut / Bandung. Penerima: Dita Maharani Putri (0812-3456-7890)."
                 : "";
+          const copyShippingText = recipientName
+            ? `Penerima: ${recipientName}, Alamat: ${shippingAddress}`
+            : shippingAddress;
 
           if (hideGift || (configuredAccounts.length === 0 && !shippingAddress)) {
             return null;
@@ -1019,7 +1151,13 @@ export function SundaVibesClientApp({
                 return (
                   <div
                     key={`${acc.bank}-${acc.account_number}-${idx}`}
-                    className={`${styles.svReveal} ${styles.bankAtmCard}`}
+                    className={`${
+                      isUltraSlow
+                        ? idx % 2 === 0
+                          ? styles.svRevealLeft
+                          : styles.svRevealRight
+                        : styles.svReveal
+                    } ${styles.bankAtmCard}`}
                     style={idx % 2 === 1 ? { background: "linear-gradient(135deg, #7A5436 0%, #4D3320 100%)" } : undefined}
                   >
                     <div className={styles.bankHeaderRow}>
@@ -1029,6 +1167,7 @@ export function SundaVibesClientApp({
                           alt="BCA"
                           width={70}
                           height={26}
+                          data-photo-exclude="true"
                           className={styles.bankLogoImg}
                         />
                       ) : (
@@ -1041,6 +1180,7 @@ export function SundaVibesClientApp({
                         alt="Chip SIM"
                         width={36}
                         height={28}
+                        data-photo-exclude="true"
                         className={styles.bankChipImg}
                       />
                     </div>
@@ -1073,17 +1213,17 @@ export function SundaVibesClientApp({
 
               {shippingAddress && (
                 <div className={`${styles.svReveal} ${styles.dressCodeCard}`} style={{ textAlign: "left" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
-                    <Image
-                      src={resolveMediaUrl("/media/sunda-vibes/decor/gift-icon.webp")}
-                      alt="Kado Fisik"
-                      width={24}
-                      height={24}
-                    />
+                  <div className={styles.giftPhysicalHeader}>
+                    <span className={styles.giftPhysicalIcon} aria-hidden="true">
+                      <SundaIcon name="hadiah" />
+                    </span>
                     <div className={styles.dressCodeTitle} style={{ margin: 0 }}>
                       Kirim Kado Fisik
                     </div>
                   </div>
+                  {recipientName && (
+                    <div className={styles.giftRecipient}>Penerima: {recipientName}</div>
+                  )}
                   <p className={styles.dressCodeDesc} style={{ marginBottom: "0.8rem" }}>
                     {isSundaDemo ? `Alamat Pengiriman: ${shippingAddress}` : shippingAddress}
                   </p>
@@ -1091,7 +1231,7 @@ export function SundaVibesClientApp({
                     type="button"
                     className={styles.btnCopyAccount}
                     style={{ background: "var(--sv-bronze)", color: "#FFFFFF" }}
-                    onClick={() => copyToClipboard(shippingAddress, "alamat-kado")}
+                    onClick={() => copyToClipboard(copyShippingText, "alamat-kado")}
                   >
                     <span>Salin Alamat Kado</span>
                   </button>
@@ -1234,28 +1374,79 @@ export function SundaVibesClientApp({
             alt="Siger Sunda"
             width={80}
             height={75}
+            data-photo-exclude="true"
             className={`${styles.svRevealScale} ${styles.closingSiger}`}
           />
 
-          <h2 className={`${styles.svReveal} ${styles.closingTitle}`}>
+          <h2 className={`${styles.svReveal} ${isUltraSlow ? styles.svSlowD1 : ""} ${styles.closingTitle}`}>
             Terima Kasih
           </h2>
 
-          <p className={`${styles.svReveal} ${styles.closingText}`}>
+          <p className={`${styles.svReveal} ${isUltraSlow ? styles.svSlowD2 : ""} ${styles.closingText}`}>
             {invitation.closing_text ||
               "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu kepada kedua mempelai. Terima kasih atas perhatian dan doa baik yang diberikan."}
           </p>
 
-          <div className={`${styles.svReveal} ${styles.closingCoupleSign}`}>
-            {invitation.bride_short_name} &amp; {invitation.groom_short_name}
+          {closingPrayer && (
+            <p className={`${styles.svReveal} ${isUltraSlow ? styles.svSlowD3 : ""} ${styles.closingPrayer}`}>
+              &ldquo;{closingPrayer}&rdquo;
+            </p>
+          )}
+
+          <div className={`${isUltraSlow ? `${styles.svRevealScale} ${styles.svSlowD3}` : styles.svReveal} ${styles.closingCoupleSign}`}>
+            {firstShortName} &amp; {secondShortName}
           </div>
 
-          <div className={`${styles.svReveal} ${styles.closingFamilies}`}>
-            Keluarga Besar Bpk. Bambang Wijaya &amp; Bpk. Hendra Kusuma
-          </div>
+          {closingFamilies && (
+            <div className={`${styles.svReveal} ${styles.closingFamilies}`}>
+              {closingFamilies}
+            </div>
+          )}
 
-          <div className={styles.watermarkBrand}>
-            Dibuat dengan ❤️ oleh {BRAND.name}
+          <div className={`${styles.svReveal} ${isUltraSlow ? styles.svSlowD4 : ""} ${styles.watermarkBrand}`}>
+            <span className={styles.watermarkLabel}>Dibuat oleh</span>
+            <a
+              href={BRAND.websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.watermarkLogoLink}
+              aria-label={BRAND.name}
+            >
+              <Image
+                src={BRAND.logoPath}
+                alt={BRAND.name}
+                width={380}
+                height={140}
+                data-photo-exclude="true"
+                className={styles.watermarkLogoImg}
+              />
+            </a>
+            <div className={styles.watermarkSocials}>
+              <a
+                href={BRAND.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.watermarkSocialBtn}
+                title="Instagram InDif Digital"
+                aria-label="Instagram InDif Digital"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                </svg>
+              </a>
+              <a
+                href={BRAND.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.watermarkSocialBtn}
+                title="TikTok InDif Digital"
+                aria-label="TikTok InDif Digital"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 3 15.68 6.34 6.34 0 0 0 9.34 22a6.33 6.33 0 0 0 6.34-6.32V8.75a8.28 8.28 0 0 0 4.81 1.52V6.8a4.84 4.84 0 0 1-.9-.11z" />
+                </svg>
+              </a>
+            </div>
           </div>
         </section>
       </div>
@@ -1279,7 +1470,7 @@ export function SundaVibesClientApp({
           </button>
 
           <nav className={styles.floatingBottomNav} aria-label="Navigasi Undangan">
-            {NAV_ITEMS.map(({ id, label }) => (
+            {visibleNavItems.map(({ id, label }) => (
               <button
                 key={id}
                 type="button"

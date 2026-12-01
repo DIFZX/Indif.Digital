@@ -103,6 +103,7 @@
   min-height: 100vh;
   margin: 0 auto;
   position: relative;
+  overflow-x: clip;
   background-color: var(--sv-cream);
   background-image: var(--sv-bg-image, url('/media/sunda-vibes/bg.webp'));
   background-size: 100% auto;
@@ -170,6 +171,115 @@
 .delay400 { transition-delay: 0.4s !important; }
 
 /* ====================================================
+   ULTRA-SLOW CINEMATIC PACE (MATCHING TANIA & IDIL 3S EASE)
+   ==================================================== */
+.paceUltraSlow .svReveal {
+  opacity: 0;
+  transform: translate3d(0, 42px, 0) scale(0.95);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+}
+
+.paceUltraSlow .svRevealLeft {
+  opacity: 0;
+  transform: translate3d(-48px, 0, 0) scale(0.95);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+}
+
+.paceUltraSlow .svRevealRight {
+  opacity: 0;
+  transform: translate3d(48px, 0, 0) scale(0.95);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+}
+
+.paceUltraSlow .svRevealScale {
+  opacity: 0;
+  transform: scale(0.84);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+}
+
+.paceUltraSlow .svReveal.svInView,
+.paceUltraSlow .svRevealLeft.svInView,
+.paceUltraSlow .svRevealRight.svInView,
+.paceUltraSlow .svRevealScale.svInView {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--sv-anim-delay, 160ms),
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--sv-anim-delay, 160ms);
+}
+
+.paceUltraSlow .svSlowD1 { --sv-anim-delay: 180ms; }
+.paceUltraSlow .svSlowD2 { --sv-anim-delay: 460ms; }
+.paceUltraSlow .svSlowD3 { --sv-anim-delay: 760ms; }
+.paceUltraSlow .svSlowD4 { --sv-anim-delay: 1060ms; }
+
+.paceUltraSlow .coverModal {
+  transition: opacity 1050ms cubic-bezier(0.22, 1, 0.36, 1), visibility 1050ms ease;
+}
+
+.paceUltraSlow .coverModal.closing {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.paceUltraSlow .coverSigerWrap,
+.paceUltraSlow .closingSiger {
+  animation-duration: 6.5s;
+}
+
+.paceUltraSlow .btnOpenInvitation {
+  animation-duration: 4.6s;
+}
+
+.paceUltraSlow .heroVideoContent {
+  transform: translate3d(0, 24px, 0) scale(0.95);
+  transition:
+    opacity 2800ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 3000ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 2800ms;
+}
+
+.paceUltraSlow .heroVideoContentVisible {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.paceUltraSlow .heroScrollCue {
+  transition:
+    opacity 2200ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 2400ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 2200ms;
+}
+
+.paceUltraSlow .heroScrollCueVisible {
+  transition-delay: 0.9s;
+}
+
+.paceUltraSlow .heroScrollCue svg {
+  animation-duration: 3.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paceUltraSlow .svReveal,
+  .paceUltraSlow .svRevealLeft,
+  .paceUltraSlow .svRevealRight,
+  .paceUltraSlow .svRevealScale,
+  .paceUltraSlow .svReveal.svInView,
+  .paceUltraSlow .svRevealLeft.svInView,
+  .paceUltraSlow .svRevealRight.svInView,
+  .paceUltraSlow .svRevealScale.svInView,
+  .paceUltraSlow .coverModal,
+  .paceUltraSlow .heroVideoContent,
+  .paceUltraSlow .heroScrollCue {
+    transition: none;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ====================================================
    COVER SCREEN MODAL (BEFORE OPENING)
    ==================================================== */
 .coverModal {
@@ -207,6 +317,20 @@
   padding: 2.2rem 1.25rem 2.5rem;
   box-sizing: border-box;
   text-align: center;
+}
+
+.coverInnerNoPhoto {
+  justify-content: center;
+  gap: 2.1rem;
+  padding: 3rem 1.5rem;
+}
+
+.coverNoPhotoDivider {
+  width: 84px;
+  height: 1.5px;
+  margin: 0.75rem auto 0;
+  background: linear-gradient(90deg, transparent 0%, var(--sv-bronze) 50%, transparent 100%);
+  opacity: 0.75;
 }
 
 .coverSigerWrap {
@@ -608,6 +732,42 @@
   align-items: center;
 }
 
+.coupleCardBorderless {
+  background: var(--sv-cream-glass);
+  padding-top: 1.75rem;
+}
+
+.coupleAvatarWrap {
+  position: relative;
+  width: 100%;
+  max-width: 248px;
+  height: 272px;
+  margin: 0 auto 0.9rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.coupleAvatarImg {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.6s ease;
+}
+
+.coupleCard:hover .coupleAvatarImg {
+  transform: scale(1.03);
+}
+
 .couplePhotoFrame {
   position: relative;
   width: 190px;
@@ -862,6 +1022,39 @@
   font-size: 0.76rem;
   color: var(--sv-muted);
   line-height: 1.6;
+}
+
+.giftPhysicalHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.7rem;
+}
+
+.giftPhysicalIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(168, 123, 87, 0.12);
+  border: 1px solid var(--sv-gold-border);
+  color: var(--sv-bronze-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.giftPhysicalIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.giftRecipient {
+  font-family: var(--font-sv-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sv-bronze-dark);
+  margin-bottom: 0.25rem;
 }
 
 /* ====================================================
@@ -1487,7 +1680,7 @@
    CLOSING SECTION (HATUR NUHUN)
    ==================================================== */
 .closingSection {
-  padding: 4rem 1.5rem 5rem;
+  padding: 4rem 1.5rem calc(11.5rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
   position: relative;
 }
@@ -1514,10 +1707,20 @@
   font-size: 0.82rem;
   line-height: 1.8;
   color: #4b3d33;
-  margin-bottom: 2rem;
+  margin-bottom: 1.6rem;
   max-width: 380px;
   margin-left: auto;
   margin-right: auto;
+}
+
+.closingPrayer {
+  font-family: var(--font-sv-serif);
+  font-size: 0.94rem;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--sv-bronze-dark);
+  margin: 0 auto 2rem;
+  max-width: 360px;
 }
 
 .closingCoupleSign {
@@ -1535,13 +1738,78 @@
 }
 
 .watermarkBrand {
+  margin: 2.75rem auto 0;
+  padding-top: 1.5rem;
+  max-width: 280px;
+  border-top: 1px solid rgba(168, 123, 87, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.watermarkLabel {
   font-family: var(--font-sv-sans);
-  font-size: 0.7rem;
-  letter-spacing: 0.15em;
-  color: var(--sv-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  margin-top: 3rem;
-  opacity: 0.75;
+  color: #5e4738;
+}
+
+.watermarkLogoLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(255, 250, 245, 0.78);
+  border: 1px solid rgba(168, 123, 87, 0.24);
+  box-shadow: 0 4px 14px rgba(122, 84, 54, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.watermarkLogoLink:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(122, 84, 54, 0.14);
+}
+
+.watermarkLogoImg {
+  height: 30px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.watermarkSocials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.15rem;
+}
+
+.watermarkSocialBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 250, 245, 0.9);
+  border: 1px solid var(--sv-gold-border);
+  color: var(--sv-bronze-dark);
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(122, 84, 54, 0.08);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.watermarkSocialBtn:hover {
+  background: var(--sv-bronze);
+  border-color: var(--sv-bronze);
+  color: #FFFFFF;
+  transform: translateY(-1px);
 }
 
 /* ====================================================

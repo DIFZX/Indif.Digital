@@ -73,7 +73,7 @@ select
   src.closing_text, src.closing_greeting
 from public.invitations src
 cross join public.templates t
-where src.slug = 'mustard-black' and t.slug = 'royale-bugis'
+where src.slug = 'majestic-minang' and t.slug = 'royale-bugis'
 on conflict (slug) do nothing;
 
 -- 3. Provision isolated Client RSVP Dashboard access token

@@ -647,29 +647,64 @@
   color: var(--rb-emerald);
 }
 
+@keyframes rbScrollCueFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.58;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
 .scrollCue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px 2px;
+  text-decoration: none;
+  color: var(--rb-burgundy);
+  cursor: pointer;
+  transition: opacity 220ms ease;
+}
+
+.scrollCueLabel {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.scrollCueArrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  text-decoration: none;
-  color: var(--rb-burgundy);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 160ms ease;
+  color: var(--rb-gold-deep, var(--rb-burgundy));
+  animation: rbScrollCueFloat 2.4s ease-in-out infinite;
 }
 
 .scrollCue:hover {
-  transform: translateY(2px);
+  opacity: 0.85;
 }
 
 .scrollCue:focus-visible {
   outline: 2px solid var(--rb-burgundy);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollCueArrow {
+    animation: none;
+    opacity: 0.9;
+  }
 }
 
 /* ─── SHARED SECTION ARCHITECTURE ─── */

@@ -757,9 +757,19 @@ export function RoyaleBugisInvitationView({
                 </h2>
                 <span className={styles.heroRule} aria-hidden="true" />
                 <p className={styles.heroDate}>{numericDate}</p>
-                <a className={styles.scrollCue} href="#kutipan">
-                  <span>Gulir ke bawah</span>
-                  <BugisIcon name="arrowDown" size={14} />
+                <a className={styles.scrollCue} href="#kutipan" aria-label="Gulir ke bawah ke bagian kutipan">
+                  <span className={styles.scrollCueLabel}>Gulir ke bawah</span>
+                  <span className={styles.scrollCueArrow} aria-hidden="true">
+                    <svg width="16" height="20" viewBox="0 0 18 22" fill="none">
+                      <path
+                        d="M9 2v16M3.5 12.5 9 18l5.5-5.5"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
                 </a>
               </div>
               <div className={styles.heroBottomBlend} aria-hidden="true" />
