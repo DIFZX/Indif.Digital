@@ -347,12 +347,20 @@ test("HMAC session token, postMessage protocol schemas, and 18-template compatib
     false,
   );
 
-  // Every single registered catalog template (17) + custom variant (majestic-minang-slide) is in TEMPLATE_PHOTO_EDITOR_MATRIX
+  // Every single registered catalog template (18) + custom variant (majestic-minang-slide) is in TEMPLATE_PHOTO_EDITOR_MATRIX
   for (const slug of caps.REGISTERED_TEMPLATE_SLUGS) {
     assert.ok(registry.TEMPLATE_PHOTO_EDITOR_MATRIX[slug], `Missing matrix spec for ${slug}`);
   }
   assert.ok(registry.TEMPLATE_PHOTO_EDITOR_MATRIX["majestic-minang-slide"]);
-  assert.equal(Object.keys(registry.TEMPLATE_PHOTO_EDITOR_MATRIX).length, 18);
+  assert.equal(Object.keys(registry.TEMPLATE_PHOTO_EDITOR_MATRIX).length, 19);
+
+  // Royale Bugis supports Mode A + Mode B on bride_photo/groom_photo and locks cover & gallery::*
+  const rbSpec = registry.resolveTemplatePhotoEditorSpec("royale-bugis", {});
+  assert.equal(rbSpec.supportLevel, "full_mode_a_and_b");
+  assert.equal(registry.doesSlotSupportModeB(rbSpec, "bride_photo"), true);
+  assert.equal(registry.doesSlotSupportModeB(rbSpec, "groom_photo"), true);
+  assert.equal(registry.doesSlotSupportModeB(rbSpec, "cover"), false);
+  assert.equal(registry.doesSlotSupportModeB(rbSpec, "gallery::photos/a.webp"), false);
 
   // Mode B safety rules: enabled on Blue Garden V2 bride_photo, locked on gallery::* and Netflix/Pixel
   const bgv2Spec = registry.resolveTemplatePhotoEditorSpec("blue-garden-v2", {});

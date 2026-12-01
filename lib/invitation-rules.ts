@@ -67,6 +67,7 @@ export const CATALOG_DEMO_SLUGS = [
   "terracotta-warmth",
   "jade-pavilion",
   "majestic-minang",
+  "royale-bugis",
   "intan-dan-difa",
   "dita-dan-fajar",
 ] as const;

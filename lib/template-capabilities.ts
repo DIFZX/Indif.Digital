@@ -663,6 +663,63 @@ export const TEMPLATE_CAPABILITIES: Record<string, TemplateCapability> = {
     "/media/majestic-minang/minang-baralek-gadang.mp3",
     { hasProfile: false },
   ),
+
+  "royale-bugis": {
+    slug: "royale-bugis",
+    displayName: "Royale Bugis",
+    category: "spesial",
+    engineFamily: "cultural-special",
+    mediaSlots: {
+      cover: true,
+      profile: false,
+      bridePhoto: true,
+      groomPhoto: true,
+      storyImage: false,
+      gallery: { enabled: true, recommendedMin: 4, recommendedMax: 12 },
+      music: {
+        enabled: true,
+        defaultPath: "r2://templates/royale-bugis/audio/indo-logo-royal-bugis-0a022bbc.mp3",
+      },
+      openingVideo: {
+        supported: true,
+        defaultPath: "r2://templates/royale-bugis/video/opening-web-720p-a432ca08.mp4",
+        allowCustomOverride: true,
+      },
+    },
+    sections: {
+      couple: true,
+      quote: true,
+      story: true,
+      events: true,
+      gallery: true,
+      gift: true,
+      rsvp: true,
+      closing: true,
+      vendors: false,
+      liveStream: false,
+    },
+    features: {
+      multiBankAccounts: true,
+      shippingGiftAddress: true,
+      coupleInstagram: true,
+      dualEventVenues: true,
+      customEventLabels: true,
+      coupleOrderSwitch: false,
+      photoFocalPositions: true,
+      hideCoverPhotoOption: false,
+      portraitNamesOnlyOption: false,
+      galleryLayoutVariants: false,
+      interactivePixelWorld: false,
+      storyAsEpisodes: false,
+    },
+    overrideFields: [
+      ...INSTAGRAM_FIELDS,
+      ...DUAL_VENUE_FIELDS,
+      { key: "reception_label", label: "Label Acara Kedua", kind: "text", placeholder: "Resepsi Pernikahan" },
+      { key: "cover_photo_position", label: "Posisi Fokus Foto Desktop Showcase", kind: "text", placeholder: "50% 35%" },
+      OPENING_VIDEO_FIELD,
+    ],
+  },
 };
 
 /**

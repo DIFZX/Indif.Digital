@@ -531,6 +531,22 @@ export const blueGardenV2DemoInvitation: Invitation = {
   },
 };
 
+export const royaleBugisDemoInvitation: Invitation = {
+  ...mustardBlackDemoInvitation,
+  id: "00000000-0000-0000-0000-000000000118",
+  slug: "royale-bugis",
+  music_path: "r2://templates/royale-bugis/audio/indo-logo-royal-bugis-0a022bbc.mp3",
+  theme_overrides: {
+    og_image_path: "r2://templates/royale-bugis/photos/og-share-dita-fajar-f529a901.jpg",
+  },
+  template: {
+    id: "00000000-0000-0000-0000-000000000018",
+    slug: "royale-bugis",
+    name: "Royale Bugis",
+    theme: { primary: "#0D3829", accent: "#B3842B", background: "#FAF3E5", deep: "#0E3D2E" },
+  },
+};
+
 export const legacyIntanDifaDemoInvitation: Invitation = {
   ...demoInvitation,
   slug: "intan-dan-difa",
@@ -559,6 +575,7 @@ export const demoInvitations = [
   jadePavilionDemoInvitation,
   majesticMinangDemoInvitation,
   blueGardenV2DemoInvitation,
+  royaleBugisDemoInvitation,
   legacyIntanDifaDemoInvitation,
   ditaDanFajarDemoInvitation,
 ];

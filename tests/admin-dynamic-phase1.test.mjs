@@ -448,9 +448,20 @@ test("Expired invitations block new RSVPs, greetings, and views while active/lif
   );
 });
 
-test("Template Capability Registry covers all 17 templates with distinct adaptive structures", async () => {
+test("Template Capability Registry covers all 18 templates with distinct adaptive structures", async () => {
   const caps = await loadTs("lib/template-capabilities.ts", { "@/lib/catalog-settings": {} });
-  assert.equal(caps.REGISTERED_TEMPLATE_SLUGS.length, 17);
+  assert.equal(caps.REGISTERED_TEMPLATE_SLUGS.length, 18);
+
+  // Royale Bugis is r2-native cultural special with opening video, Bugis music, dual venues, multi-bank & shipping gift
+  const rb = caps.getTemplateCapabilities("royale-bugis");
+  assert.equal(rb.category, "spesial");
+  assert.equal(rb.engineFamily, "cultural-special");
+  assert.equal(rb.mediaSlots.openingVideo.supported, true);
+  assert.ok(String(rb.mediaSlots.openingVideo.defaultPath).startsWith("r2://templates/royale-bugis/"));
+  assert.ok(String(rb.mediaSlots.music.defaultPath).startsWith("r2://templates/royale-bugis/"));
+  assert.equal(rb.features.dualEventVenues, true);
+  assert.equal(rb.features.multiBankAccounts, true);
+  assert.equal(rb.features.shippingGiftAddress, true);
 
   // Pixel template has interactive world and omits profile_path, story_image, opening_video
   const pixel = caps.getTemplateCapabilities("adventure-wedding-pixel");
@@ -483,6 +494,7 @@ test("Invitation business rules enforce reserved slugs, R2 URIs, expiry states, 
   assert.equal(rules.validateNewInvitationSlug("rina-dan-budi").valid, true);
   assert.equal(rules.validateNewInvitationSlug("admin").valid, false);
   assert.equal(rules.validateNewInvitationSlug("blue-garden-v2").valid, false);
+  assert.equal(rules.validateNewInvitationSlug("royale-bugis").valid, false);
   assert.equal(rules.validateNewInvitationSlug("putri-dan-al").valid, false);
   assert.equal(rules.validateNewInvitationSlug("Rina & Budi").valid, false);
 

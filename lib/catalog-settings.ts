@@ -64,6 +64,14 @@ export function getTemplateThumbnail(slug: string, fallbackPath: string | null) 
     "jade-pavilion": "/media/mockups/mockup-jade-pavilion.webp",
     "majestic-minang": "/media/mockups/mockup-majestic-minang.webp",
     "blue-garden-v2": "/media/mockups/mockup-blue-garden-v2.webp",
+    "royale-bugis": "r2://templates/royale-bugis/photos/mockup-royale-bugis-45ef894e.webp",
   };
   return resolveMediaUrl(mockups[slug] || fallbackPath || "/media/elegant/gallery-couple-v2.png");
+}
+
+export function getTemplateScreen(slug: string) {
+  const screens: Record<string, string> = {
+    "royale-bugis": "r2://templates/royale-bugis/photos/screen-royale-bugis-695419ae.webp",
+  };
+  return resolveMediaUrl(screens[slug] || `/media/screens/${slug}.webp`);
 }

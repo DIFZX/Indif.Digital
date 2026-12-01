@@ -1,0 +1,136 @@
+{
+  "contract": {
+    "slug": "royale-bugis",
+    "name": "Royale Bugis",
+    "version": "1.0.0",
+    "category": "spesial",
+    "rendererKey": "RoyaleBugisInvitationView",
+    "rendererPath": "components/templates/royale-bugis/royale-bugis-invitation.tsx",
+    "layoutType": "scroll",
+    "visibility": "public_catalog",
+    "batch": 3,
+    "editableFields": {
+      "required": [
+        "bride_name",
+        "bride_short_name",
+        "groom_name",
+        "groom_short_name",
+        "event_date",
+        "ceremony_time",
+        "venue_name",
+        "venue_address",
+        "cover_path"
+      ],
+      "optional": [
+        "bride_parents",
+        "groom_parents",
+        "bride_photo_path",
+        "groom_photo_path",
+        "reception_time",
+        "maps_url",
+        "opening_text",
+        "quote_text",
+        "quote_source",
+        "story",
+        "gallery_paths",
+        "music_path",
+        "gift_info",
+        "closing_text",
+        "closing_greeting",
+        "theme_overrides.og_image_path",
+        "theme_overrides.photo_transforms"
+      ],
+      "overrideKeys": [
+        "og_image_path",
+        "photo_transforms",
+        "bride_instagram",
+        "groom_instagram",
+        "ceremony_label",
+        "reception_venue_name",
+        "reception_venue_address",
+        "reception_maps_url",
+        "reception_label",
+        "cover_photo_position",
+        "opening_video_path"
+      ]
+    },
+    "defaultConfig": {
+      "defaultCoverPath": "/media/sunda-vibes/1.jpg",
+      "defaultMusicPath": "r2://templates/royale-bugis/audio/indo-logo-royal-bugis-0a022bbc.mp3",
+      "defaultOpeningVideoPath": "r2://templates/royale-bugis/video/opening-web-720p-a432ca08.mp4",
+      "defaultTheme": {
+        "primary": "#0d3829",
+        "accent": "#b3842b",
+        "background": "#faf3e5"
+      },
+      "previewPath": "/royale-bugis?to=Tamu%20Undangan",
+      "thumbnailPath": "r2://templates/royale-bugis/photos/mockup-royale-bugis-45ef894e.webp"
+    },
+    "photoSlots": {
+      "namedSlots": [
+        "cover",
+        "bride_photo",
+        "groom_photo"
+      ],
+      "gallery": {
+        "enabled": true,
+        "stableIdentityMode": "canonical_asset_token",
+        "recommendedMin": 4,
+        "recommendedMax": 12
+      }
+    },
+    "photoEditor": {
+      "modeASupported": true,
+      "modeBAllowedSlots": [
+        "bride_photo",
+        "groom_photo"
+      ],
+      "frameEditingRestrictions": "Foto desktop showcase (cover) dan grid galeri 4:5 dikunci pada Mode A agar proporsi bingkai tetap presisi.",
+      "excludedDecorativeElements": "Tirai Sengkang, Bola Ugi Palace, Kapal Phinisi, Payung Kerajaan, pohon cempaka emas, ronce melati, bingkai lengkung Timpa Laja, dan ornamen bunga sudut dikecualikan.",
+      "slideNavigationSupported": false
+    },
+    "mediaSupport": {
+      "audio": true,
+      "video": true,
+      "r2OnlyForNewAssets": true
+    },
+    "featureSupport": {
+      "rsvp": true,
+      "weddingGift": true,
+      "maps": true,
+      "openGraph": true,
+      "guestPersonalization": true,
+      "expiryControl": true,
+      "draftPublishRollback": true,
+      "whatsappShare": true
+    },
+    "assetManifest": {
+      "storageMode": "r2_native",
+      "r2Prefix": "templates/royale-bugis/",
+      "localProtectedPaths": []
+    },
+    "testFixture": {
+      "sampleSlug": "qa-test-royale-bugis",
+      "coupleLabel": "Dita & Fajar",
+      "gallerySampleCount": 5,
+      "supportsMobileTouch": true
+    }
+  },
+  "demoData": {
+    "slug": "royale-bugis",
+    "bride_name": "Dita Maharani Putri",
+    "bride_short_name": "Dita",
+    "groom_name": "Fajar Sidik",
+    "groom_short_name": "Fajar",
+    "event_date": "2026-12-12",
+    "venue_name": "Waroeng Djoglo Grand Ballroom",
+    "gift_info": {
+      "bank": "BCA",
+      "account_number": "7125091428",
+      "account_name": "Fajar Sidik"
+    },
+    "theme_overrides": {
+      "og_image_path": "r2://templates/royale-bugis/photos/og-share-dita-fajar-f529a901.jpg"
+    }
+  }
+}

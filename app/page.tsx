@@ -230,6 +230,18 @@ const fallbackTemplates: CatalogTemplate[] = [
     promo_price: 80000,
     sort_order: 17,
   },
+  {
+    id: "00000000-0000-0000-0000-000000000018",
+    slug: "royale-bugis",
+    name: "Royale Bugis",
+    description: "Template adat Bugis Makassar mewah bernuansa hijau zamrud Sengkang, merah marun bangsawan & emas Timpa Laja dengan video opening Bola Ugi, kapal Phinisi, payung kerajaan, lagu Indo Logo, dan fitur RSVP lengkap.",
+    thumbnail_path: "r2://templates/royale-bugis/photos/mockup-royale-bugis-45ef894e.webp",
+    preview_path: "/royale-bugis?to=Tamu%20Undangan",
+    category: "spesial",
+    price: 120000,
+    promo_price: 80000,
+    sort_order: 18,
+  },
 ];
 
 const whatsappUrl = "https://wa.me/6281776396965";

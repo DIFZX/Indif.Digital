@@ -24,6 +24,7 @@ import { JadePavilionInvitationView } from "@/components/templates/jade-pavilion
 import { MajesticMinangInvitationView } from "@/components/templates/majestic-minang/majestic-minang-invitation";
 import { MajesticMinangSlideInvitationView } from "@/components/templates/majestic-minang-slide/majestic-minang-slide-invitation";
 import { BlueGardenV2InvitationView } from "@/components/templates/blue-garden-v2/blue-garden-v2-invitation";
+import { RoyaleBugisInvitationView } from "@/components/templates/royale-bugis/royale-bugis-invitation";
 import { PhotoTransformApplier } from "@/components/photo-editor/photo-transform-applier";
 import { BRAND } from "@/lib/brand";
 import { formatCoupleNames, getInvitationEvents } from "@/lib/invitation-display";
@@ -420,6 +421,10 @@ function renderSelectedInvitationTemplate(props: InvitationViewProps) {
 
   if (props.invitation.template.slug === "blue-garden-v2") {
     return <BlueGardenV2InvitationView {...props} />;
+  }
+
+  if (props.invitation.template.slug === "royale-bugis") {
+    return <RoyaleBugisInvitationView {...props} />;
   }
 
   return <GreenyInvitationView {...props} />;

@@ -2,8 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
-import { getTemplateThumbnail } from "@/lib/catalog-settings";
-import { resolveMediaUrl } from "@/lib/media";
+import { getTemplateScreen } from "@/lib/catalog-settings";
 import styles from "./coverflow-showcase.module.css";
 
 export type ShowcaseTemplate = {
@@ -155,7 +154,7 @@ export function CoverflowShowcase({ templates, initialSlug = "sunda-vibes" }: Co
             const isLeft = offset < 0;
             const isRight = offset > 0;
 
-            const screenSrc = resolveMediaUrl(`/media/screens/${template.slug}.webp`);
+            const screenSrc = getTemplateScreen(template.slug);
 
             // Compute dynamic transform with drag offset
             const dragInfluence = isDragging ? dragOffset * 0.4 : 0;

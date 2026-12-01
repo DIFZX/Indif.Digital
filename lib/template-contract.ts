@@ -189,6 +189,7 @@ type ContractSeed = {
   r2Prefix: string;
   localProtectedPaths?: readonly string[];
   gallerySampleCount?: number;
+  thumbnailPath?: string;
 };
 
 function buildContractFromCapability(cap: TemplateCapability, seed: ContractSeed): TemplateContract {
@@ -224,7 +225,9 @@ function buildContractFromCapability(cap: TemplateCapability, seed: ContractSeed
       defaultOpeningVideoPath: cap.mediaSlots.openingVideo.defaultPath,
       defaultTheme: seed.defaultTheme,
       previewPath: isCustomPrivate ? null : `/${cap.slug}?to=Tamu%20Undangan`,
-      thumbnailPath: isCustomPrivate ? null : `/media/mockups/mockup-${cap.slug}.webp`,
+      thumbnailPath: isCustomPrivate
+        ? null
+        : (seed.thumbnailPath ?? `/media/mockups/mockup-${cap.slug}.webp`),
     },
     photoSlots: {
       namedSlots: [...seed.namedPhotoSlots],
@@ -584,6 +587,26 @@ const CONTRACT_SEEDS: readonly ContractSeed[] = [
     storageMode: "hybrid_shared_protected",
     r2Prefix: "templates/majestic-minang/",
     localProtectedPaths: ["/media/majestic-minang/web/"],
+  },
+  {
+    slug: "royale-bugis",
+    version: "1.0.0",
+    rendererKey: "RoyaleBugisInvitationView",
+    rendererPath: "components/templates/royale-bugis/royale-bugis-invitation.tsx",
+    layoutType: "scroll",
+    batch: 3,
+    defaultCoverPath: "/media/sunda-vibes/1.jpg",
+    defaultTheme: { primary: "#0d3829", accent: "#b3842b", background: "#faf3e5" },
+    namedPhotoSlots: ["cover", "bride_photo", "groom_photo"],
+    modeBAllowedSlots: ["bride_photo", "groom_photo"],
+    excludedDecorativeElements:
+      "Tirai Sengkang, Bola Ugi Palace, Kapal Phinisi, Payung Kerajaan, pohon cempaka emas, ronce melati, bingkai lengkung Timpa Laja, dan ornamen bunga sudut dikecualikan.",
+    frameEditingRestrictions:
+      "Foto desktop showcase (cover) dan grid galeri 4:5 dikunci pada Mode A agar proporsi bingkai tetap presisi.",
+    storageMode: "r2_native",
+    r2Prefix: "templates/royale-bugis/",
+    localProtectedPaths: [],
+    thumbnailPath: "r2://templates/royale-bugis/photos/mockup-royale-bugis-45ef894e.webp",
   },
 ];
 

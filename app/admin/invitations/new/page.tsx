@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 import { requireOwner } from "@/lib/admin-auth";
+import { REGISTERED_TEMPLATE_SLUGS } from "@/lib/template-capabilities";
 import { AdminIcon } from "../../admin-icons";
 import { AdminShell } from "../../admin-shell";
 import { NewInvitationWizard } from "./new-invitation-wizard";
@@ -46,7 +47,7 @@ export default async function AdminNewInvitationPage({
           <p className={styles.kicker}>Workspace / Pembuatan Undangan</p>
           <h1>Buat Undangan Dinamis Baru</h1>
           <p className={styles.pageSubtitle}>
-            Pilih pelanggan, tentukan dari 17 template InDif Digital, dan kunci custom slug unik sebelum masuk ke Visual Editor.
+            Pilih pelanggan, tentukan dari {REGISTERED_TEMPLATE_SLUGS.length} template InDif Digital, dan kunci custom slug unik sebelum masuk ke Visual Editor.
           </p>
         </div>
         <div className={styles.headerActions}>
