@@ -175,3 +175,20 @@ Eksekusi secara ketat sesuai urutan berikut **hanya setelah persetujuan final Ow
 ## 8. Rencana Terpisah: Cutover Putri & AL
 
 Cutover `putri-dan-al` ke Dynamic CMS **TIDAK** termasuk dalam rilis Admin Dashboard ini dan tetap terkunci permanen oleh `ALLOW_PUTRI_AL_PRODUCTION_CUTOVER` yang tidak diset serta trigger database. Jadwal cutover hanya dapat dibuka setelah Admin Dashboard stabil minimal 48 jam di production dengan persetujuan tertulis terpisah dari Owner.
+
+---
+
+## 9. Catatan Insiden `.vercelignore` (1 Desember 2026) & Gerbang Verifikasi Runtime Terisolasi
+
+### Kronologi & Akar Masalah
+1. **Deployment `dpl_AX1ow1z3Y96fbGyno6y9GCNRZFtH` (`a353898`, GAGAL BUILD)**: Aturan `/scripts/` pada `.vercelignore` menghapus `scripts/template-validate.mjs` dari payload Vercel sehingga hook `prebuild` (`node scripts/template-validate.mjs`) gagal. Diperbaiki dengan mengganti aturan menjadi `/scripts/*` dan `!/scripts/template-validate.mjs`.
+2. **Deployment `dpl_iTMxzMrQkne7NmQ7N34QLBAPgZex` (`b32927a`, READY namun ROLLBACK INSTANT)**: Build berhasil, namun Post-Deployment Smoke Test otomatis di Chromium langsung mendeteksi **19 error HTTP `404`** pada undangan pelanggan terkunci `/tania-dan-idil`. Vercel Instant Rollback langsung dijalankan dalam 3 detik kembali ke `dpl_BtCpMetNPCEnCisUovcnm2SX9bJJ` (`9c0e59a`) tanpa rollback database.
+3. **Akar Masalah**: Blok `# BEGIN:r2-migrated-exact-121` (`121` file, `40,13 MB`) di `.vercelignore` menghapus 20 file `/public/media/majestic-minang/web/*` dan `opening-web-720p.mp4` yang dipakai langsung oleh komponen terkunci `components/templates/majestic-minang-slide/` (tanpa `resolveMediaUrl()`), serta 16 file CSS statis `url("/media/...")` di 6 template katalog dan jalur fallback lokal `MEDIA_R2_DISABLED=true`. Pengujian `next build` saja di workspace lokal tidak mendeteksi error ini karena file di disk lokal tetap ada.
+
+### Perbaikan & Syarat Wajib Pra-Push Permanen
+1. Seluruh blok `# BEGIN:r2-migrated-exact-121` dihapus permanen dari `.vercelignore` (Opsi 2, disetujui Owner), sementara `/scripts/*` + `!/scripts/template-validate.mjs` dan aturan `FUTURE_R2_ONLY` untuk media/template baru tetap dipertahankan.
+2. Sebelum setiap `git push origin main` untuk rilis besar atau perubahan `.vercelignore`, wajib menjalankan **Simulasi Runtime Terisolasi Berbasis `.vercelignore`**:
+   - Salin source sesuai filter `.vercelignore` ke direktori terisolasi **di luar workspace repo** agar tidak ada file workspace yang bocor saat runtime.
+   - Jalankan `npm ci`, `npm run build`, dan `next start` dari direktori terisolasi tersebut.
+   - Jalankan pengujian Chromium penuh pada **seluruh 18 template & variant**, **seluruh 5 pelanggan terkunci** (termasuk seluruh slide `/tania-dan-idil`: opening video, dekorasi, galeri, musik, dan penutup), baik dalam **mode R2 aktif** maupun **mode fallback media lokal (`MEDIA_R2_DISABLED=true`)**, serta pengujian **Admin Dashboard & Visual Photo Editor** pada sandbox.
+   - Syarat lulus: `0` HTTP `404`, `0` media gagal muat (gambar, video, audio, font, CSS background, aset statis), dan `0` browser console/page error.

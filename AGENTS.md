@@ -77,5 +77,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - Custom private variant (`visibility: "custom_private"`, `publicCatalogListed: false`) tidak boleh dimasukkan ke katalog publik dan tidak boleh mengubah template dasar maupun pelanggan lain.
    - Sebelum menyatakan template baru siap, WAJIB lulus `npm run template:validate` (0 error) dan seluruh regression test. Template yang belum lulus kontrak dilarang dirilis ke production.
 
+11. **Larangan Mengecualikan Aset Runtime/CSS/Prebuild di `.vercelignore` & Wajib Uji Runtime Terisolasi (INSIDEN 1 DESEMBER 2026)**:
+   - **Akar Masalah Historis**:
+     1. Aturan `/scripts/` di `.vercelignore` sempat menghapus `scripts/template-validate.mjs` yang dibutuhkan hook `prebuild` di `package.json`, menyebabkan build Vercel gagal. Aturan wajib tetap `/scripts/*` + `!/scripts/template-validate.mjs`.
+     2. Blok `# BEGIN:r2-migrated-exact-121` di `.vercelignore` sempat mengecualikan 121 file `/public/media/...` dari payload Vercel, termasuk 20 aset lokal `/media/majestic-minang/web/*` milik klien terkunci `/tania-dan-idil` (yang dimuat tanpa `resolveMediaUrl()` oleh `components/templates/majestic-minang-slide/`) serta 16 file CSS statis `url("/media/...")` pada 6 template katalog. Akibatnya deployment `b32927a` memicu 19 error HTTP `404` pada `/tania-dan-idil` hingga harus dilakukan Vercel Instant Rollback ke `9c0e59a`.
+   - **Aturan Permanen Pencegahan**:
+     - **DILARANG** mengecualikan file tracked di `/public/media/` melalui `.vercelignore` (hanya folder raw lokal untracked seperti `/public/media/client/Andi & Fransiska/` dan `/public/media/client/Putri & AL/` yang boleh di-ignore). Aset lokal tetap diperlukan untuk komponen klien terkunci, CSS statis `url("/media/...")`, dan fallback darurat `MEDIA_R2_DISABLED=true`, sementara seluruh media template baru & pelanggan baru tetap WAJIB masuk Cloudflare R2 (`FUTURE_R2_ONLY`).
+     - **DILARANG** mengecualikan script yang dipakai `prebuild` / `build` di `package.json`.
+     - **WAJIB Uji Runtime Terisolasi Sebelum Push `.vercelignore` atau Rilis Besar**: Pengujian `next build` saja di workspace lokal TIDAK cukup karena file yang di-ignore `.vercelignore` masih ada di disk lokal. Wajib salin payload terfilter ke direktori terisolasi di luar workspace -> jalankan `npm ci`, `npm run build`, dan `next start` dari direktori terfilter -> verifikasi seluruh template, seluruh 5 pelanggan terkunci, serta seluruh media (gambar, video, audio, CSS background, font) di Chromium dengan hasil `0` HTTP `404` dan `0` browser error.
+
 
 

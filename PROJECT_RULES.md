@@ -304,4 +304,24 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
    - Seluruh aturan pada Bagian 9 (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, dan `tania-dan-idil`) tetap terkunci penuh dan divalidasi otomatis oleh `npm run template:validate`.
 
 ---
+
+## 15. Kebijakan `.vercelignore` & Uji Runtime Payload Terisolasi (Pelajaran Insiden 1 Desember 2026)
+
+> [!CAUTION]
+> **JANGAN PERNAH mengecualikan aset runtime `/public/media/` tracked atau script `prebuild` di `.vercelignore`!**
+
+### Akar Masalah Insiden Rilis 1 Desember 2026
+1. **Build Failure `a353898`**: Aturan `/scripts/` pada `.vercelignore` menghapus `scripts/template-validate.mjs` dari payload Vercel sehingga hook `prebuild` di `package.json` gagal (`MODULE_NOT_FOUND`). Solusi permanen: gunakan `/scripts/*` diikuti pengecualian eksplisit `!/scripts/template-validate.mjs`.
+2. **Runtime 404 pada `/tania-dan-idil` di Deployment `b32927a`**: Blok `# BEGIN:r2-migrated-exact-121` di `.vercelignore` menghapus 121 file `/public/media/...` dari payload Vercel, termasuk:
+   - `20` file `/public/media/majestic-minang/web/*` dan `/public/media/majestic-minang/opening-web-720p.mp4` yang dipakai langsung tanpa `resolveMediaUrl()` oleh komponen pelanggan terkunci `components/templates/majestic-minang-slide/` (memicu **19 error HTTP `404`** pada live `/tania-dan-idil` dan memaksa Vercel Instant Rollback ke `9c0e59a`).
+   - `16` file aset CSS statis `url("/media/...")` pada 6 template katalog (`blush-rose`, `royal-maroon`, `jade-pavilion`, `pink-vibes`, `sunda-vibes`, `adventure-wedding-pixel`), karena CSS statis tidak dapat menjalankan fungsi JS `resolveMediaUrl()`.
+   - Selain itu, penghapusan aset lokal tersebut merusak jalur fallback darurat `MEDIA_R2_DISABLED=true`.
+3. **Kenapa Tidak Tertangkap di Build Lokal Biasa**: Saat menjalankan `next dev`, `next build`, atau `next start` langsung dari folder workspace, file yang terdaftar di `.vercelignore` tetap berada di disk sehingga permintaan `/media/...` tetap mengembalikan HTTP `200` di lokal, tetapi gagal `404` di Vercel.
+
+### Aturan Permanen Pencegahan
+1. **Keamanan & Kompatibilitas Pelanggan Lebih Utama daripada Penghematan Storage Kecil**: Jangan pernah menambahkan kembali blok pengecualian aset runtime `/public/media/` di `.vercelignore` (pengecualian di `public/media/` hanya untuk folder raw lokal untracked seperti `/public/media/client/Andi & Fransiska/` dan `/public/media/client/Putri & AL/`).
+2. **Kebijakan R2 untuk Aset Baru Tetap Berlaku**: Seluruh media untuk template baru dan undangan pelanggan baru tetap WAJIB dioptimalkan dan diunggah ke Cloudflare R2 (`FUTURE_R2_ONLY`, Bagian 12).
+3. **Wajib Uji Runtime Terfilter `.vercelignore` Sebelum Push**: Setiap perubahan pada `.vercelignore`, pipeline build, media resolver, atau rilis besar WAJIB diuji dengan menyalin source yang sudah difilter `.vercelignore` ke direktori terisolasi di luar workspace, menjalankan `npm ci`, `npm run build`, dan `next start` dari direktori terfilter tersebut, lalu menguji seluruh template, seluruh 5 pelanggan terkunci, serta seluruh media (gambar, video, audio, font, CSS background) di Chromium hingga `0` HTTP `404` dan `0` browser error.
+
+---
 *Dokumen ini dibuat dan diperbarui untuk menjaga konsistensi kualitas desain InDif Digital.*
