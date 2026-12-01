@@ -18,7 +18,8 @@ npm-debug.log*
 /docs/
 /tests/
 /supabase/
-/scripts/
+/scripts/*
+!/scripts/template-validate.mjs
 /.githooks/
 
 # Untracked local raw client source folders (production uses public/media/invitations/*)
