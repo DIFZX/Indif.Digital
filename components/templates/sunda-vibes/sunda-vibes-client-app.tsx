@@ -10,6 +10,8 @@ import styles from "./sunda-vibes.module.css";
 import { SundaIcon } from "./sunda-icons";
 
 const HERO_CONTENT_REVEAL_SECONDS = 7;
+const HERO_SCROLL_UNLOCK_SECONDS = 9.5;
+const HERO_SCROLL_UNLOCK_FALLBACK_MS = 12500;
 
 const NAV_ITEMS = [
   { id: "pembuka", label: "Sampul" },
@@ -99,8 +101,11 @@ export function SundaVibesClientApp({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState("pembuka");
-  const [heroContentVisible, setHeroContentVisible] = useState(false);
+  const [heroContentVisible, setHeroContentVisible] = useState(initiallyOpened);
+  const [openingCompleted, setOpeningCompleted] = useState(initiallyOpened);
+  const experienceRef = useRef<HTMLDivElement>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const ready = opened && openingCompleted;
 
   // Greetings & RSVP state
   const [greetings, setGreetings] = useState<Greeting[]>(initialGreetings);
@@ -156,38 +161,152 @@ export function SundaVibesClientApp({
     [hideGallery, hideGift],
   );
 
-  // Follow media time so buffering cannot reveal the names too early.
+  // Lock hero section height on mobile & in-app WebViews so collapsing URL bars
+  // during scroll never trigger an abrupt object-fit: cover zoom/jump glitch.
+  useEffect(() => {
+    const root = experienceRef.current;
+    if (!root) return;
+
+    let lockedWidth = 0;
+    const syncHeroHeight = () => {
+      const isMobileViewport =
+        window.innerWidth <= 540 || window.matchMedia("(pointer: coarse)").matches;
+      if (!isMobileViewport) {
+        root.style.removeProperty("--sv-hero-height");
+        lockedWidth = 0;
+        return;
+      }
+      if (Math.abs(window.innerWidth - lockedWidth) > 2) {
+        lockedWidth = window.innerWidth;
+        root.style.setProperty("--sv-hero-height", `${window.innerHeight}px`);
+      }
+    };
+
+    syncHeroHeight();
+    window.addEventListener("resize", syncHeroHeight, { passive: true });
+    window.addEventListener("orientationchange", syncHeroHeight, { passive: true });
+    return () => {
+      window.removeEventListener("resize", syncHeroHeight);
+      window.removeEventListener("orientationchange", syncHeroHeight);
+    };
+  }, []);
+
+  // Ensure iOS Safari recognizes inline muted attributes directly on the DOM node
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "true");
+  }, []);
+
+  // Follow media time so names emerge at 7s and scroll stays locked until opening video settles (~9.5s-10s).
   useEffect(() => {
     const video = heroVideoRef.current;
     if (!video || !opened) return;
 
+    if (initiallyOpened) {
+      const seekToFinalFrame = () => {
+        if (Number.isFinite(video.duration) && video.duration > 0.1) {
+          video.currentTime = Math.max(0, video.duration - 0.05);
+        }
+        video.pause();
+        setHeroContentVisible(true);
+        setOpeningCompleted(true);
+      };
+      if (video.readyState >= 1) {
+        seekToFinalFrame();
+      } else {
+        video.addEventListener("loadedmetadata", seekToFinalFrame, { once: true });
+      }
+      return () => {
+        video.removeEventListener("loadedmetadata", seekToFinalFrame);
+      };
+    }
+
     let frameId: number | undefined;
-    const watchPlayback = () => {
+    const unlockOpening = () => {
+      setHeroContentVisible(true);
+      setOpeningCompleted(true);
+    };
+    const checkProgress = () => {
       if (video.currentTime >= HERO_CONTENT_REVEAL_SECONDS) {
         setHeroContentVisible(true);
-        return;
       }
+      if (
+        video.ended ||
+        video.currentTime >= HERO_SCROLL_UNLOCK_SECONDS ||
+        (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime >= video.duration - 0.15)
+      ) {
+        unlockOpening();
+        return true;
+      }
+      return false;
+    };
+    const watchPlayback = () => {
+      if (checkProgress()) return;
       if (video.requestVideoFrameCallback) {
         frameId = video.requestVideoFrameCallback(watchPlayback);
       }
     };
+    const handleEnded = () => {
+      unlockOpening();
+      video.pause();
+    };
+    const handleCanPlay = () => {
+      if (video.paused && !video.ended) {
+        video.muted = true;
+        video.play().catch(() => {});
+      }
+    };
 
+    video.addEventListener("timeupdate", checkProgress);
+    video.addEventListener("ended", handleEnded);
+    video.addEventListener("error", unlockOpening);
+    video.addEventListener("canplay", handleCanPlay);
     watchPlayback();
+
+    // Failsafe timeout so a slow network or blocked autoplay never traps the guest
+    let fallbackTimer: number | undefined = window.setTimeout(
+      unlockOpening,
+      HERO_SCROLL_UNLOCK_FALLBACK_MS,
+    );
+
     if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
-      // A preloaded source can fail before React attaches its error handler.
-      const fallbackTimer = window.setTimeout(() => setHeroContentVisible(true), 0);
-      return () => window.clearTimeout(fallbackTimer);
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = window.setTimeout(unlockOpening, 0);
+    } else if (video.paused && !video.ended) {
+      video.muted = true;
+      video.play().catch(() => unlockOpening());
     }
-    video.play().catch(() => setHeroContentVisible(true));
 
     return () => {
-      if (frameId !== undefined) video.cancelVideoFrameCallback(frameId);
+      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
+      video.removeEventListener("timeupdate", checkProgress);
+      video.removeEventListener("ended", handleEnded);
+      video.removeEventListener("error", unlockOpening);
+      video.removeEventListener("canplay", handleCanPlay);
+      if (frameId !== undefined && video.cancelVideoFrameCallback) {
+        video.cancelVideoFrameCallback(frameId);
+      }
     };
-  }, [opened]);
+  }, [opened, initiallyOpened]);
 
   function handleHeroTimeUpdate() {
-    if (heroVideoRef.current && heroVideoRef.current.currentTime >= HERO_CONTENT_REVEAL_SECONDS) {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    if (video.currentTime >= HERO_CONTENT_REVEAL_SECONDS) {
       setHeroContentVisible(true);
+    }
+    if (
+      video.ended ||
+      video.currentTime >= HERO_SCROLL_UNLOCK_SECONDS ||
+      (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime >= video.duration - 0.15)
+    ) {
+      setOpeningCompleted(true);
     }
   }
 
@@ -239,18 +358,34 @@ export function SundaVibesClientApp({
     return () => clearInterval(interval);
   }, [invitation]);
 
-  // Lock body scroll only when cover modal is visible
+  // Lock page scroll while cover is closed OR opening video is still playing (like Majestic Minang)
   useEffect(() => {
-    if (!opened) {
-      document.body.style.overflow = "hidden";
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    } else {
+    if (ready) {
+      document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
+      return;
     }
-    return () => {
-      document.body.style.overflow = "";
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+
+    const blockWheelOrTouch = (e: Event) => {
+      if (opened && !openingCompleted) {
+        e.preventDefault();
+      }
     };
-  }, [opened]);
+    window.addEventListener("wheel", blockWheelOrTouch, { passive: false });
+    window.addEventListener("touchmove", blockWheelOrTouch, { passive: false });
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      window.removeEventListener("wheel", blockWheelOrTouch);
+      window.removeEventListener("touchmove", blockWheelOrTouch);
+    };
+  }, [ready, opened, openingCompleted]);
 
   // ----------------------------------------------------
   // TWO-WAY SCROLL OBSERVER (ANIMATES BOTH DOWN & UP)
@@ -491,6 +626,7 @@ export function SundaVibesClientApp({
   }
 
   function scrollToSection(id: string) {
+    if (!ready) return;
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({
@@ -507,7 +643,8 @@ export function SundaVibesClientApp({
 
   return (
     <div
-      className={`${styles.experience} ${isUltraSlow ? styles.paceUltraSlow : ""} ${themeClassName}`}
+      ref={experienceRef}
+      className={`${styles.experience} ${isUltraSlow ? styles.paceUltraSlow : ""} ${opened && !ready ? styles.scrollLocked : ""} ${themeClassName}`}
       style={{ "--sv-bg-image": `url("${resolveMediaUrl("/media/sunda-vibes/bg.webp")}")` } as React.CSSProperties}
     >
       {/* Background Audio */}
@@ -602,8 +739,14 @@ export function SundaVibesClientApp({
             playsInline
             preload="auto"
             onTimeUpdate={handleHeroTimeUpdate}
-            onEnded={() => setHeroContentVisible(true)}
-            onError={() => setHeroContentVisible(true)}
+            onEnded={() => {
+              setHeroContentVisible(true);
+              setOpeningCompleted(true);
+            }}
+            onError={() => {
+              setHeroContentVisible(true);
+              setOpeningCompleted(true);
+            }}
             tabIndex={-1}
             aria-hidden="true"
           >
@@ -615,7 +758,10 @@ export function SundaVibesClientApp({
                   : "/media/sunda-vibes/Opening Sunda Vibes v4.1 - Web 720p.mp4",
               )}
               type="video/mp4"
-              onError={() => setHeroContentVisible(true)}
+              onError={() => {
+                setHeroContentVisible(true);
+                setOpeningCompleted(true);
+              }}
             />
           </video>
 
@@ -638,11 +784,11 @@ export function SundaVibesClientApp({
               type="button"
               className={[
                 styles.heroScrollCue,
-                opened && heroContentVisible ? styles.heroScrollCueVisible : "",
+                ready ? styles.heroScrollCueVisible : "",
               ].join(" ")}
               onClick={() => scrollToSection("ayat-suci")}
-              tabIndex={opened && heroContentVisible ? 0 : -1}
-              aria-hidden={!opened || !heroContentVisible}
+              tabIndex={ready ? 0 : -1}
+              aria-hidden={!ready}
               aria-label="Gulir ke bagian pembuka undangan"
             >
               <span>Gulir ke bawah</span>
@@ -1469,21 +1615,23 @@ export function SundaVibesClientApp({
             <span className={styles.audioStatus} aria-hidden="true" />
           </button>
 
-          <nav className={styles.floatingBottomNav} aria-label="Navigasi Undangan">
-            {visibleNavItems.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => scrollToSection(id)}
-                className={`${styles.navBtn} ${activeSection === id ? styles.active : ""}`}
-                title={label}
-                aria-label={label}
-                aria-current={activeSection === id ? "location" : undefined}
-              >
-                <SundaIcon name={id} />
-              </button>
-            ))}
-          </nav>
+          {ready && (
+            <nav className={styles.floatingBottomNav} aria-label="Navigasi Undangan">
+              {visibleNavItems.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => scrollToSection(id)}
+                  className={`${styles.navBtn} ${activeSection === id ? styles.active : ""}`}
+                  title={label}
+                  aria-label={label}
+                  aria-current={activeSection === id ? "location" : undefined}
+                >
+                  <SundaIcon name={id} />
+                </button>
+              ))}
+            </nav>
+          )}
         </>
       )}
     </div>
