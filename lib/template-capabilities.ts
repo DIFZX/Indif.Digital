@@ -150,7 +150,28 @@ function makePreweddingCapability(slug: string, displayName: string): TemplateCa
       interactivePixelWorld: false,
       storyAsEpisodes: false,
     },
-    overrideFields: [...INSTAGRAM_FIELDS],
+    overrideFields: [
+      ...INSTAGRAM_FIELDS,
+      { key: "hide_gallery", label: "Sembunyikan Bagian Galeri", kind: "boolean" },
+      {
+        key: "profile_arch_shape",
+        label: "Bentuk Bingkai Foto Sampul",
+        kind: "select",
+        options: [
+          { value: "default", label: "Tegak (Portrait Arch)" },
+          { value: "wide", label: "Lebar (Wide Studio Arch)" },
+        ],
+      },
+      {
+        key: "animation_pace",
+        label: "Kecepatan Animasi",
+        kind: "select",
+        options: [
+          { value: "default", label: "Standar" },
+          { value: "ultra-slow", label: "Sangat Pelan (Sinematik 3 Detik)" },
+        ],
+      },
+    ],
   };
 }
 

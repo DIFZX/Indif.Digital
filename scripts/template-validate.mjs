@@ -263,13 +263,14 @@ for (const dirName of templateDirs) {
   }
 }
 
-// 4. Verify 5 locked production clients remain protected in invitation-rules.ts
+// 4. Verify 6 locked production clients remain protected in invitation-rules.ts
 const expectedLocked = [
   "nisa-dan-catur",
   "james-dan-dina",
   "sari-dan-andi",
   "putri-dan-al",
   "tania-dan-idil",
+  "angga-dan-asyifa",
 ];
 for (const slug of expectedLocked) {
   if (!rulesMod.LEGACY_PROTECTED_SLUGS.includes(slug)) {
@@ -278,6 +279,9 @@ for (const slug of expectedLocked) {
 }
 if (!rulesMod.PERMANENT_LEGACY_IDS.includes("a3096757-c977-4815-8f1a-e1414e31bea2")) {
   fail(`ID Tania & Idil hilang dari PERMANENT_LEGACY_IDS!`);
+}
+if (!rulesMod.PERMANENT_LEGACY_IDS.includes("f65d7e2c-d8b0-4ef4-837f-da197436a603")) {
+  fail(`ID Angga & Asyifa hilang dari PERMANENT_LEGACY_IDS!`);
 }
 
 // 5. Verify Open Graph metadata support in app/[slug]/page.tsx
@@ -307,5 +311,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[TEMPLATE VALIDATION OK] ${contracts.length} kontrak lolos (${publicCount} katalog publik + ${privateCount} custom private variant, 1 shared engine: prewedding, 5 pelanggan production terkunci, 13 slide majestic-minang-slide terverifikasi).`,
+  `[TEMPLATE VALIDATION OK] ${contracts.length} kontrak lolos (${publicCount} katalog publik + ${privateCount} custom private variant, 1 shared engine: prewedding, 6 pelanggan production terkunci, 13 slide majestic-minang-slide terverifikasi).`,
 );

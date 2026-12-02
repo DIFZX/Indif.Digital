@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useRef, useEffect, useMemo, type FormEvent, type ReactNode } from "react";
+import { useState, useRef, useEffect, useMemo, type FormEvent } from "react";
 import type { Greeting, Invitation } from "@/lib/types";
 import { BRAND } from "@/lib/brand";
+import { getCeremonyStartsAt } from "@/lib/invitation-display";
 import { resolveMediaUrl } from "@/lib/media";
 import { Reveal } from "@/components/reveal";
 import {
@@ -108,12 +109,32 @@ export function PreweddingClientApp({
     return galleryPaths.length > 0 ? galleryPaths.slice(0, 4) : [coverPath];
   }, [galleryPaths, coverPath]);
 
+  const giftInfo = invitation.gift_info;
+  const hideGift = Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift);
+  const giftAccounts = (giftInfo.accounts ?? [giftInfo]).filter((account) => account.account_number);
+  const giftAddress =
+    giftInfo.shipping_address !== undefined
+      ? giftInfo.shipping_address.trim()
+      : invitation.venue_address;
+  const hasStory = Boolean(invitation.story && invitation.story.length > 0);
+  const hasGallery = galleryPaths.length > 0;
+  const hasGift = !hideGift && (giftAccounts.length > 0 || Boolean(giftAddress));
+  const isWideProfileArch = invitation.theme_overrides?.profile_arch_shape === "wide";
+  const isUltraSlow = invitation.theme_overrides?.animation_pace === "ultra-slow";
+  const isGroomFirst = invitation.theme_overrides?.name_order === "groom-first";
+  const firstShortName = isGroomFirst ? invitation.groom_short_name : invitation.bride_short_name;
+  const secondShortName = isGroomFirst ? invitation.bride_short_name : invitation.groom_short_name;
+  const hasDistinctVenueAddress =
+    Boolean(invitation.venue_address?.trim()) &&
+    invitation.venue_address.trim().toLowerCase() !== (invitation.venue_name?.trim() || "").toLowerCase();
+
   // Countdown timer
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const ceremonyStartsAt = getCeremonyStartsAt(invitation);
 
   useEffect(() => {
     function calculateCountdown() {
-      const target = new Date(`${invitation.event_date}T08:00:00+07:00`).getTime();
+      const target = new Date(ceremonyStartsAt).getTime();
       const now = new Date().getTime();
       const diff = Math.max(0, target - now);
 
@@ -128,7 +149,7 @@ export function PreweddingClientApp({
     calculateCountdown();
     const interval = setInterval(calculateCountdown, 1000);
     return () => clearInterval(interval);
-  }, [invitation.event_date]);
+  }, [ceremonyStartsAt]);
 
   // Lock body scroll when cover modal is closed
   useEffect(() => {
@@ -147,7 +168,15 @@ export function PreweddingClientApp({
   useEffect(() => {
     if (!opened) return;
     const handleScroll = () => {
-      const sections = ["hero", "mempelai", "acara", "cerita", "galeri", "hadiah", "ucapan"];
+      const sections = [
+        "hero",
+        "mempelai",
+        "acara",
+        ...(hasStory ? ["cerita"] : []),
+        ...(hasGallery ? ["galeri"] : []),
+        ...(hasGift ? ["hadiah"] : []),
+        "ucapan",
+      ];
       const scrollPos = window.scrollY + 180;
       for (const sectionId of sections) {
         const el = document.getElementById(sectionId);
@@ -163,7 +192,7 @@ export function PreweddingClientApp({
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [opened]);
+  }, [opened, hasStory, hasGallery, hasGift]);
 
   async function openInvitation() {
     setOpened(true);
@@ -260,14 +289,6 @@ export function PreweddingClientApp({
     }
   }
 
-  const giftInfo = invitation.gift_info;
-  const hideGift = Boolean(invitation.theme_overrides?.hide_gift_section || invitation.theme_overrides?.hide_gift);
-  const giftAccounts = (giftInfo.accounts ?? [giftInfo]).filter((account) => account.account_number);
-  const giftAddress =
-    giftInfo.shipping_address !== undefined
-      ? giftInfo.shipping_address.trim()
-      : invitation.venue_address;
-
   const bride = {
     name: invitation.bride_name,
     parents: invitation.bride_parents,
@@ -284,7 +305,7 @@ export function PreweddingClientApp({
   };
 
   return (
-    <div className={`${styles.experience} ${themeClass}`}>
+    <div className={`${styles.experience} ${themeClass} ${isUltraSlow ? styles.paceUltraSlow : ""}`}>
       {/* ─── BACKGROUND AUDIO ─── */}
       {musicPath && (
         <audio ref={audioRef} src={musicPath} loop preload="auto" />
@@ -320,8 +341,8 @@ export function PreweddingClientApp({
             {showcaseImages.map((path, index) => (
               <div
                 key={`${path}-${index}`}
-                className={styles.showcaseSlide}
-                style={{ animationDelay: `${index * 7}s` }}
+                className={showcaseImages.length > 1 ? styles.showcaseSlide : styles.showcaseSlideStatic}
+                style={showcaseImages.length > 1 ? { animationDelay: `${index * 7}s` } : undefined}
               >
                 <Image
                   src={path}
@@ -350,9 +371,9 @@ export function PreweddingClientApp({
           <div className={styles.showcaseFrame}>
             <p className={styles.showcaseSub}>The Wedding of</p>
             <h1 className={styles.showcaseCoupleTitle}>
-              {invitation.bride_short_name}
+              {firstShortName}
               <span className={styles.titleAmpersand}>&amp;</span>
-              {invitation.groom_short_name}
+              {secondShortName}
             </h1>
             <div className={styles.showcaseDivider} />
             <small className={styles.showcaseDate}>{formatEventDate(invitation.event_date)}</small>
@@ -381,14 +402,14 @@ export function PreweddingClientApp({
             <div className={styles.coverGradient} />
 
             <div className={styles.coverContent}>
-              <div className={styles.coverArchFrame}>
+              <div className={`${styles.coverArchFrame} ${isWideProfileArch ? styles.coverArchFrameWide : ""}`}>
                 <div className={styles.coverArchInner}>
                   <Image
                     src={profilePath}
                     alt={coupleNames}
                     fill
-                    sizes="180px"
-                    style={{ objectFit: "cover", objectPosition: "center 20%" }}
+                    sizes={isWideProfileArch ? "260px" : "180px"}
+                    style={{ objectFit: "cover", objectPosition: isWideProfileArch ? "center 18%" : "center 20%" }}
                     loading="eager"
                     priority
                   />
@@ -407,9 +428,9 @@ export function PreweddingClientApp({
 
               <span className={styles.coverKicker}>The Wedding of</span>
               <h1 className={styles.coverCoupleTitle}>
-                {invitation.bride_short_name}
+                {firstShortName}
                 <span className={styles.titleAmpersand}>&amp;</span>
-                {invitation.groom_short_name}
+                {secondShortName}
               </h1>
               <p className={styles.coverDate}>{formatEventDate(invitation.event_date)}</p>
 
@@ -455,24 +476,30 @@ export function PreweddingClientApp({
                 </svg>
                 <span>Acara</span>
               </a>
-              <a href="#cerita" className={activeSection === "cerita" ? styles.bottomNavActive : ""}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
-                <span>Cerita</span>
-              </a>
-              <a href="#galeri" className={activeSection === "galeri" ? styles.bottomNavActive : ""}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                  <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
-                </svg>
-                <span>Galeri</span>
-              </a>
-              <a href="#hadiah" className={activeSection === "hadiah" ? styles.bottomNavActive : ""}>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                  <path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1Z" />
-                </svg>
-                <span>Hadiah</span>
-              </a>
+              {hasStory && (
+                <a href="#cerita" className={activeSection === "cerita" ? styles.bottomNavActive : ""}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  </svg>
+                  <span>Cerita</span>
+                </a>
+              )}
+              {hasGallery && (
+                <a href="#galeri" className={activeSection === "galeri" ? styles.bottomNavActive : ""}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
+                  </svg>
+                  <span>Galeri</span>
+                </a>
+              )}
+              {hasGift && (
+                <a href="#hadiah" className={activeSection === "hadiah" ? styles.bottomNavActive : ""}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1Z" />
+                  </svg>
+                  <span>Hadiah</span>
+                </a>
+              )}
               <a href="#ucapan" className={activeSection === "ucapan" ? styles.bottomNavActive : ""}>
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                   <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" />
@@ -489,21 +516,22 @@ export function PreweddingClientApp({
                   alt={coupleNames}
                   fill
                   sizes="(max-width: 900px) 100vw, 480px"
+                  style={{ objectFit: "cover", objectPosition: "center 20%" }}
                   loading="eager"
                   priority
                 />
               </div>
               <div className={styles.heroGradient} />
 
-              <div className={styles.heroContent}>
-                <div className={styles.heroArchWrapper}>
+              <div className={`${styles.heroContent} ${opened ? styles.heroContentVisible : ""}`}>
+                <div className={`${styles.heroArchWrapper} ${isWideProfileArch ? styles.heroArchWrapperWide : ""}`}>
                   <div className={styles.heroArchInner}>
                     <Image
                       src={profilePath}
                       alt={coupleNames}
                       fill
-                      sizes="170px"
-                      style={{ objectFit: "cover", objectPosition: "center 20%" }}
+                      sizes={isWideProfileArch ? "260px" : "170px"}
+                      style={{ objectFit: "cover", objectPosition: isWideProfileArch ? "center 18%" : "center 20%" }}
                       loading="eager"
                       priority
                     />
@@ -522,9 +550,9 @@ export function PreweddingClientApp({
 
                 <span className={styles.heroKicker}>The Wedding of</span>
                 <h1 className={styles.heroCoupleTitle}>
-                  {invitation.bride_short_name}
+                  {firstShortName}
                   <span className={styles.titleAmpersand}>&amp;</span>
-                  {invitation.groom_short_name}
+                  {secondShortName}
                 </h1>
                 <span className={styles.heroDateBadge}>
                   {formatEventDate(invitation.event_date)}
@@ -566,7 +594,11 @@ export function PreweddingClientApp({
                 <div className={styles.sectionHeader}>
                   <SectionFloralHeader flowerPath={flowerPath} />
                   <span className={styles.sectionTag}>Mempelai</span>
-                  <h2 className={styles.sectionTitle}>Groom <span className={styles.titleAmpersand}>&amp;</span> Bride</h2>
+                  <h2 className={styles.sectionTitle}>
+                    {isGroomFirst ? "Groom" : "Bride"}{" "}
+                    <span className={styles.titleAmpersand}>&amp;</span>{" "}
+                    {isGroomFirst ? "Bride" : "Groom"}
+                  </h2>
                   <ThemedSectionDivider icon={dividerIcon} />
                 </div>
               </Reveal>
@@ -707,7 +739,9 @@ export function PreweddingClientApp({
 
                     <p className={styles.eventVenueLabel}>Tempat Acara</p>
                     <h4 className={styles.eventVenueName}>{invitation.venue_name}</h4>
-                    <p className={styles.eventVenueAddress}>{invitation.venue_address}</p>
+                    {hasDistinctVenueAddress && (
+                      <p className={styles.eventVenueAddress}>{invitation.venue_address}</p>
+                    )}
 
                     <a
                       href={invitation.maps_url || "https://maps.google.com"}
@@ -738,7 +772,9 @@ export function PreweddingClientApp({
 
                     <p className={styles.eventVenueLabel}>Tempat Acara</p>
                     <h4 className={styles.eventVenueName}>{invitation.venue_name}</h4>
-                    <p className={styles.eventVenueAddress}>{invitation.venue_address}</p>
+                    {hasDistinctVenueAddress && (
+                      <p className={styles.eventVenueAddress}>{invitation.venue_address}</p>
+                    )}
 
                     <a
                       href={invitation.maps_url || "https://maps.google.com"}
@@ -900,7 +936,7 @@ export function PreweddingClientApp({
             )}
 
             {/* ─── 8. HADIAH / AMPLOP DIGITAL ─── */}
-            {!hideGift && (giftAccounts.length > 0 || Boolean(giftAddress)) && <section className={styles.sectionRow} id="hadiah">
+            {hasGift && <section className={styles.sectionRow} id="hadiah">
               <WatermarkCrest />
               <Reveal direction="up">
                 <div className={styles.sectionHeader}>
@@ -1133,9 +1169,52 @@ export function PreweddingClientApp({
                   />
                 </div>
                 <h2 className={styles.closingCoupleNames}>{coupleNames}</h2>
-                <p className={styles.brandWatermark}>
-                  Created with love by {BRAND.name}
-                </p>
+                <div className={styles.brandWatermarkBox}>
+                  <span className={styles.brandWatermarkLabel}>Dibuat oleh</span>
+                  <a
+                    href={BRAND.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.brandLogoLink}
+                    aria-label={BRAND.name}
+                  >
+                    <Image
+                      src={BRAND.logoPath}
+                      alt={BRAND.name}
+                      width={380}
+                      height={140}
+                      sizes="140px"
+                      data-photo-exclude="true"
+                      className={styles.brandLogoImg}
+                    />
+                  </a>
+                  <div className={styles.brandSocials}>
+                    <a
+                      href={BRAND.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.brandSocialBtn}
+                      title="Instagram InDif Digital"
+                      aria-label="Instagram InDif Digital"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                      </svg>
+                    </a>
+                    <a
+                      href={BRAND.tiktokUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.brandSocialBtn}
+                      title="TikTok InDif Digital"
+                      aria-label="TikTok InDif Digital"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 3 15.68 6.34 6.34 0 0 0 9.34 22a6.33 6.33 0 0 0 6.34-6.32V8.75a8.28 8.28 0 0 0 4.81 1.52V6.8a4.84 4.84 0 0 1-.9-.11z" />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
               </Reveal>
             </footer>
           </main>

@@ -195,13 +195,14 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
 
 > [!CAUTION]
 > **ATURAN MUTLAK PRODUCTION CLIENT**:
-> Seluruh file, komponen custom, media R2, dan data database untuk 5 undangan production customer yang sudah final (**`nisa-dan-catur`**, **`james-dan-dina`**, **`sari-dan-andi`**, **`putri-dan-al`**, dan **`tania-dan-idil`**) adalah **aset production terkunci (*locked*)**.
+> Seluruh file, komponen custom, media R2, dan data database untuk 6 undangan production customer yang sudah final (**`nisa-dan-catur`**, **`james-dan-dina`**, **`sari-dan-andi`**, **`putri-dan-al`**, **`tania-dan-idil`**, dan **`angga-dan-asyifa`**) adalah **aset production terkunci (*locked*)**.
 
 1. **Cakupan Aset Terkunci**:
    - Folder lokal client: `public/media/client/`, `public/media/invitations/`, dan `data/invitations/`.
    - Variant custom & dependensi aktif Tania & Idil: `components/templates/majestic-minang-slide/*`, `data/invitations/tania-dan-idil.json`, `public/media/majestic-minang/web/*`, namespace Cloudflare R2 `clients/tania-dan-idil/*` (`28` objek publik), serta baris Supabase `a3096757-c977-4815-8f1a-e1414e31bea2` + token dashboard RSVP + data tamu.
+   - Aset & data aktif Angga & Asyifa (`angga-dan-asyifa`): namespace Cloudflare R2 `clients/angga-dan-asyifa/*` (`4` objek publik: avatar PNG transparan, OG JPEG, dan audio MP3), serta baris Supabase `f65d7e2c-d8b0-4ef4-837f-da197436a603` + token dashboard RSVP + data tamu (paket `6_months`, status lunas).
 2. **Dilarang Mengubah Tanpa Perintah**:
-   - Jika **TIDAK ADA perintah eksplisit** dari pemilik proyek, **JANGAN PERNAH** mengubah, menghapus, mengganti, atau memodifikasi apapun milik 5 customer di atas saat membuat template baru atau mengerjakan client baru.
+   - Jika **TIDAK ADA perintah eksplisit** dari pemilik proyek, **JANGAN PERNAH** mengubah, menghapus, mengganti, atau memodifikasi apapun milik 6 customer di atas saat membuat template baru atau mengerjakan client baru.
 3. **Wajib Tanya & Minta Izin Terlebih Dahulu**:
    - Apabila dalam suatu tugas atau perbaikan bug dirasa **harus** menyentuh file/komponen/aset terkait customer terkunci, AI Assistant / Developer **WAJIB bertanya dan meminta persetujuan user terlebih dahulu** sebelum melakukan perubahan apapun.
 4. **Isolasi Data Demo vs Client**:
@@ -265,7 +266,7 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
 2. **Isolasi & Keamanan**:
    - Setiap pelanggan wajib memiliki prefix object key unik `clients/<slug>/...` (dilarang mencampur atau menimpa media pelanggan lain).
    - Kredensial `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, dan `R2_SECRET_ACCESS_KEY` bersifat **server-only** (dilarang memakai `NEXT_PUBLIC_`, dilarang di-commit ke Git, dan token wajib scoped khusus ke bucket `indifdigital-media`).
-   - Aset `PROTECTED_PRODUCTION` (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, dan `tania-dan-idil` di `clients/tania-dan-idil/*`) serta `SHARED_PROTECTED` tetap dilindungi secara permanen di `lib/media/manifest.ts`.
+   - Aset `PROTECTED_PRODUCTION` (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, `tania-dan-idil` di `clients/tania-dan-idil/*`, dan `angga-dan-asyifa` di `clients/angga-dan-asyifa/*`) serta `SHARED_PROTECTED` tetap dilindungi secara permanen di `lib/media/manifest.ts`.
 
 ---
 
@@ -300,8 +301,8 @@ Pada sesi terminal baru, perintah `npm run build` atau `npx next dev` akan berhe
 3. **Aturan Custom Private Variant**:
    - Pesanan custom pelanggan menggunakan `visibility: "custom_private"` (`publicCatalogListed: false` di `CUSTOM_TEMPLATE_VARIANT_CAPABILITIES`) agar tersedia di Admin Dashboard tanpa muncul di katalog penjualan publik dan tanpa mengganggu pelanggan lain pada template dasar.
    - Renderer baru tetap memerlukan 1x deployment kode awal; setelah itu seluruh pembaruan konten dan pengaturan visual pelanggan dilakukan langsung melalui Admin Dashboard tanpa deployment ulang.
-4. **Perlindungan 5 Pelanggan Production Tetap Mutlak**:
-   - Seluruh aturan pada Bagian 9 (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, dan `tania-dan-idil`) tetap terkunci penuh dan divalidasi otomatis oleh `npm run template:validate`.
+4. **Perlindungan 6 Pelanggan Production Tetap Mutlak**:
+   - Seluruh aturan pada Bagian 9 (`nisa-dan-catur`, `james-dan-dina`, `sari-dan-andi`, `putri-dan-al`, `tania-dan-idil`, dan `angga-dan-asyifa`) tetap terkunci penuh dan divalidasi otomatis oleh `npm run template:validate`.
 
 ---
 

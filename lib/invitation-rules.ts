@@ -2,13 +2,14 @@ import type { Invitation, PlanTier } from "@/lib/types";
 import type { TemplateStatus } from "@/lib/template-status";
 
 /**
- * Empat pelanggan production yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
+ * Lima pelanggan production yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
  */
 export const PERMANENT_LEGACY_SLUGS = [
   "nisa-dan-catur",
   "james-dan-dina",
   "sari-dan-andi",
   "tania-dan-idil",
+  "angga-dan-asyifa",
 ] as const;
 
 export const PERMANENT_LEGACY_IDS = [
@@ -16,10 +17,11 @@ export const PERMANENT_LEGACY_IDS = [
   "6d663f04-bd2d-4007-a8b1-2332953d924b",
   "47690024-518a-4314-b509-c04b2b13e200",
   "a3096757-c977-4815-8f1a-e1414e31bea2",
+  "f65d7e2c-d8b0-4ef4-837f-da197436a603",
 ] as const;
 
 /**
- * Seluruh 5 slug undangan production terproteksi (termasuk putri-dan-al yang tetap terkunci
+ * Seluruh 6 slug undangan production terproteksi (termasuk putri-dan-al yang tetap terkunci
  * sampai konversi eksplisit dijalankan oleh Owner).
  */
 export const LEGACY_PROTECTED_SLUGS = [
@@ -28,6 +30,7 @@ export const LEGACY_PROTECTED_SLUGS = [
   "sari-dan-andi",
   "putri-dan-al",
   "tania-dan-idil",
+  "angga-dan-asyifa",
 ] as const;
 
 export const SYSTEM_RESERVED_SLUGS = [
