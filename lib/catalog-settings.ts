@@ -65,6 +65,9 @@ export function getTemplateThumbnail(slug: string, fallbackPath: string | null) 
     "majestic-minang": "/media/mockups/mockup-majestic-minang.webp",
     "blue-garden-v2": "/media/mockups/mockup-blue-garden-v2.webp",
     "royale-bugis": "r2://templates/royale-bugis/photos/mockup-royale-bugis-45ef894e.webp",
+    "ivory-mosque": "r2://templates/ivory-mosque/mockup-ivory-mosque-1d4ce183.webp",
+    "ivory-mosque-tanpa-foto":
+      "r2://templates/ivory-mosque-tanpa-foto/mockup-ivory-mosque-tanpa-foto-9a040d95.webp",
   };
   return resolveMediaUrl(mockups[slug] || fallbackPath || "/media/elegant/gallery-couple-v2.png");
 }
@@ -72,6 +75,9 @@ export function getTemplateThumbnail(slug: string, fallbackPath: string | null) 
 export function getTemplateScreen(slug: string) {
   const screens: Record<string, string> = {
     "royale-bugis": "r2://templates/royale-bugis/photos/screen-royale-bugis-695419ae.webp",
+    "ivory-mosque": "r2://templates/ivory-mosque/screen-ivory-mosque-99e8879b.webp",
+    "ivory-mosque-tanpa-foto":
+      "r2://templates/ivory-mosque-tanpa-foto/screen-ivory-mosque-tanpa-foto-e2ce1875.webp",
   };
   return resolveMediaUrl(screens[slug] || `/media/screens/${slug}.webp`);
 }

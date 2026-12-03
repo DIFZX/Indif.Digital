@@ -14,12 +14,44 @@ import { StorefrontNav } from "@/components/storefront/storefront-nav";
 import { CoverflowShowcase } from "@/components/storefront/coverflow-showcase";
 import { FeatureHighlights } from "@/components/storefront/feature-highlights";
 import { FaqSection } from "@/components/storefront/faq-section";
+import { NewTemplatePopup } from "@/components/storefront/new-template-popup";
 import catalogStyles from "./dashboard/dashboard.module.css";
 import styles from "./home.module.css";
 
+const storefrontTitle = `${BRAND.name} | Undangan Pernikahan Digital Mulai Rp 35.000`;
+const storefrontDescription =
+  "18+ pilihan template undangan pernikahan digital elegan, adat hingga modern yang siap sebar dan bisa custom tema. Lengkap dengan RSVP, nama tamu otomatis, musik & amplop digital.";
+
 export const metadata: Metadata = {
-  title: `${BRAND.name} | Undangan Pernikahan Digital`,
-  description: "Temukan undangan pernikahan digital yang elegan, modern, dan mudah dibagikan dari InDif Digital.",
+  metadataBase: new URL(BRAND.websiteUrl),
+  title: storefrontTitle,
+  description: storefrontDescription,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: BRAND.name,
+    url: BRAND.websiteUrl,
+    title: storefrontTitle,
+    description: storefrontDescription,
+    images: [
+      {
+        url: BRAND.ogImagePath,
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "InDif Digital. Katalog Undangan Pernikahan Digital",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: storefrontTitle,
+    description: storefrontDescription,
+    images: [BRAND.ogImagePath],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -242,6 +274,31 @@ const fallbackTemplates: CatalogTemplate[] = [
     promo_price: 80000,
     sort_order: 18,
   },
+  {
+    id: "00000000-0000-0000-0000-000000000019",
+    slug: "ivory-mosque",
+    name: "Ivory Mosque",
+    description: "Template Islami mewah bernuansa putih pualam, kubah masjid gading & aksen emas champagne dengan video opening sinematik, animasi scroll ultra-slow, bingkai mempelai pualam putih, dan fitur RSVP lengkap.",
+    thumbnail_path: "r2://templates/ivory-mosque/mockup-ivory-mosque-1d4ce183.webp",
+    preview_path: "/ivory-mosque?to=Tamu%20Undangan",
+    category: "spesial",
+    price: 120000,
+    promo_price: 80000,
+    sort_order: 19,
+  },
+  {
+    id: "00000000-0000-0000-0000-000000000020",
+    slug: "ivory-mosque-tanpa-foto",
+    name: "Ivory Mosque (Tanpa Foto)",
+    description: "Edisi khusus tanpa foto & tanpa galeri dari Ivory Mosque dengan ilustrasi avatar mempelai transparan tanpa border, video opening masjid gading, lagu Arab Wedding Nasheed, animasi scroll ultra-slow, dan RSVP lengkap.",
+    thumbnail_path:
+      "r2://templates/ivory-mosque-tanpa-foto/mockup-ivory-mosque-tanpa-foto-9a040d95.webp",
+    preview_path: "/ivory-mosque-tanpa-foto?to=Tamu%20Undangan",
+    category: "spesial",
+    price: 120000,
+    promo_price: 80000,
+    sort_order: 20,
+  },
 ];
 
 const whatsappUrl = "https://wa.me/6281776396965";
@@ -283,6 +340,7 @@ export default async function HomePage() {
 
   return (
     <StorefrontWrapper>
+      <NewTemplatePopup templates={templates} />
       <main className={`${catalogStyles.dashboard} ${styles.page}`}>
         <a className={styles.skipLink} href="#templates">
           Langsung ke koleksi undangan

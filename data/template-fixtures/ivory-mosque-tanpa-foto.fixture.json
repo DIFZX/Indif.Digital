@@ -1,0 +1,132 @@
+{
+  "contract": {
+    "slug": "ivory-mosque-tanpa-foto",
+    "name": "Ivory Mosque (Tanpa Foto)",
+    "version": "1.0.0",
+    "category": "spesial",
+    "rendererKey": "IvoryMosqueTanpaFotoInvitationView",
+    "rendererPath": "components/templates/ivory-mosque/ivory-mosque-invitation.tsx",
+    "layoutType": "scroll",
+    "visibility": "public_catalog",
+    "batch": 3,
+    "editableFields": {
+      "required": [
+        "bride_name",
+        "bride_short_name",
+        "groom_name",
+        "groom_short_name",
+        "event_date",
+        "ceremony_time",
+        "venue_name",
+        "venue_address",
+        "cover_path"
+      ],
+      "optional": [
+        "bride_parents",
+        "groom_parents",
+        "bride_photo_path",
+        "groom_photo_path",
+        "reception_time",
+        "maps_url",
+        "opening_text",
+        "quote_text",
+        "quote_source",
+        "story",
+        "music_path",
+        "gift_info",
+        "closing_text",
+        "closing_greeting",
+        "theme_overrides.og_image_path",
+        "theme_overrides.photo_transforms"
+      ],
+      "overrideKeys": [
+        "og_image_path",
+        "photo_transforms",
+        "bride_instagram",
+        "groom_instagram",
+        "ceremony_label",
+        "reception_venue_name",
+        "reception_venue_address",
+        "reception_maps_url",
+        "reception_label",
+        "name_order",
+        "opening_video_path"
+      ]
+    },
+    "defaultConfig": {
+      "defaultCoverPath": "r2://templates/ivory-mosque-tanpa-foto/photos/desktop-sanctuary-ivory-mosque-f35151d0.webp",
+      "defaultMusicPath": "r2://templates/ivory-mosque/audio/wedding-nasheed-ivory-mosque-ffbb47b8.mp3",
+      "defaultOpeningVideoPath": "r2://templates/ivory-mosque/video/opening-web-720p-0bde0e5b.mp4",
+      "defaultTheme": {
+        "primary": "#2c4039",
+        "accent": "#b89246",
+        "background": "#fbf8f1"
+      },
+      "previewPath": "/ivory-mosque-tanpa-foto?to=Tamu%20Undangan",
+      "thumbnailPath": "r2://templates/ivory-mosque-tanpa-foto/mockup-ivory-mosque-tanpa-foto-9a040d95.webp"
+    },
+    "photoSlots": {
+      "namedSlots": [
+        "cover",
+        "bride_photo",
+        "groom_photo"
+      ],
+      "gallery": {
+        "enabled": false,
+        "stableIdentityMode": "canonical_asset_token",
+        "recommendedMin": 0,
+        "recommendedMax": 0
+      }
+    },
+    "photoEditor": {
+      "modeASupported": true,
+      "modeBAllowedSlots": [],
+      "frameEditingRestrictions": "Edisi tanpa foto dan tanpa galeri ini memakai avatar mempelai transparan tanpa border serta ilustrasi Masjid Agung sehingga seluruh slot dikunci pada Mode A.",
+      "excludedDecorativeElements": "Latar langit fajar, lengkung arkade kabut, Masjid Agung kubah gading, air mancur taman surga, portal lengkung ukir, merpati, renda arabesque, medali Islam emas, dan bunga sudut dikecualikan.",
+      "slideNavigationSupported": false
+    },
+    "mediaSupport": {
+      "audio": true,
+      "video": true,
+      "r2OnlyForNewAssets": true
+    },
+    "featureSupport": {
+      "rsvp": true,
+      "weddingGift": true,
+      "maps": true,
+      "openGraph": true,
+      "guestPersonalization": true,
+      "expiryControl": true,
+      "draftPublishRollback": true,
+      "whatsappShare": true
+    },
+    "assetManifest": {
+      "storageMode": "r2_native",
+      "r2Prefix": "templates/ivory-mosque-tanpa-foto/",
+      "localProtectedPaths": []
+    },
+    "testFixture": {
+      "sampleSlug": "qa-test-ivory-mosque-tanpa-foto",
+      "coupleLabel": "Dita & Fajar",
+      "gallerySampleCount": 0,
+      "supportsMobileTouch": true
+    }
+  },
+  "demoData": {
+    "slug": "ivory-mosque-tanpa-foto",
+    "bride_name": "Dita Maharani Putri",
+    "bride_short_name": "Dita",
+    "groom_name": "Fajar Sidik",
+    "groom_short_name": "Fajar",
+    "event_date": "2026-12-12",
+    "venue_name": "Waroeng Djoglo Grand Ballroom",
+    "gift_info": {
+      "bank": "BCA",
+      "account_number": "7125091428",
+      "account_name": "Fajar Sidik"
+    },
+    "theme_overrides": {
+      "og_image_path": "r2://templates/ivory-mosque-tanpa-foto/photos/og-share-ivory-mosque-tanpa-foto-e4009875.jpg"
+    }
+  }
+}

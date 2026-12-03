@@ -25,6 +25,10 @@ import { MajesticMinangInvitationView } from "@/components/templates/majestic-mi
 import { MajesticMinangSlideInvitationView } from "@/components/templates/majestic-minang-slide/majestic-minang-slide-invitation";
 import { BlueGardenV2InvitationView } from "@/components/templates/blue-garden-v2/blue-garden-v2-invitation";
 import { RoyaleBugisInvitationView } from "@/components/templates/royale-bugis/royale-bugis-invitation";
+import {
+  IvoryMosqueInvitationView,
+  IvoryMosqueTanpaFotoInvitationView,
+} from "@/components/templates/ivory-mosque/ivory-mosque-invitation";
 import { PhotoTransformApplier } from "@/components/photo-editor/photo-transform-applier";
 import { BRAND } from "@/lib/brand";
 import { formatCoupleNames, getInvitationEvents } from "@/lib/invitation-display";
@@ -425,6 +429,14 @@ function renderSelectedInvitationTemplate(props: InvitationViewProps) {
 
   if (props.invitation.template.slug === "royale-bugis") {
     return <RoyaleBugisInvitationView {...props} />;
+  }
+
+  if (props.invitation.template.slug === "ivory-mosque") {
+    return <IvoryMosqueInvitationView {...props} />;
+  }
+
+  if (props.invitation.template.slug === "ivory-mosque-tanpa-foto") {
+    return <IvoryMosqueTanpaFotoInvitationView {...props} />;
   }
 
   return <GreenyInvitationView {...props} />;

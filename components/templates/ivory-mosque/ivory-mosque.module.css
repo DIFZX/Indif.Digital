@@ -1,0 +1,2016 @@
+/* ==========================================================================
+   IVORY MOSQUE — Clean Luxury Islamic Wedding Invitation (Ultra-Slow Cinematic)
+   Alabaster Pearl White · Burnished Champagne Gold · Sanctuary Pine · Soft Dawn
+   ========================================================================== */
+
+.root {
+  --im-ink: #2c4039;
+  --im-ink-deep: #1e2e29;
+  --im-ink-muted: #5a6d66;
+  --im-gold: #b89246;
+  --im-gold-light: #dcc083;
+  --im-gold-soft: rgba(184, 146, 70, 0.28);
+  --im-gold-line: rgba(184, 146, 70, 0.48);
+  --im-pearl: #ffffff;
+  --im-ivory: #fbf8f1;
+  --im-ivory-warm: #f5eee0;
+  --im-sage-tint: rgba(122, 158, 147, 0.14);
+  --im-shadow: 0 18px 46px rgba(34, 52, 46, 0.1);
+  --im-shadow-lifted: 0 24px 56px rgba(34, 52, 46, 0.14);
+  --im-display: var(--font-im-display), "Cormorant Garamond", Georgia, serif;
+  --im-body: var(--font-im-body), "Manrope", system-ui, sans-serif;
+
+  min-height: 100svh;
+  background: #ede6d8;
+  color: var(--im-ink);
+  font-family: var(--im-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  position: relative;
+}
+
+.root :is(a[href], button, select) {
+  cursor: pointer;
+}
+
+.root button:disabled {
+  cursor: not-allowed;
+}
+
+.root :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--im-gold);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   ULTRA-SLOW CINEMATIC REVEAL SYSTEM (3-SECOND SILKY GLIDE)
+   ========================================================================== */
+
+.imReveal {
+  opacity: 0;
+  transform: translate3d(0, 38px, 0) scale(0.97);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+  will-change: opacity, transform;
+}
+
+.imRevealLeft {
+  opacity: 0;
+  transform: translate3d(-36px, 14px, 0) scale(0.97);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+  will-change: opacity, transform;
+}
+
+.imRevealRight {
+  opacity: 0;
+  transform: translate3d(36px, 14px, 0) scale(0.97);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+  will-change: opacity, transform;
+}
+
+.imRevealScale {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.9);
+  transition: opacity 420ms ease 0ms, transform 420ms ease 0ms;
+  will-change: opacity, transform;
+}
+
+.imReveal.imInView,
+.imRevealLeft.imInView,
+.imRevealRight.imInView,
+.imRevealScale.imInView {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 2700ms cubic-bezier(0.22, 1, 0.36, 1) var(--im-delay, 120ms),
+    transform 3000ms cubic-bezier(0.22, 1, 0.36, 1) var(--im-delay, 120ms);
+  will-change: auto;
+}
+
+.imD1 { --im-delay: 160ms; }
+.imD2 { --im-delay: 420ms; }
+.imD3 { --im-delay: 700ms; }
+.imD4 { --im-delay: 980ms; }
+
+/* ==========================================================================
+   DESKTOP SPLIT SHELL + MOBILE SANCTUARY COLUMN
+   ========================================================================== */
+
+.desktopShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 460px;
+  min-height: 100svh;
+  background: #e9e2d4;
+}
+
+.desktopShowcase {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: #23332d;
+  isolation: isolate;
+}
+
+.desktopShowcasePhotoWrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.desktopShowcasePhoto {
+  object-fit: cover;
+  object-position: center 25%;
+  transform: scale(1.03);
+}
+
+.desktopShowcaseVeil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 36, 32, 0.34) 0%,
+    rgba(24, 36, 32, 0.16) 42%,
+    rgba(20, 30, 27, 0.78) 100%
+  );
+  z-index: 2;
+  pointer-events: none;
+}
+
+.desktopShowcaseArch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.24;
+  mix-blend-mode: screen;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.desktopShowcaseBrand {
+  position: absolute;
+  top: 28px;
+  left: 34px;
+  z-index: 4;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 250, 240, 0.8);
+}
+
+.desktopShowcaseCopy {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 46px;
+  z-index: 4;
+  border-left: 2px solid var(--im-gold-light);
+  padding-left: 22px;
+  color: #fffdf8;
+}
+
+.desktopShowcaseBismillah {
+  font-family: "Traditional Arabic", "Amiri", Georgia, serif;
+  font-size: 1.25rem;
+  color: var(--im-gold-light);
+  margin: 0 0 6px;
+  letter-spacing: 0.02em;
+}
+
+.desktopShowcaseKicker {
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 248, 234, 0.86);
+  margin: 0 0 8px;
+}
+
+.desktopShowcaseTitle {
+  font-family: var(--im-display);
+  font-size: clamp(2.5rem, 3.8vw, 3.7rem);
+  font-weight: 600;
+  line-height: 1.08;
+  margin: 0 0 10px;
+  color: #ffffff;
+}
+
+.desktopShowcaseTitle span {
+  color: var(--im-gold-light);
+  font-style: normal;
+  font-weight: 400;
+  margin: 0 10px;
+}
+
+.desktopShowcaseDate {
+  font-size: 0.92rem;
+  letter-spacing: 0.14em;
+  color: rgba(255, 250, 240, 0.88);
+  margin: 0;
+}
+
+.desktopShowcaseAvatars {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding-bottom: 110px;
+  pointer-events: none;
+}
+
+.desktopShowcaseAvatars::before {
+  content: "";
+  position: absolute;
+  width: min(460px, 72%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 251, 242, 0.34) 0%,
+    rgba(232, 206, 152, 0.14) 48%,
+    transparent 72%
+  );
+  z-index: 0;
+}
+
+.desktopShowcaseAvatarItem {
+  position: relative;
+  z-index: 1;
+  width: clamp(148px, 16vw, 224px);
+  height: clamp(220px, 24vw, 336px);
+  filter: drop-shadow(0 18px 34px rgba(14, 24, 20, 0.36));
+}
+
+.desktopShowcaseAvatarImg {
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 98%);
+}
+
+/* RIGHT MOBILE STAGE COLUMN (Rich Textured Marble-Ivory Base — NEVER PLAIN!) */
+.mobileColumn {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  background-color: var(--im-ivory);
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.85) 0%, transparent 45%),
+    radial-gradient(circle at 80% 40%, rgba(220, 192, 131, 0.12) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23b89246' stroke-opacity='0.095' stroke-width='0.8'%3E%3Cpath d='M48 8L58 38L88 48L58 58L48 88L38 58L8 48L38 38Z'/%3E%3Ccircle cx='48' cy='48' r='11'/%3E%3Cpath d='M0 0L24 24M96 0L72 24M0 96L24 72M96 96L72 72'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, 96px 96px;
+  box-shadow: -10px 0 42px rgba(24, 36, 32, 0.12);
+  border-left: 1px solid rgba(184, 146, 70, 0.25);
+}
+
+/* ==========================================================================
+   COVER MODAL (LUXURY IVORY MOSQUE PORTAL BEFORE OPENING)
+   ========================================================================== */
+
+.coverModal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5efe4;
+  overflow: hidden;
+  transition:
+    opacity 1400ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 1400ms ease,
+    transform 1500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 960px) {
+  .coverModal {
+    left: calc(100% - 460px);
+    width: 460px;
+  }
+}
+
+.coverModalOpened {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.coverSkyLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.coverArcadeLayer {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 118%;
+  height: auto;
+  opacity: 0.42;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.coverMosqueLayer {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 104%;
+  height: auto;
+  opacity: 0.56;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.coverPortalLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.coverDoveLeft {
+  position: absolute;
+  top: 16%;
+  left: 6%;
+  width: 78px;
+  height: auto;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(44, 64, 57, 0.14));
+  animation: imDoveGlideLeft 8.5s ease-in-out infinite;
+}
+
+.coverDoveRight {
+  position: absolute;
+  top: 15%;
+  right: 6%;
+  width: 74px;
+  height: auto;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(44, 64, 57, 0.14));
+  animation: imDoveGlideRight 9.2s ease-in-out infinite;
+}
+
+.coverFloralBottom {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110%;
+  height: auto;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.coverMedallionWrap {
+  position: relative;
+  z-index: 7;
+  width: min(88%, 358px);
+  aspect-ratio: 900 / 1180;
+  max-height: min(78svh, 540px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.coverMedallionBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 38px rgba(44, 64, 57, 0.16));
+  pointer-events: none;
+}
+
+.coverMedallionInner {
+  position: relative;
+  z-index: 2;
+  width: 72%;
+  padding: 46px 6px 42px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.coverBismillah {
+  font-family: "Traditional Arabic", "Amiri", Georgia, serif;
+  font-size: 1.08rem;
+  color: var(--im-gold);
+  margin: 0 0 4px;
+  line-height: 1.35;
+}
+
+.coverKicker {
+  font-size: 0.62rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--im-ink-muted);
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.coverNames {
+  font-family: var(--im-display);
+  font-size: clamp(1.92rem, 7vw, 2.45rem);
+  font-weight: 600;
+  line-height: 1.04;
+  color: var(--im-ink-deep);
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+.coverAmp {
+  display: block;
+  font-family: var(--im-display);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1.2rem;
+  line-height: 1.05;
+  color: var(--im-gold);
+  margin: 1px auto;
+}
+
+.coverDate {
+  font-size: 0.7rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--im-ink-muted);
+  margin: 7px 0 11px;
+  font-weight: 600;
+}
+
+.coverGuestBox {
+  width: 92%;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(184, 146, 70, 0.36);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px rgba(44, 64, 57, 0.06);
+}
+
+.coverGuestLabel {
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--im-ink-muted);
+  margin: 0 0 2px;
+}
+
+.coverGuestName {
+  font-family: var(--im-display);
+  font-size: 1.14rem;
+  font-weight: 700;
+  color: var(--im-ink-deep);
+  margin: 0;
+  line-height: 1.18;
+}
+
+.openBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--im-gold-light);
+  background: linear-gradient(135deg, #2d443c 0%, #3d5a50 100%);
+  color: #fffdf8;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 24px rgba(34, 52, 46, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.openBtn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 30px rgba(34, 52, 46, 0.3);
+}
+
+/* ==========================================================================
+   1. HERO OPENING STAGE (LOCKED HEIGHT + OPENING.MP4 + MEDALLION OVERLAY)
+   ========================================================================== */
+
+.heroStage {
+  position: relative;
+  width: 100%;
+  height: var(--im-hero-height, 100svh);
+  min-height: var(--im-hero-height, 100svh);
+  overflow: hidden;
+  background: #f5efe4;
+  isolation: isolate;
+}
+
+.heroStillBackdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 1;
+}
+
+.heroVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.heroMedallionOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 46px 56px 26px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.96);
+  transition:
+    opacity 2600ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 2800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.heroMedallionOverlayVisible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.heroBismillah {
+  font-family: "Traditional Arabic", "Amiri", Georgia, serif;
+  font-size: 1.2rem;
+  color: var(--im-gold);
+  margin: 0 0 8px;
+}
+
+.heroKicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--im-ink-muted);
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.heroNames {
+  font-family: var(--im-display);
+  font-size: clamp(2.35rem, 8.8vw, 3.1rem);
+  font-weight: 600;
+  line-height: 1.04;
+  color: var(--im-ink-deep);
+  margin: 0;
+}
+
+.heroAmp {
+  display: block;
+  font-family: var(--im-display);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  color: var(--im-gold);
+  margin: 4px auto;
+}
+
+.heroDateLine {
+  margin: 14px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(184, 146, 70, 0.42);
+  font-size: 0.76rem;
+  letter-spacing: 0.22em;
+  color: var(--im-ink);
+  font-weight: 600;
+}
+
+/* Gulir ke bawah — Arrow cleanly positioned BELOW text */
+.heroScrollCue {
+  margin-top: 22px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  color: var(--im-ink);
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1800ms ease 400ms, transform 1800ms ease 400ms;
+}
+
+.heroScrollCueVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.heroScrollText {
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--im-gold);
+}
+
+.heroScrollArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(184, 146, 70, 0.48);
+  color: var(--im-ink);
+  animation: imScrollFloat 3.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   COMMON LUXURY LAYERED SECTIONS (ZERO PLAIN BACKGROUNDS!)
+   ========================================================================== */
+
+.mainContent {
+  position: relative;
+  padding-bottom: 92px;
+}
+
+.section {
+  position: relative;
+  padding: 64px 22px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Continuous layered luxury texture backgrounds — alternating rich architectural moods */
+.bgSanctuaryDawn {
+  background:
+    linear-gradient(180deg, rgba(251, 248, 241, 0.94) 0%, rgba(251, 248, 241, 0.72) 22%, rgba(251, 248, 241, 0.76) 78%, rgba(246, 240, 228, 0.96) 100%),
+    var(--im-dawn-bg) center / cover no-repeat;
+}
+
+.bgArcadeMarble {
+  background:
+    linear-gradient(180deg, rgba(246, 240, 228, 0.94) 0%, rgba(253, 251, 247, 0.84) 24%, rgba(253, 251, 247, 0.84) 76%, rgba(246, 240, 228, 0.96) 100%),
+    var(--im-dawn-bg) center / cover no-repeat;
+}
+
+.bgCourtyardMosque {
+  background:
+    linear-gradient(180deg, rgba(246, 240, 228, 0.92) 0%, rgba(251, 248, 241, 0.68) 28%, rgba(245, 239, 228, 0.78) 72%, rgba(246, 240, 228, 0.96) 100%),
+    var(--im-dawn-bg) center top / cover no-repeat;
+}
+
+/* Shared architectural ambient backdrop overlays inside sections */
+.secArcadeOverlayTop {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 118%;
+  height: auto;
+  opacity: 0.24;
+  z-index: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 20%, transparent 100%);
+}
+
+.secArcadeOverlayBottom {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 118%;
+  height: auto;
+  opacity: 0.2;
+  z-index: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.85) 15%, transparent 100%);
+}
+
+.secMandalaHalo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 340px;
+  height: 340px;
+  transform: translate(-50%, -50%);
+  opacity: 0.26;
+  z-index: 0;
+  pointer-events: none;
+  animation: imMandalaSpin 72s linear infinite;
+}
+
+.secMosqueSilhouette {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112%;
+  height: auto;
+  opacity: 0.26;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.secFountainBase {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112%;
+  height: auto;
+  opacity: 0.3;
+  z-index: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 30%, transparent 100%);
+}
+
+.sectionInner {
+  position: relative;
+  z-index: 2;
+}
+
+.sectionHeader {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.sectionEyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+  margin: 0 0 6px;
+}
+
+.sectionTitle {
+  font-family: var(--im-display);
+  font-size: clamp(2rem, 7vw, 2.45rem);
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--im-ink-deep);
+  margin: 0;
+}
+
+.sectionSubtitle {
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: var(--im-ink-muted);
+  max-width: 360px;
+  margin: 12px auto 0;
+}
+
+/* ==========================================================================
+   2. QUOTE / AYAT SUCI SECTION
+   ========================================================================== */
+
+.quoteCard {
+  position: relative;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(253, 249, 241, 0.92) 100%);
+  border: 1.5px solid rgba(184, 146, 70, 0.42);
+  border-radius: 26px;
+  padding: 40px 26px 34px;
+  text-align: center;
+  box-shadow: var(--im-shadow), inset 0 0 0 6px rgba(255, 255, 255, 0.9), inset 0 0 0 7px rgba(184, 146, 70, 0.22);
+}
+
+.quoteCornerFloral {
+  position: absolute;
+  top: -16px;
+  right: -14px;
+  width: 108px;
+  height: auto;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 6px 14px rgba(44, 64, 57, 0.12));
+}
+
+.quoteBismillah {
+  font-family: "Traditional Arabic", "Amiri", Georgia, serif;
+  font-size: 1.55rem;
+  color: var(--im-gold);
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+
+.quoteText {
+  font-family: var(--im-display);
+  font-size: 1.14rem;
+  font-style: italic;
+  line-height: 1.72;
+  color: var(--im-ink-deep);
+  margin: 0 0 14px;
+}
+
+.quoteSource {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(184, 146, 70, 0.1);
+  border: 1px solid rgba(184, 146, 70, 0.26);
+}
+
+.doaSection {
+  padding-top: 64px;
+  padding-bottom: 18px;
+}
+
+.mempelaiSection {
+  padding-top: 52px;
+}
+
+.salamIntro {
+  text-align: center;
+  margin-top: 68px;
+}
+
+.salamTitle {
+  font-family: var(--im-display);
+  font-size: 1.48rem;
+  font-weight: 600;
+  color: var(--im-ink-deep);
+  margin: 0 0 8px;
+}
+
+.salamBody {
+  font-size: 0.86rem;
+  line-height: 1.75;
+  color: var(--im-ink-muted);
+  margin: 0 auto;
+  max-width: 370px;
+}
+
+/* ==========================================================================
+   3. MEMPELAI SECTION — PURE WHITE SCULPTED LUXURY ARCH BORDERS
+   ========================================================================== */
+
+.coupleStack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.personCard {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.93) 0%, rgba(252, 249, 242, 0.9) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 28px;
+  padding: 36px 22px 30px;
+  text-align: center;
+  box-shadow:
+    0 20px 46px rgba(34, 52, 46, 0.1),
+    0 0 0 1px rgba(184, 146, 70, 0.34),
+    inset 0 0 0 7px rgba(255, 255, 255, 0.88),
+    inset 0 0 0 8px rgba(184, 146, 70, 0.2);
+}
+
+/* Pure Pearl-White Luxury Portrait Arch Border ("warna putih bersih namun mewah") */
+.portraitStage {
+  position: relative;
+  width: 204px;
+  margin: 6px auto 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.portraitMandala {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 248px;
+  height: 248px;
+  transform: translate(-50%, -50%);
+  opacity: 0.42;
+  pointer-events: none;
+  z-index: 0;
+  animation: imMandalaSpin 68s linear infinite;
+}
+
+.portraitCrownFinial {
+  position: relative;
+  z-index: 4;
+  margin-bottom: -9px;
+  filter: drop-shadow(0 3px 8px rgba(184, 146, 70, 0.35));
+}
+
+.portraitFrameOuter {
+  position: relative;
+  z-index: 2;
+  width: 186px;
+  height: 242px;
+  padding: 11px;
+  border-radius: 98px 98px 20px 20px;
+  background: linear-gradient(145deg, #ffffff 0%, #fffefb 48%, #ffffff 100%);
+  border: 1.5px solid rgba(184, 146, 70, 0.56);
+  box-shadow:
+    0 18px 40px rgba(34, 52, 46, 0.14),
+    0 0 0 5px rgba(255, 255, 255, 0.84),
+    0 0 0 6px rgba(184, 146, 70, 0.24),
+    inset 0 2px 4px #ffffff,
+    inset 0 0 0 4px #ffffff,
+    inset 0 0 0 5px rgba(184, 146, 70, 0.42);
+}
+
+.portraitPhotoSlot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 86px 86px 12px 12px;
+  overflow: hidden;
+  background: #f4efe4;
+}
+
+.portraitImg {
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.portraitCornerFloral {
+  position: absolute;
+  bottom: -22px;
+  right: -24px;
+  width: 112px;
+  height: auto;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 16px rgba(44, 64, 57, 0.14));
+}
+
+/* Borderless Transparent Floating Avatar Stage (Ivory Mosque Tanpa Foto Edition) */
+.avatarStage {
+  position: relative;
+  width: 236px;
+  height: 268px;
+  margin: 2px auto 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.avatarMandala {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: 244px;
+  height: 244px;
+  transform: translate(-50%, -50%);
+  opacity: 0.44;
+  pointer-events: none;
+  z-index: 0;
+  animation: imMandalaSpin 68s linear infinite;
+}
+
+.avatarImgWrap {
+  position: relative;
+  z-index: 2;
+  width: 196px;
+  height: 258px;
+  filter: drop-shadow(0 14px 22px rgba(44, 64, 57, 0.13));
+}
+
+.avatarImg {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.personRolePill {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+  background: #ffffff;
+  border: 1px solid rgba(184, 146, 70, 0.4);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+  box-shadow: 0 3px 10px rgba(184, 146, 70, 0.1);
+}
+
+.personName {
+  font-family: var(--im-display);
+  font-size: 1.82rem;
+  font-weight: 600;
+  color: var(--im-ink-deep);
+  margin: 0 0 8px;
+  line-height: 1.18;
+}
+
+.personParents {
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--im-ink-muted);
+  margin: 0 auto;
+  max-width: 310px;
+}
+
+.instagramLink {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(184, 146, 70, 0.44);
+  color: var(--im-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.instagramLink:hover {
+  background: var(--im-ink);
+  border-color: var(--im-ink);
+  color: #ffffff;
+}
+
+.coupleAmpDivider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 4px 0;
+}
+
+.coupleAmpLine {
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(184, 146, 70, 0.7), transparent);
+}
+
+.coupleAmpGlyph {
+  font-family: var(--im-display);
+  font-size: 2.6rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--im-gold);
+}
+
+/* ==========================================================================
+   4. ACARA & COUNTDOWN SECTION (CLEAN CARDS — ZERO FLOWERS ON EVENT CARDS!)
+   ========================================================================== */
+
+.countdownPanel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(251, 247, 239, 0.9) 100%);
+  border: 1.5px solid rgba(184, 146, 70, 0.4);
+  border-radius: 24px;
+  padding: 24px 18px 22px;
+  margin-bottom: 26px;
+  text-align: center;
+  box-shadow: var(--im-shadow), inset 0 0 0 5px #ffffff;
+}
+
+.countdownCaption {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+  margin: 0 0 14px;
+}
+
+.countdownGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.countdownCell {
+  background: #ffffff;
+  border: 1px solid rgba(184, 146, 70, 0.34);
+  border-radius: 18px 18px 10px 10px;
+  padding: 12px 4px;
+  box-shadow: 0 6px 16px rgba(34, 52, 46, 0.06);
+}
+
+.countdownNum {
+  display: block;
+  font-family: var(--im-display);
+  font-size: 1.95rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--im-ink-deep);
+  margin-bottom: 4px;
+}
+
+.countdownLabel {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+}
+
+.calendarBtn {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid rgba(184, 146, 70, 0.56);
+  color: var(--im-ink-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.calendarBtn:hover {
+  background: var(--im-ink-deep);
+  border-color: var(--im-ink-deep);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.eventsList {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.eventCard {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(253, 250, 244, 0.94) 100%);
+  border: 1.5px solid rgba(184, 146, 70, 0.42);
+  border-radius: 24px;
+  padding: 28px 22px;
+  text-align: center;
+  box-shadow: var(--im-shadow), inset 0 0 0 6px #ffffff, inset 0 0 0 7px rgba(184, 146, 70, 0.2);
+}
+
+.eventBadge {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+  background: rgba(184, 146, 70, 0.11);
+  border: 1px solid rgba(184, 146, 70, 0.28);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.eventTitle {
+  font-family: var(--im-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--im-ink-deep);
+  margin: 0 0 8px;
+}
+
+.eventDate {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--im-ink);
+  margin: 0 0 6px;
+}
+
+.eventTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--im-ink-muted);
+  margin: 0 0 18px;
+}
+
+.eventVenueDivider {
+  width: 48px;
+  height: 1px;
+  background: var(--im-gold-line);
+  margin: 0 auto 14px;
+}
+
+.eventVenueName {
+  font-family: var(--im-display);
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--im-ink-deep);
+  margin: 0 0 5px;
+}
+
+.eventVenueAddress {
+  font-size: 0.83rem;
+  line-height: 1.65;
+  color: var(--im-ink-muted);
+  margin: 0 0 18px;
+}
+
+.mapsBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2c4039 0%, #3e5b51 100%);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(34, 52, 46, 0.18);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.mapsBtn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+/* ==========================================================================
+   5. KISAH CINTA (LOVE STORY)
+   ========================================================================== */
+
+.storyTimeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-left: 22px;
+  border-left: 1.5px solid rgba(184, 146, 70, 0.45);
+  margin-left: 8px;
+}
+
+.storyCard {
+  position: relative;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(184, 146, 70, 0.34);
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: 0 10px 28px rgba(34, 52, 46, 0.07), inset 0 0 0 4px #ffffff;
+}
+
+.storyNode {
+  position: absolute;
+  left: -30px;
+  top: 22px;
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  background: #ffffff;
+  border: 2px solid var(--im-gold);
+  box-shadow: 0 0 0 3px rgba(251, 248, 241, 0.9);
+}
+
+.storyYear {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--im-gold);
+  margin: 0 0 4px;
+}
+
+.storyTitle {
+  font-family: var(--im-display);
+  font-size: 1.32rem;
+  font-weight: 600;
+  color: var(--im-ink-deep);
+  margin: 0 0 6px;
+}
+
+.storyText {
+  font-size: 0.84rem;
+  line-height: 1.68;
+  color: var(--im-ink-muted);
+  margin: 0;
+}
+
+/* ==========================================================================
+   6. GALERI MOMEN (PURE PEARL-WHITE LUXURY FRAMES + LIGHTBOX)
+   ========================================================================== */
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.galleryCardBtn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 6px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(184, 146, 70, 0.38);
+  box-shadow: 0 12px 26px rgba(34, 52, 46, 0.1);
+  overflow: hidden;
+  display: block;
+}
+
+.galleryCardFeatured {
+  grid-column: span 2;
+  aspect-ratio: 16 / 10;
+}
+
+.galleryPhotoInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.galleryImg {
+  object-fit: cover;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.galleryCardBtn:hover .galleryImg {
+  transform: scale(1.04);
+}
+
+.lightboxOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(18, 28, 24, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightboxImageBox {
+  position: relative;
+  width: min(92vw, 560px);
+  height: 78vh;
+}
+
+/* ==========================================================================
+   7. TANDA KASIH / WEDDING GIFT (CLEAN CARDS — ZERO FLOWERS ON GIFT CARDS!)
+   ========================================================================== */
+
+.giftStack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.giftCard {
+  background: linear-gradient(155deg, #ffffff 0%, #faf5ea 100%);
+  border: 1.5px solid rgba(184, 146, 70, 0.45);
+  border-radius: 22px;
+  padding: 24px 22px;
+  text-align: center;
+  box-shadow: var(--im-shadow), inset 0 0 0 5px #ffffff, inset 0 0 0 6px rgba(184, 146, 70, 0.22);
+}
+
+.giftBankBadge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--im-ink-deep);
+  background: rgba(184, 146, 70, 0.14);
+  border: 1px solid rgba(184, 146, 70, 0.34);
+  padding: 4px 16px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.giftNumber {
+  font-family: var(--im-display);
+  font-size: 1.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--im-ink-deep);
+  margin: 0 0 4px;
+}
+
+.giftHolder {
+  font-size: 0.85rem;
+  color: var(--im-ink-muted);
+  margin: 0 0 16px;
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--im-gold);
+  background: #ffffff;
+  color: var(--im-ink-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.copyBtn:hover {
+  background: var(--im-ink-deep);
+  border-color: var(--im-ink-deep);
+  color: #ffffff;
+}
+
+.copyBtnDone {
+  background: #2f6146 !important;
+  border-color: #2f6146 !important;
+  color: #ffffff !important;
+}
+
+.giftShippingCard {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px dashed rgba(184, 146, 70, 0.55);
+  border-radius: 22px;
+  padding: 22px;
+  text-align: center;
+}
+
+.giftShippingTitle {
+  font-family: var(--im-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--im-ink-deep);
+  margin: 0 0 6px;
+}
+
+.giftShippingAddress {
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--im-ink-muted);
+  margin: 0 0 14px;
+}
+
+/* ==========================================================================
+   8. RSVP & BUKU UCAPAN (CLEAN FORM — ZERO FLOWERS ON FORM!)
+   ========================================================================== */
+
+.rsvpCard {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(184, 146, 70, 0.4);
+  border-radius: 24px;
+  padding: 26px 22px;
+  box-shadow: var(--im-shadow), inset 0 0 0 5px #ffffff;
+  margin-bottom: 24px;
+}
+
+.formGroup {
+  margin-bottom: 15px;
+  text-align: left;
+}
+
+.formLabel {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--im-ink);
+  margin-bottom: 6px;
+}
+
+.formControl {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(184, 146, 70, 0.34);
+  background: #fdfbf7;
+  color: var(--im-ink-deep);
+  font-family: inherit;
+  font-size: 0.88rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.formControl:focus {
+  border-color: var(--im-gold);
+  box-shadow: 0 0 0 3px rgba(184, 146, 70, 0.16);
+  outline: none;
+}
+
+.formTextarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.submitBtn {
+  width: 100%;
+  padding: 13px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--im-gold-light);
+  background: linear-gradient(135deg, #2c4039 0%, #3d5b51 100%);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  box-shadow: 0 10px 24px rgba(34, 52, 46, 0.2);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+}
+
+.submitBtn:disabled {
+  opacity: 0.65;
+}
+
+.statusSuccess {
+  background: rgba(47, 97, 70, 0.1);
+  color: #25523a;
+  border: 1px solid rgba(47, 97, 70, 0.3);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.83rem;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.statusError {
+  background: rgba(164, 48, 48, 0.1);
+  color: #8c2323;
+  border: 1px solid rgba(164, 48, 48, 0.3);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.83rem;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.wishesList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wishItem {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(184, 146, 70, 0.3);
+  border-radius: 16px;
+  padding: 15px 17px;
+  box-shadow: 0 6px 18px rgba(34, 52, 46, 0.05);
+}
+
+.wishTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.wishAuthor {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--im-ink-deep);
+}
+
+.wishBadgeYes {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(47, 97, 70, 0.12);
+  color: #26533b;
+}
+
+.wishBadgeNo {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(120, 120, 120, 0.14);
+  color: #5e6663;
+}
+
+.wishMessage {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--im-ink-muted);
+  margin: 0 0 6px;
+}
+
+.wishDate {
+  font-size: 0.7rem;
+  color: #85948e;
+}
+
+.wishesPagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.pageBtn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(184, 146, 70, 0.42);
+  color: var(--im-ink);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.pageBtn:disabled {
+  opacity: 0.45;
+}
+
+.pageCounter {
+  font-size: 0.76rem;
+  color: var(--im-ink-muted);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   9. PENUTUP / CLOSING SANCTUARY + OFFICIAL INDIF LOGO & IG/TIKTOK BUTTONS
+   ========================================================================== */
+
+.closingSection {
+  position: relative;
+  padding: 88px 24px 66px;
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(246, 240, 228, 0.94) 0%, rgba(251, 248, 241, 0.7) 30%, rgba(247, 241, 230, 0.82) 72%, rgba(244, 237, 225, 0.96) 100%),
+    var(--im-dawn-bg) center / cover no-repeat;
+  border-top: 1px solid rgba(184, 146, 70, 0.3);
+}
+
+.closingMosqueBg {
+  position: absolute;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112%;
+  height: auto;
+  opacity: 0.28;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.closingFountainBg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110%;
+  height: auto;
+  opacity: 0.32;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.closingFloralBottom {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112%;
+  height: auto;
+  opacity: 0.52;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.closingDoveLeft {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  width: 54px;
+  height: auto;
+  opacity: 0.8;
+  z-index: 1;
+  pointer-events: none;
+  animation: imDoveGlideLeft 9s ease-in-out infinite;
+}
+
+.closingDoveRight {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 52px;
+  height: auto;
+  opacity: 0.8;
+  z-index: 1;
+  pointer-events: none;
+  animation: imDoveGlideRight 9.6s ease-in-out infinite;
+}
+
+.closingInner {
+  position: relative;
+  z-index: 3;
+}
+
+.closingDoa {
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: var(--im-ink);
+  max-width: 370px;
+  margin: 0 auto 14px;
+}
+
+.closingSalam {
+  font-family: var(--im-display);
+  font-size: 1.24rem;
+  font-style: italic;
+  color: var(--im-gold);
+  margin: 0 0 14px;
+}
+
+.closingCouple {
+  font-family: var(--im-display);
+  font-size: 2.35rem;
+  font-weight: 600;
+  color: var(--im-ink-deep);
+  margin: 0 0 28px;
+  line-height: 1.1;
+}
+
+.brandBox {
+  border-top: 1px solid rgba(184, 146, 70, 0.34);
+  padding-top: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.brandLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--im-ink-muted);
+}
+
+.brandLogoLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(184, 146, 70, 0.32);
+  box-shadow: 0 6px 18px rgba(34, 52, 46, 0.08);
+  transition: transform 0.2s ease;
+}
+
+.brandLogoLink:hover {
+  transform: translateY(-1px);
+}
+
+.brandLogoImg {
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.brandSocials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.brandSocialBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(184, 146, 70, 0.45);
+  color: var(--im-ink-deep);
+  box-shadow: 0 4px 12px rgba(34, 52, 46, 0.08);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.brandSocialBtn:hover {
+  background: var(--im-ink-deep);
+  border-color: var(--im-ink-deep);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   FLOATING AUDIO CONTROL & PEARL-WHITE BOTTOM NAV
+   ========================================================================== */
+
+.audioBtn {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 105;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(184, 146, 70, 0.5);
+  color: var(--im-ink-deep);
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(34, 52, 46, 0.14);
+}
+
+.audioDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--im-gold);
+}
+
+.audioDotActive {
+  background: #2f6146;
+  animation: imPulseDot 2.4s ease-in-out infinite;
+}
+
+.bottomNav {
+  position: fixed;
+  bottom: 12px;
+  right: 14px;
+  width: min(432px, calc(100vw - 28px));
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 7px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(184, 146, 70, 0.42);
+  box-shadow: 0 12px 32px rgba(34, 52, 46, 0.14);
+}
+
+.navItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  color: var(--im-ink-muted);
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.navItemActive {
+  color: var(--im-ink-deep);
+  background: rgba(184, 146, 70, 0.15);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   KEYFRAMES & RESPONSIVE RULES
+   ========================================================================== */
+
+@keyframes imMandalaSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes imDoveGlideLeft {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(5px, -7px, 0) rotate(2.2deg); }
+}
+
+@keyframes imDoveGlideRight {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(-5px, -7px, 0) rotate(-2.2deg); }
+}
+
+@keyframes imScrollFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@keyframes imPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+@media (max-width: 959px) {
+  .desktopShell {
+    display: block;
+  }
+  .desktopShowcase {
+    display: none;
+  }
+  .mobileColumn {
+    max-width: 480px;
+    margin: 0 auto;
+    border-left: none;
+    box-shadow: none;
+  }
+  .bottomNav {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(440px, calc(100vw - 24px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imReveal,
+  .imRevealLeft,
+  .imRevealRight,
+  .imRevealScale,
+  .imReveal.imInView,
+  .imRevealLeft.imInView,
+  .imRevealRight.imInView,
+  .imRevealScale.imInView,
+  .coverModal,
+  .heroMedallionOverlay,
+  .heroScrollCue,
+  .secMandalaHalo,
+  .portraitMandala,
+  .coverDoveLeft,
+  .coverDoveRight,
+  .closingDoveLeft,
+  .closingDoveRight,
+  .heroScrollArrow,
+  .audioDotActive {
+    transition: none;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

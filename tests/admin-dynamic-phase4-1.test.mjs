@@ -304,7 +304,7 @@ test("Photo transforms schema validates bounds, rejects NaN/Infinity/oversized/p
   assert.equal(savedTransforms[idsAfter[2]], undefined);
 });
 
-test("HMAC session token, postMessage protocol schemas, and 18-template compatibility matrix enforce strict boundaries", async () => {
+test("HMAC session token, postMessage protocol schemas, and 20-template compatibility matrix enforce strict boundaries", async () => {
   const sessionMod = await loadTs("lib/photo-editor-session.ts");
   const pt = await loadTs("lib/photo-transforms.ts");
   const caps = await loadTs("lib/template-capabilities.ts");
@@ -347,12 +347,12 @@ test("HMAC session token, postMessage protocol schemas, and 18-template compatib
     false,
   );
 
-  // Every single registered catalog template (18) + custom variant (majestic-minang-slide) is in TEMPLATE_PHOTO_EDITOR_MATRIX
+  // Every single registered catalog template (20) + custom variant (majestic-minang-slide) is in TEMPLATE_PHOTO_EDITOR_MATRIX
   for (const slug of caps.REGISTERED_TEMPLATE_SLUGS) {
     assert.ok(registry.TEMPLATE_PHOTO_EDITOR_MATRIX[slug], `Missing matrix spec for ${slug}`);
   }
   assert.ok(registry.TEMPLATE_PHOTO_EDITOR_MATRIX["majestic-minang-slide"]);
-  assert.equal(Object.keys(registry.TEMPLATE_PHOTO_EDITOR_MATRIX).length, 19);
+  assert.equal(Object.keys(registry.TEMPLATE_PHOTO_EDITOR_MATRIX).length, 21);
 
   // Royale Bugis supports Mode A + Mode B on bride_photo/groom_photo and locks cover & gallery::*
   const rbSpec = registry.resolveTemplatePhotoEditorSpec("royale-bugis", {});
@@ -361,6 +361,20 @@ test("HMAC session token, postMessage protocol schemas, and 18-template compatib
   assert.equal(registry.doesSlotSupportModeB(rbSpec, "groom_photo"), true);
   assert.equal(registry.doesSlotSupportModeB(rbSpec, "cover"), false);
   assert.equal(registry.doesSlotSupportModeB(rbSpec, "gallery::photos/a.webp"), false);
+
+  // Ivory Mosque supports Mode A + Mode B on bride_photo/groom_photo and locks cover & gallery::*
+  const imSpec = registry.resolveTemplatePhotoEditorSpec("ivory-mosque", {});
+  assert.equal(imSpec.supportLevel, "full_mode_a_and_b");
+  assert.equal(registry.doesSlotSupportModeB(imSpec, "bride_photo"), true);
+  assert.equal(registry.doesSlotSupportModeB(imSpec, "groom_photo"), true);
+  assert.equal(registry.doesSlotSupportModeB(imSpec, "cover"), false);
+  assert.equal(registry.doesSlotSupportModeB(imSpec, "gallery::photos/a.webp"), false);
+
+  // Ivory Mosque (Tanpa Foto) is Mode A only with gallery disabled
+  const imnfSpec = registry.resolveTemplatePhotoEditorSpec("ivory-mosque-tanpa-foto", {});
+  assert.equal(imnfSpec.supportLevel, "mode_a_only");
+  assert.equal(imnfSpec.supportsGalleryItems, false);
+  assert.equal(registry.doesSlotSupportModeB(imnfSpec, "bride_photo"), false);
 
   // Mode B safety rules: enabled on Blue Garden V2 bride_photo, locked on gallery::* and Netflix/Pixel
   const bgv2Spec = registry.resolveTemplatePhotoEditorSpec("blue-garden-v2", {});

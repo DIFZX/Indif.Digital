@@ -132,9 +132,9 @@ export default async function AdminInvitationsPage({
       <div className={styles.infoBanner}>
         <AdminIcon name="lock" />
         <div>
-          <strong>Proteksi Pelanggan Production Aktif:</strong> Lima undangan pelanggan production final (
+          <strong>Proteksi Pelanggan Production Aktif:</strong> Enam undangan pelanggan production final (
           <code>sari-dan-andi</code>, <code>james-dan-dina</code>, <code>nisa-dan-catur</code>,{" "}
-          <code>tania-dan-idil</code>, <code>angga-dan-asyifa</code>) terkunci permanen dalam mode{" "}
+          <code>tania-dan-idil</code>, <code>angga-dan-asyifa</code>, <code>dina-dan-deden</code>) terkunci permanen dalam mode{" "}
           <strong>Read-Only</strong>. Undangan <code>putri-dan-al</code> tetap terkunci sampai konversi eksplisit disetujui Owner.
         </div>
       </div>

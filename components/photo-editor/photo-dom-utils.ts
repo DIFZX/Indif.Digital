@@ -32,6 +32,7 @@ export type SavedInlineStyle = {
 };
 
 export const STATIC_DECOR_PATTERNS = [
+  "/templates/ivory-mosque/photos/",
   "/templates/royale-bugis/web/",
   "/media/blue-garden-v2/web/",
   "/media/majestic-minang/web/",

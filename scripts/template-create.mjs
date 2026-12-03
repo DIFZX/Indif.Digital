@@ -9,6 +9,7 @@ const LOCKED_CLIENT_SLUGS = new Set([
   "putri-dan-al",
   "tania-dan-idil",
   "angga-dan-asyifa",
+  "dina-dan-deden",
 ]);
 
 const RESERVED_SLUGS = new Set([

@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kisah Kita — Undangan Digital",
-  description: "Undangan digital yang hangat, personal, dan mudah dibagikan.",
+  metadataBase: new URL(BRAND.websiteUrl),
+  title: `${BRAND.name} | Undangan Pernikahan Digital`,
+  description:
+    "Undangan pernikahan digital yang elegan, modern, dan mudah dibagikan dari InDif Digital.",
 };
 
 export const viewport: Viewport = {

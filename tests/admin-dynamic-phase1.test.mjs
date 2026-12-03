@@ -448,9 +448,9 @@ test("Expired invitations block new RSVPs, greetings, and views while active/lif
   );
 });
 
-test("Template Capability Registry covers all 18 templates with distinct adaptive structures", async () => {
+test("Template Capability Registry covers all 20 templates with distinct adaptive structures", async () => {
   const caps = await loadTs("lib/template-capabilities.ts", { "@/lib/catalog-settings": {} });
-  assert.equal(caps.REGISTERED_TEMPLATE_SLUGS.length, 18);
+  assert.equal(caps.REGISTERED_TEMPLATE_SLUGS.length, 20);
 
   // Royale Bugis is r2-native cultural special with opening video, Bugis music, dual venues, multi-bank & shipping gift
   const rb = caps.getTemplateCapabilities("royale-bugis");
@@ -462,6 +462,26 @@ test("Template Capability Registry covers all 18 templates with distinct adaptiv
   assert.equal(rb.features.dualEventVenues, true);
   assert.equal(rb.features.multiBankAccounts, true);
   assert.equal(rb.features.shippingGiftAddress, true);
+
+  // Ivory Mosque is r2-native Islamic luxury special with opening video, dual venues, coupleOrderSwitch, multi-bank & shipping gift
+  const im = caps.getTemplateCapabilities("ivory-mosque");
+  assert.equal(im.category, "spesial");
+  assert.equal(im.engineFamily, "cultural-special");
+  assert.equal(im.mediaSlots.openingVideo.supported, true);
+  assert.ok(String(im.mediaSlots.openingVideo.defaultPath).startsWith("r2://templates/ivory-mosque/"));
+  assert.ok(String(im.mediaSlots.music.defaultPath).startsWith("r2://templates/ivory-mosque/"));
+  assert.equal(im.features.dualEventVenues, true);
+  assert.equal(im.features.coupleOrderSwitch, true);
+  assert.equal(im.features.multiBankAccounts, true);
+  assert.equal(im.features.shippingGiftAddress, true);
+
+  // Ivory Mosque (Tanpa Foto) omits gallery and uses transparent avatars with opening video & Arabic nasheed
+  const imnf = caps.getTemplateCapabilities("ivory-mosque-tanpa-foto");
+  assert.equal(imnf.category, "spesial");
+  assert.equal(imnf.sections.gallery, false);
+  assert.equal(imnf.mediaSlots.gallery.enabled, false);
+  assert.equal(imnf.mediaSlots.openingVideo.supported, true);
+  assert.ok(String(imnf.mediaSlots.music.defaultPath).startsWith("r2://templates/ivory-mosque/"));
 
   // Pixel template has interactive world and omits profile_path, story_image, opening_video
   const pixel = caps.getTemplateCapabilities("adventure-wedding-pixel");
@@ -495,6 +515,8 @@ test("Invitation business rules enforce reserved slugs, R2 URIs, expiry states, 
   assert.equal(rules.validateNewInvitationSlug("admin").valid, false);
   assert.equal(rules.validateNewInvitationSlug("blue-garden-v2").valid, false);
   assert.equal(rules.validateNewInvitationSlug("royale-bugis").valid, false);
+  assert.equal(rules.validateNewInvitationSlug("ivory-mosque").valid, false);
+  assert.equal(rules.validateNewInvitationSlug("ivory-mosque-tanpa-foto").valid, false);
   assert.equal(rules.validateNewInvitationSlug("putri-dan-al").valid, false);
   assert.equal(rules.validateNewInvitationSlug("Rina & Budi").valid, false);
 

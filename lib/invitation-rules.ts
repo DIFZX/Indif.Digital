@@ -2,7 +2,7 @@ import type { Invitation, PlanTier } from "@/lib/types";
 import type { TemplateStatus } from "@/lib/template-status";
 
 /**
- * Lima pelanggan production yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
+ * Enam pelanggan production yang terkunci PERMANEN tanpa mekanisme pembuka kunci aplikasi.
  */
 export const PERMANENT_LEGACY_SLUGS = [
   "nisa-dan-catur",
@@ -10,6 +10,7 @@ export const PERMANENT_LEGACY_SLUGS = [
   "sari-dan-andi",
   "tania-dan-idil",
   "angga-dan-asyifa",
+  "dina-dan-deden",
 ] as const;
 
 export const PERMANENT_LEGACY_IDS = [
@@ -18,10 +19,11 @@ export const PERMANENT_LEGACY_IDS = [
   "47690024-518a-4314-b509-c04b2b13e200",
   "a3096757-c977-4815-8f1a-e1414e31bea2",
   "f65d7e2c-d8b0-4ef4-837f-da197436a603",
+  "9fe9e96d-8d4d-4a0d-aa19-fc146edf4f93",
 ] as const;
 
 /**
- * Seluruh 6 slug undangan production terproteksi (termasuk putri-dan-al yang tetap terkunci
+ * Seluruh 7 slug undangan production terproteksi (termasuk putri-dan-al yang tetap terkunci
  * sampai konversi eksplisit dijalankan oleh Owner).
  */
 export const LEGACY_PROTECTED_SLUGS = [
@@ -31,6 +33,7 @@ export const LEGACY_PROTECTED_SLUGS = [
   "putri-dan-al",
   "tania-dan-idil",
   "angga-dan-asyifa",
+  "dina-dan-deden",
 ] as const;
 
 export const SYSTEM_RESERVED_SLUGS = [
@@ -71,6 +74,8 @@ export const CATALOG_DEMO_SLUGS = [
   "jade-pavilion",
   "majestic-minang",
   "royale-bugis",
+  "ivory-mosque",
+  "ivory-mosque-tanpa-foto",
   "intan-dan-difa",
   "dita-dan-fajar",
 ] as const;

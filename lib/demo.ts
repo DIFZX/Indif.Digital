@@ -547,6 +547,46 @@ export const royaleBugisDemoInvitation: Invitation = {
   },
 };
 
+export const ivoryMosqueDemoInvitation: Invitation = {
+  ...mustardBlackDemoInvitation,
+  id: "00000000-0000-0000-0000-000000000119",
+  slug: "ivory-mosque",
+  music_path: "r2://templates/ivory-mosque/audio/wedding-nasheed-ivory-mosque-ffbb47b8.mp3",
+  theme_overrides: {
+    og_image_path: "r2://templates/ivory-mosque/photos/og-share-ivory-mosque-985d3642.jpg",
+  },
+  template: {
+    id: "00000000-0000-0000-0000-000000000019",
+    slug: "ivory-mosque",
+    name: "Ivory Mosque",
+    theme: { primary: "#2C4039", accent: "#B89246", background: "#FBF8F1", deep: "#1D2C27" },
+  },
+};
+
+export const ivoryMosqueTanpaFotoDemoInvitation: Invitation = {
+  ...mustardBlackDemoInvitation,
+  id: "00000000-0000-0000-0000-000000000120",
+  slug: "ivory-mosque-tanpa-foto",
+  cover_path:
+    "r2://templates/ivory-mosque-tanpa-foto/photos/desktop-sanctuary-ivory-mosque-f35151d0.webp",
+  profile_path: null,
+  bride_photo_path: "r2://templates/ivory-mosque-tanpa-foto/photos/avatar-bride-54334864.webp",
+  groom_photo_path: "r2://templates/ivory-mosque-tanpa-foto/photos/avatar-groom-f5551068.webp",
+  story_image_path: null,
+  gallery_paths: [],
+  music_path: "r2://templates/ivory-mosque/audio/wedding-nasheed-ivory-mosque-ffbb47b8.mp3",
+  theme_overrides: {
+    og_image_path:
+      "r2://templates/ivory-mosque-tanpa-foto/photos/og-share-ivory-mosque-tanpa-foto-e4009875.jpg",
+  },
+  template: {
+    id: "00000000-0000-0000-0000-000000000020",
+    slug: "ivory-mosque-tanpa-foto",
+    name: "Ivory Mosque (Tanpa Foto)",
+    theme: { primary: "#2C4039", accent: "#B89246", background: "#FBF8F1", deep: "#1D2C27" },
+  },
+};
+
 export const legacyIntanDifaDemoInvitation: Invitation = {
   ...demoInvitation,
   slug: "intan-dan-difa",
@@ -576,6 +616,8 @@ export const demoInvitations = [
   majesticMinangDemoInvitation,
   blueGardenV2DemoInvitation,
   royaleBugisDemoInvitation,
+  ivoryMosqueDemoInvitation,
+  ivoryMosqueTanpaFotoDemoInvitation,
   legacyIntanDifaDemoInvitation,
   ditaDanFajarDemoInvitation,
 ];

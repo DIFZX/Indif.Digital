@@ -608,6 +608,49 @@ const CONTRACT_SEEDS: readonly ContractSeed[] = [
     localProtectedPaths: [],
     thumbnailPath: "r2://templates/royale-bugis/photos/mockup-royale-bugis-45ef894e.webp",
   },
+  {
+    slug: "ivory-mosque",
+    version: "1.0.0",
+    rendererKey: "IvoryMosqueInvitationView",
+    rendererPath: "components/templates/ivory-mosque/ivory-mosque-invitation.tsx",
+    layoutType: "scroll",
+    batch: 3,
+    defaultCoverPath: "/media/sunda-vibes/1.jpg",
+    defaultTheme: { primary: "#2c4039", accent: "#b89246", background: "#fbf8f1" },
+    namedPhotoSlots: ["cover", "bride_photo", "groom_photo"],
+    modeBAllowedSlots: ["bride_photo", "groom_photo"],
+    excludedDecorativeElements:
+      "Latar langit fajar, lengkung arkade kabut, Masjid Agung kubah gading, air mancur taman surga, portal lengkung ukir, daun palem bunga putih, merpati, renda arabesque, medali Islam emas, dan bingkai akhir dikecualikan.",
+    frameEditingRestrictions:
+      "Foto desktop showcase (cover) dan grid galeri 4:5 dikunci pada Mode A agar proporsi bingkai pualam putih-emas tetap presisi.",
+    storageMode: "r2_native",
+    r2Prefix: "templates/ivory-mosque/",
+    localProtectedPaths: [],
+    thumbnailPath: "r2://templates/ivory-mosque/mockup-ivory-mosque-1d4ce183.webp",
+  },
+  {
+    slug: "ivory-mosque-tanpa-foto",
+    version: "1.0.0",
+    rendererKey: "IvoryMosqueTanpaFotoInvitationView",
+    rendererPath: "components/templates/ivory-mosque/ivory-mosque-invitation.tsx",
+    layoutType: "scroll",
+    batch: 3,
+    defaultCoverPath:
+      "r2://templates/ivory-mosque-tanpa-foto/photos/desktop-sanctuary-ivory-mosque-f35151d0.webp",
+    defaultTheme: { primary: "#2c4039", accent: "#b89246", background: "#fbf8f1" },
+    namedPhotoSlots: ["cover", "bride_photo", "groom_photo"],
+    modeBAllowedSlots: [],
+    excludedDecorativeElements:
+      "Latar langit fajar, lengkung arkade kabut, Masjid Agung kubah gading, air mancur taman surga, portal lengkung ukir, merpati, renda arabesque, medali Islam emas, dan bunga sudut dikecualikan.",
+    frameEditingRestrictions:
+      "Edisi tanpa foto dan tanpa galeri ini memakai avatar mempelai transparan tanpa border serta ilustrasi Masjid Agung sehingga seluruh slot dikunci pada Mode A.",
+    storageMode: "r2_native",
+    r2Prefix: "templates/ivory-mosque-tanpa-foto/",
+    localProtectedPaths: [],
+    thumbnailPath:
+      "r2://templates/ivory-mosque-tanpa-foto/mockup-ivory-mosque-tanpa-foto-9a040d95.webp",
+    gallerySampleCount: 0,
+  },
 ];
 
 export const TEMPLATE_CONTRACTS: Record<string, TemplateContract> = Object.fromEntries(
